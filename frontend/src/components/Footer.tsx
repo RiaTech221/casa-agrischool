@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Sprout, MapPin, Mail, LogIn, LayoutDashboard } from 'lucide-react';
+import { Sprout } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 export const Footer: React.FC = () => {
@@ -37,55 +37,59 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="bg-[#f2fbf6] text-slate-700 border-t border-emerald-200/70 mt-auto">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="flex flex-col sm:flex-row items-center gap-3 text-center sm:text-left">
-          <div className="w-9 h-9 rounded-xl bg-[#0b3d2e] text-white flex items-center justify-center shrink-0">
-            <Sprout className="w-5 h-5" />
+    <footer className="bg-[#f4faf6] text-slate-700 border-t border-emerald-100 mt-auto">
+      {/* Ligne supérieure — exacte disposition FabLab UniPod UASZ */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-[#08341d] text-white flex items-center justify-center ring-2 ring-emerald-200 shrink-0">
+              <Sprout className="w-5 h-5" />
+            </div>
+            <div className="leading-tight">
+              <p className="font-extrabold text-slate-900 text-base tracking-tight">
+                Casa <span className="text-emerald-700">AgriSchool</span>
+              </p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                CASAMANCE · SÉNÉGAL
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="font-extrabold text-slate-900 text-sm">Casa AgriSchool</p>
-            <p className="text-xs text-slate-500">
-              Cultiver votre savoir et récolter votre réussite • Casamance, Sénégal
-            </p>
-          </div>
+          <p className="text-xs sm:text-sm text-slate-500">
+            Cultiver votre savoir et récolter votre réussite · Ziguinchor, Sénégal.
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-600">
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-emerald-700" />
-            Ziguinchor, Bignona, Oussouye
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Mail className="w-3.5 h-3.5 text-emerald-700" />
-            contact@agrischool.sn
-          </span>
+        <div className="text-left md:text-right space-y-1">
+          <p className="text-xs font-extrabold text-slate-900">Contact &amp; Horaires</p>
+          <p className="text-xs text-slate-500">
+            Lun – Ven : 8h30 – 18h30 · Sam : 9h – 14h · contact@agrischool.sn
+          </p>
         </div>
+      </div>
 
-        {/* Bouton unique Connexion / Inscription en bas du footer (style FabLab UniPod UASZ) */}
-        <div className="flex items-center gap-3">
+      {/* Ligne inférieure — copyright à gauche, unique bouton Connexion à droite */}
+      <div className="border-t border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p className="text-xs text-slate-500">
+            © 2026 Casa AgriSchool × Casamance, Sénégal
+          </p>
+
           {isAuthenticated ? (
             <Link
               to={getDashboardRoute()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0b3d2e] hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold transition-colors shadow-xs"
+              className="px-5 py-2 rounded-lg bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
             >
-              <LayoutDashboard className="w-4 h-4" />
-              <span>Mon Espace</span>
+              Mon Espace
             </Link>
           ) : (
             <Link
               to="/login"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0b3d2e] hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold transition-colors shadow-xs"
+              className="px-5 py-2 rounded-lg bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
             >
-              <LogIn className="w-4 h-4" />
-              <span>Espace Membre</span>
+              Connexion
             </Link>
           )}
         </div>
-      </div>
-
-      <div className="border-t border-emerald-200/60 py-3 text-center text-[11px] text-slate-500">
-        © 2026 Casa AgriSchool — Tous droits réservés.
       </div>
     </footer>
   );

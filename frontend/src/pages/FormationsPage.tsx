@@ -2,28 +2,35 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   BookOpen,
-  GraduationCap,
-  Layers,
-  Clock,
-  Award,
-  CheckCircle2,
+  Sprout,
   ArrowRight,
   Search,
   ShieldCheck,
+  CheckCircle2,
+  Leaf,
+  Droplets,
+  Flame,
 } from 'lucide-react';
 import api from '../services/api';
 import { Formation, Culture } from '../types';
 import { useAuth } from '../contexts/AuthContext';
-import { Badge } from '../components/ui/Badge';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 
 const JOURNEY_STEPS = [
-  { num: '01', title: 'Choisir', desc: 'Sélectionnez votre filière maraîchère' },
-  { num: '02', title: 'Apprendre', desc: 'Lisez les modules & fiches PDF hors-ligne' },
-  { num: '03', title: 'Valider', desc: 'Réussissez les quiz chronométrés (≥ 70%)' },
-  { num: '04', title: 'Certifier', desc: 'Téléchargez votre attestation PDF' },
+  { num: '01', title: 'Se former', desc: 'Modules pratiques & guidés' },
+  { num: '02', title: "S'inscrire", desc: 'Suivi personnalisé & points' },
+  { num: '03', title: 'Télécharger', desc: 'Fiches PDF & accès hors-ligne' },
+  { num: '04', title: 'Réussir', desc: 'Quiz validés & attestation PDF' },
 ];
+
+function getCultureIcon(name?: string) {
+  const lower = (name || '').toLowerCase();
+  if (lower.includes('piment')) return Flame;
+  if (lower.includes('oignon')) return Droplets;
+  if (lower.includes('gombo')) return Leaf;
+  return Sprout;
+}
 
 export const FormationsPage: React.FC = () => {
   const { isAuthenticated, isExpert } = useAuth();
@@ -36,7 +43,6 @@ export const FormationsPage: React.FC = () => {
   const [mesCours, setMesCours] = useState<Formation[]>([]);
   const [cultures, setCultures] = useState<Culture[]>([]);
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
-  const [niveauFilter, setNiveauFilter] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [enrollingId, setEnrollingId] = useState<number | null>(null);
 
@@ -86,7 +92,6 @@ export const FormationsPage: React.FC = () => {
   const displayedFormations = useMemo(() => {
     const base = activeTab === 'mes-cours' ? mesCours : formations;
     return base.filter((f) => {
-      if (niveauFilter && f.niveau !== niveauFilter) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
         const hay = `${f.titre} ${f.description || ''} ${f.culture?.nom || ''}`.toLowerCase();
@@ -94,54 +99,67 @@ export const FormationsPage: React.FC = () => {
       }
       return true;
     });
-  }, [activeTab, mesCours, formations, niveauFilter, searchQuery]);
+  }, [activeTab, mesCours, formations, searchQuery]);
 
   const getCourseStats = (f: Formation) => {
-    const modulesCount = f.modules?.length || 0;
     const leconsCount = (f.modules || []).reduce((acc, m) => acc + (m.lecons?.length || 0), 0);
     const totalMinutes = (f.modules || []).reduce(
       (acc, m) => acc + (m.lecons || []).reduce((lAcc, l) => lAcc + (l.dureeEstimee || 10), 0),
       0
     );
-    return { modulesCount, leconsCount, totalMinutes };
+    return { leconsCount, totalMinutes };
   };
 
   return (
     <div className="bg-white">
-      {/* HERO OBLIQUE DYNAMIQUE (style #/catalog du FabLab) */}
+      {/* HERO OBLIQUE — exact rendu #/catalog du FabLab */}
       <ObliqueHero
-        eyebrow="ACADÉMIE CASA AGRISCHOOL · E-LEARNING"
-        title="Apprenez. Pratiquez. Réussissez."
-        subtitle="Formations pratiques, fiches PDF téléchargeables et quiz certifiants conçus avec les experts agronomes de Casamance."
+        eyebrow="CASA AGRISCHOOL · CASAMANCE"
+        title="Apprenez. Cultivez. Réussissez."
+        subtitle="Formations pratiques, fiches PDF et quiz certifiants pour maîtriser les cultures maraîchères de Casamance."
         actions={
-          isExpert ? (
-            <Link
-              to="/expert/formations"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-[#08341d] font-bold text-sm shadow-sm"
+          <>
+            <a
+              href="#courses-section"
+              className="px-5 py-3 rounded-lg bg-white text-[#08341d] hover:bg-emerald-50 font-bold text-sm transition-colors shadow-sm"
             >
-              <ShieldCheck className="w-4 h-4" />
-              <span>Gérer mes cours</span>
+              Explorer les formations
+            </a>
+            <Link
+              to="/marche"
+              className="px-5 py-3 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/25 font-bold text-sm transition-colors"
+            >
+              Visiter le Marché Local
             </Link>
-          ) : undefined
+            {isExpert && (
+              <Link
+                to="/expert/formations"
+                className="inline-flex items-center gap-1.5 px-4 py-3 rounded-lg bg-emerald-400/20 text-emerald-100 border border-emerald-300/30 font-bold text-sm"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>Gérer</span>
+              </Link>
+            )}
+          </>
         }
         stats={[
-          { value: `${formations.length}+`, label: 'Formations actives' },
+          { value: `${formations.length}+`, label: 'Formations' },
           { value: 'PDF', label: 'Guides inclus' },
-          { value: 'Quiz', label: 'Validation ≥ 70%' },
-          { value: '24/7', label: 'Hors-ligne PWA' },
+          { value: 'Quiz', label: 'Attestation ≥ 70%' },
+          { value: '24/7', label: 'Accès hors-ligne' },
         ]}
       />
 
-      {/* BANDE 4 ÉTAPES (signature #/catalog du FabLab) */}
+      {/* BANDE 4 ÉTAPES (01 à 04 — exact rendu FabLab) */}
       <section className="py-10 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
             {JOURNEY_STEPS.map((s) => (
               <div
                 key={s.num}
-                className="bg-white border border-slate-200 rounded-2xl p-5 space-y-2 shadow-xs"
+                className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-2"
               >
-                <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-extrabold">
+                <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-extrabold">
                   {s.num}
                 </span>
                 <h3 className="font-extrabold text-slate-900 text-base">{s.title}</h3>
@@ -152,72 +170,62 @@ export const FormationsPage: React.FC = () => {
         </div>
       </section>
 
-      {/* CATALOGUE SUR BANDE MENTHE PÂLE (#f4faf6) */}
-      <section className="py-12 sm:py-16 bg-[#f4faf6] border-t border-emerald-100">
+      {/* SECTION CATALOGUE SUR BANDE MENTHE PÂLE (#f4faf6) */}
+      <section id="courses-section" className="py-12 sm:py-16 bg-[#f4faf6]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          {/* En-tête + Recherche */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <h2 className="text-2xl font-extrabold text-slate-900 mr-2">Formations</h2>
-              <button
-                type="button"
-                onClick={() => setActiveTab('catalogue')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                  activeTab === 'catalogue'
-                    ? 'bg-[#08341d] text-white'
-                    : 'bg-white text-slate-700 border border-slate-200'
-                }`}
-              >
-                Catalogue ({formations.length})
-              </button>
+          {/* Header + Recherche (exact alignement FabLab) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d]">Formations</h2>
               {isAuthenticated && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('mes-cours')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                    activeTab === 'mes-cours'
-                      ? 'bg-[#08341d] text-white'
-                      : 'bg-white text-slate-700 border border-slate-200'
-                  }`}
-                >
-                  Mes cours ({mesCours.length})
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('catalogue')}
+                    className={`px-3 py-1 rounded text-xs font-bold cursor-pointer ${
+                      activeTab === 'catalogue'
+                        ? 'bg-[#08341d] text-white'
+                        : 'bg-white text-slate-600 border border-slate-300'
+                    }`}
+                  >
+                    Toutes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('mes-cours')}
+                    className={`px-3 py-1 rounded text-xs font-bold cursor-pointer ${
+                      activeTab === 'mes-cours'
+                        ? 'bg-[#08341d] text-white'
+                        : 'bg-white text-slate-600 border border-slate-300'
+                    }`}
+                  >
+                    Mes cours ({mesCours.length})
+                  </button>
+                </div>
               )}
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2">
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Rechercher un cours..."
-                  className="w-full sm:w-64 pl-9 pr-3 py-2 rounded-lg border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
-                />
-              </div>
-              <select
-                value={niveauFilter}
-                onChange={(e) => setNiveauFilter(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700"
-              >
-                <option value="">Tous niveaux</option>
-                <option value="DEBUTANT">Débutant</option>
-                <option value="INTERMEDIAIRE">Intermédiaire</option>
-                <option value="AVANCE">Avancé</option>
-              </select>
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Rechercher..."
+                className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-700"
+              />
             </div>
           </div>
 
-          {/* Pilules filières */}
+          {/* Pilules catégories rectangulaires (exact style FabLab) */}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setSearchParams({})}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+              className={`px-3 py-1 rounded text-xs font-semibold cursor-pointer transition-colors border ${
                 !cultureFilter
-                  ? 'bg-[#08341d] text-white'
-                  : 'bg-white text-slate-700 border border-slate-200 hover:border-emerald-300'
+                  ? 'bg-[#08341d] text-white border-[#08341d]'
+                  : 'bg-white text-slate-700 border-slate-300 hover:border-emerald-600'
               }`}
             >
               Toutes
@@ -227,10 +235,10 @@ export const FormationsPage: React.FC = () => {
                 key={c.id}
                 type="button"
                 onClick={() => setSearchParams({ cultureId: String(c.id) })}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                className={`px-3 py-1 rounded text-xs font-semibold cursor-pointer transition-colors border ${
                   cultureFilter === String(c.id)
-                    ? 'bg-[#08341d] text-white'
-                    : 'bg-white text-slate-700 border border-slate-200 hover:border-emerald-300'
+                    ? 'bg-[#08341d] text-white border-[#08341d]'
+                    : 'bg-white text-slate-700 border-slate-300 hover:border-emerald-600'
                 }`}
               >
                 {c.nom}
@@ -238,129 +246,124 @@ export const FormationsPage: React.FC = () => {
             ))}
           </div>
 
-          {/* Grille de cours */}
+          {/* Grille 3 colonnes — cartes minimalistes + hover reveal exact FabLab */}
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="h-64 rounded-2xl bg-slate-200/70 animate-pulse" />
+                <div key={i} className="h-60 rounded-2xl bg-slate-200/70 animate-pulse" />
               ))}
             </div>
           ) : displayedFormations.length === 0 ? (
             <EmptyState
               icon={<BookOpen className="w-6 h-6" />}
-              title="Aucune formation pour ce filtre"
-              description="Essayez un autre niveau ou parcourez l'ensemble du catalogue."
+              title="Aucune formation trouvée"
+              description="Essayez une autre filière ou réinitialisez la recherche."
               action={
                 <button
                   type="button"
                   onClick={() => {
                     setSearchQuery('');
-                    setNiveauFilter('');
                     setActiveTab('catalogue');
                     setSearchParams({});
                   }}
-                  className="px-4 py-2 rounded-xl bg-[#08341d] text-white text-sm font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#08341d] text-white text-xs font-bold cursor-pointer"
                 >
-                  Voir tout le catalogue
+                  Afficher toutes les formations
                 </button>
               }
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
               {displayedFormations.map((f) => {
-                const { modulesCount, leconsCount, totalMinutes } = getCourseStats(f);
+                const { leconsCount, totalMinutes } = getCourseStats(f);
                 const enrolled = isEnrolled(f.id);
+                const CultureIcon = getCultureIcon(f.culture?.nom);
 
                 return (
                   <article
                     key={f.id}
-                    className="group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col"
+                    className="group bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col"
                   >
-                    <div className="relative h-44 bg-gradient-to-br from-[#08341d] to-[#127b43] overflow-hidden">
-                      {f.imageUrl ? (
-                        <img
-                          src={f.imageUrl}
-                          alt={f.titre}
-                          className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-300"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-white/80">
-                          <GraduationCap className="w-12 h-12" />
-                        </div>
-                      )}
-                      <div className="absolute top-3 left-3 flex gap-1.5">
-                        {f.culture && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#08341d]/80 backdrop-blur text-white text-[11px] font-bold">
-                            {f.culture.nom}
-                          </span>
-                        )}
-                        <Badge variant="slate">{f.niveau}</Badge>
-                      </div>
+                    {/* Zone média verte dégradée + icône centrée + overlay au survol */}
+                    <div className="relative h-44 bg-gradient-to-br from-[#08341d] via-[#0d542e] to-[#1a8a4c] flex items-center justify-center overflow-hidden">
+                      <span className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-white text-[11px] font-bold">
+                        {f.culture?.nom || 'Maraîchage'}
+                      </span>
+
                       {enrolled && (
-                        <div className="absolute top-3 right-3">
-                          <Badge variant="emerald">
-                            <CheckCircle2 className="w-3 h-3" /> Inscrit
-                          </Badge>
-                        </div>
+                        <span className="absolute top-3.5 right-3.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-400/20 text-emerald-100 text-[11px] font-bold">
+                          <CheckCircle2 className="w-3 h-3" /> Inscrit
+                        </span>
                       )}
-                    </div>
 
-                    <div className="p-5 flex-1 flex flex-col">
-                      <h3 className="font-bold text-slate-900 text-base leading-snug line-clamp-2">
-                        {f.titre}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-1.5 line-clamp-2">
-                        {f.description}
-                      </p>
+                      <CultureIcon className="w-12 h-12 text-white/90 stroke-[1.5] group-hover:scale-110 transition-transform duration-300" />
 
-                      <div className="flex flex-wrap items-center gap-3 mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-slate-600">
-                        <span className="inline-flex items-center gap-1">
-                          <Layers className="w-3.5 h-3.5 text-emerald-700" />
-                          {modulesCount} mod. • {leconsCount} leç.
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-emerald-700" />
-                          ~{totalMinutes || 15} min
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-amber-700 ml-auto">
-                          <Award className="w-3.5 h-3.5" /> PDF
-                        </span>
-                      </div>
+                      {/* Overlay au survol (exactement comme FabLab #/catalog) */}
+                      <div className="absolute inset-0 bg-[#08341d]/95 backdrop-blur-xs p-5 flex flex-col justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                        <div>
+                          <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                            {f.niveau} · {totalMinutes || 20} MIN · {leconsCount || 2} LEÇONS
+                          </p>
+                          <p className="text-xs text-emerald-50 mt-2 line-clamp-3 leading-relaxed">
+                            {f.description}
+                          </p>
+                        </div>
 
-                      <div className="mt-auto pt-4">
-                        {enrolled ? (
-                          <Link
-                            to={`/formations/${f.id}`}
-                            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
-                          >
-                            <span>Continuer le cours</span>
-                            <ArrowRight className="w-4 h-4" />
-                          </Link>
-                        ) : (
+                        <div className="flex items-center gap-2">
                           <button
                             type="button"
                             disabled={enrollingId === f.id}
                             onClick={() => handleEnroll(f.id)}
-                            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+                            className="w-full py-2.5 rounded-lg bg-white hover:bg-emerald-50 text-[#08341d] text-xs font-extrabold transition-colors cursor-pointer"
                           >
-                            <span>
-                              {enrollingId === f.id
-                                ? 'Inscription...'
-                                : isAuthenticated
-                                ? 'Commencer le cours'
-                                : 'Voir le cours'}
-                            </span>
-                            <ArrowRight className="w-4 h-4" />
+                            {enrolled
+                              ? 'Continuer le cours'
+                              : enrollingId === f.id
+                              ? 'Inscription...'
+                              : 'Voir le cours'}
                           </button>
-                        )}
+                        </div>
                       </div>
                     </div>
+
+                    {/* Pied de carte ultra-épuré (titre à gauche, badge Gratuit / Niveau à droite) */}
+                    <Link
+                      to={`/formations/${f.id}`}
+                      className="px-5 py-4 bg-white flex items-center justify-between gap-3 flex-1"
+                    >
+                      <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2 group-hover:text-emerald-800 transition-colors">
+                        {f.titre}
+                      </h3>
+                      <span className="text-xs font-extrabold text-[#08341d] shrink-0">
+                        Gratuit
+                      </span>
+                    </Link>
                   </article>
                 );
               })}
             </div>
           )}
+        </div>
+      </section>
+
+      {/* BANDE CTA BAS DE PAGE (exact rendu FabLab Image 5) */}
+      <section className="py-12 bg-[#e8f5ee]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              Prêt à vendre vos récoltes ?
+            </h2>
+            <p className="text-sm text-slate-600 mt-1">
+              Exposez directement vos produits maraîchers aux consommateurs de Casamance.
+            </p>
+          </div>
+          <Link
+            to="/marche"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors shrink-0"
+          >
+            <span>Accéder au Marché Local</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
       </section>
     </div>
