@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import {
+  BookOpen,
+  Store,
+  Sprout,
+  Mic,
+  Clock,
+  Award,
+  FileText,
+  CheckCircle2,
+} from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { SplitHeading } from './SplitHeading';
 
@@ -20,51 +30,59 @@ interface ObliqueHeroProps {
 }
 
 /**
- * Carrousels cinématiques de 3 photos agricoles haute définition par section
- * (toutes vérifiées chargées, fondu enchaîné fluide + zoom-pan organique).
+ * Carrousel 100 % UNIQUE par section (aucune image partagée entre 2 sections) :
+ * - Image 1 : Visuel authentique Casamance généré sur mesure (stocké en local)
+ * - Image 2 : Photographie agricole haute définition dédiée exclusivement à cette section
  */
 function getSectionHeroImages(pathname: string): string[] {
   if (pathname.startsWith('/formations')) {
     return [
+      '/images/hero/formations-casamance.jpg',
       'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=1600&auto=format&fit=crop&q=85',
-      'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1600&auto=format&fit=crop&q=85',
-      'https://images.unsplash.com/photo-1595855759920-86582396756a?w=1600&auto=format&fit=crop&q=85',
     ];
   }
   if (pathname.startsWith('/marche')) {
     return [
+      '/images/hero/marche-casamance.jpg',
       'https://images.unsplash.com/photo-1542838132-92c53300491e?w=1600&auto=format&fit=crop&q=85',
-      'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=1600&auto=format&fit=crop&q=85',
-      'https://images.unsplash.com/photo-1595855759920-86582396756a?w=1600&auto=format&fit=crop&q=85',
     ];
   }
   if (pathname.startsWith('/alertes')) {
     return [
+      '/images/hero/alertes-casamance.jpg',
       'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1600&auto=format&fit=crop&q=85',
-      'https://images.unsplash.com/photo-1523741543316-beb7fc7023d8?w=1600&auto=format&fit=crop&q=85',
-      'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1600&auto=format&fit=crop&q=85',
     ];
   }
   if (pathname.startsWith('/forum')) {
     return [
+      '/images/hero/forum-casamance.jpg',
       'https://images.unsplash.com/photo-1595855759920-86582396756a?w=1600&auto=format&fit=crop&q=85',
-      'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=1600&auto=format&fit=crop&q=85',
-      'https://images.unsplash.com/photo-1523741543316-beb7fc7023d8?w=1600&auto=format&fit=crop&q=85',
     ];
   }
   if (pathname.startsWith('/contact')) {
     return [
+      '/images/hero/contact-casamance.jpg',
       'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1600&auto=format&fit=crop&q=85',
-      'https://images.unsplash.com/photo-1523741543316-beb7fc7023d8?w=1600&auto=format&fit=crop&q=85',
-      'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=1600&auto=format&fit=crop&q=85',
     ];
   }
-  // Accueil : parcelle maraîchère, jeunes plants et récolte fraîche en fondu cinématique
+  // Accueil : 2 visuels exclusifs à l'Accueil
   return [
+    '/images/hero/accueil-casamance.jpg',
     'https://images.unsplash.com/photo-1523741543316-beb7fc7023d8?w=1600&auto=format&fit=crop&q=85',
-    'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1600&auto=format&fit=crop&q=85',
-    'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=1600&auto=format&fit=crop&q=85',
   ];
+}
+
+function getTileIcon(label: string) {
+  const lower = label.toLowerCase();
+  if (lower.includes('formation')) return BookOpen;
+  if (lower.includes('marché') || lower.includes('offre')) return Store;
+  if (lower.includes('vocal') || lower.includes('voix')) return Mic;
+  if (lower.includes('gratuit') || lower.includes('plan')) return Clock;
+  if (lower.includes('quiz')) return CheckCircle2;
+  if (lower.includes('pdf') || lower.includes('attestation') || lower.includes('guide'))
+    return FileText;
+  if (lower.includes('circuit')) return Sprout;
+  return Award;
 }
 
 export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
@@ -101,7 +119,7 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
     if (statsCount === 0) return;
     const id = window.setInterval(() => {
       setActiveTileIdx((prev) => (prev + 1) % statsCount);
-    }, 2200);
+    }, 2400);
     return () => window.clearInterval(id);
   }, [statsCount]);
 
@@ -129,12 +147,12 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width - 0.5;
     const y = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ rx: -y * 7, ry: x * 7 });
+    setTilt({ rx: -y * 8, ry: x * 8 });
   };
 
   return (
     <section className="relative overflow-hidden bg-[#06251c] text-white">
-      {/* Carrousel d'images de fond parlantes en fondu enchaîné + mouvement Ken Burns */}
+      {/* Carrousel d'images uniques par section + mouvement Ken Burns */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         {slides.map((src, idx) => (
           <img
@@ -146,10 +164,10 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
             }`}
           />
         ))}
-        {/* Légers halos de lumière solaire dérivants */}
+        {/* Halos lumineux doux dérivants */}
         <div className="absolute -top-24 right-10 w-80 h-80 rounded-full bg-emerald-300/18 blur-3xl animate-orb-breath" />
         <div className="absolute bottom-0 left-1/3 w-72 h-72 rounded-full bg-lime-200/12 blur-3xl animate-orb-breath-delayed" />
-        {/* Dégradé directionnel gauche uniquement pour garder les photos lumineuses et nettes */}
+        {/* Dégradé directionnel gauche uniquement pour garder les photos nettes et lumineuses */}
         <div className="absolute inset-0 bg-gradient-to-r from-[#06251c]/75 via-[#08341d]/35 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#06251c]/45 via-transparent to-black/15" />
       </div>
@@ -219,60 +237,106 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
 
           {hasStats && (
             <div
-              className="lg:col-span-5 animate-fade-up"
+              className="lg:col-span-5 animate-fade-up relative"
               style={{ animationDelay: '240ms' }}
             >
-              {/* Cadre verre flottant avec inclinaison 3D interactive + reflet cyclique sur chaque tuile */}
+              {/* Anneaux orbitaux rotatifs subtils derrière le bloc 4 cadres */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 360 280"
+                className="pointer-events-none absolute -inset-6 w-[calc(100%+3rem)] h-[calc(100%+3rem)] opacity-70"
+              >
+                <g className="animate-spin-slow">
+                  <circle
+                    cx="180"
+                    cy="140"
+                    r="128"
+                    fill="none"
+                    stroke="#6ee7b7"
+                    strokeWidth="1.2"
+                    strokeOpacity="0.35"
+                    strokeDasharray="6 10"
+                  />
+                  <circle cx="308" cy="140" r="4" fill="#a7f3d0" opacity="0.9" />
+                </g>
+                <g className="animate-spin-reverse-slow">
+                  <circle
+                    cx="180"
+                    cy="140"
+                    r="102"
+                    fill="none"
+                    stroke="#bef264"
+                    strokeWidth="1"
+                    strokeOpacity="0.28"
+                    strokeDasharray="3 12"
+                  />
+                  <circle cx="180" cy="38" r="3" fill="#bef264" opacity="0.85" />
+                </g>
+              </svg>
+
+              {/* Cadre verre flottant 3D avec tuiles animées à icônes rotatives & barre live */}
               <div
                 onPointerMove={handleStatsPointerMove}
                 onPointerLeave={() => setTilt({ rx: 0, ry: 0 })}
                 style={{
-                  transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+                  transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
                 }}
-                className="animate-float-gentle relative bg-white/10 backdrop-blur-xl border border-white/25 rounded-3xl p-4 grid grid-cols-2 gap-3.5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] transition-transform duration-300 ease-out"
+                className="animate-float-gentle relative z-10 bg-white/12 backdrop-blur-xl border border-white/30 rounded-3xl p-4 grid grid-cols-2 gap-3.5 shadow-[0_28px_64px_-18px_rgba(0,0,0,0.55)] transition-transform duration-300 ease-out"
               >
                 {stats.map((tile, i) => {
                   const isActive = activeTileIdx === i;
+                  const Icon = getTileIcon(tile.label);
                   return (
                     <div
                       key={tile.label}
                       onMouseEnter={() => setActiveTileIdx(i)}
-                      className={`relative overflow-hidden rounded-2xl px-4 py-5 text-center border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-default ${
+                      className={`relative overflow-hidden rounded-2xl p-4 flex flex-col items-center justify-center text-center border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-default ${
                         isActive
-                          ? 'bg-[#08341d]/85 border-emerald-300/80 shadow-[0_12px_28px_-8px_rgba(52,211,153,0.45)] -translate-y-1.5 scale-[1.03]'
-                          : 'bg-[#052116]/60 border-white/15 hover:bg-[#062b1c]/75 hover:border-white/30'
+                          ? 'bg-gradient-to-br from-emerald-500/35 via-[#0a462c]/90 to-[#06251c]/95 border-emerald-300 shadow-[0_16px_32px_-8px_rgba(52,211,153,0.5)] -translate-y-2 scale-[1.04]'
+                          : 'bg-[#06251c]/55 border-white/20 hover:bg-[#08341d]/75 hover:border-emerald-300/50 hover:-translate-y-1'
                       }`}
                     >
                       {/* Reflet lumineux glissant sur la tuile active */}
                       {isActive && (
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-emerald-200/25 to-transparent animate-glass-sheen"
+                          className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent animate-glass-sheen"
                         />
                       )}
 
-                      {/* Pastille vivante en haut à droite de la tuile active */}
-                      <span
-                        aria-hidden="true"
-                        className={`absolute top-2.5 right-2.5 w-2 h-2 rounded-full transition-all duration-300 ${
+                      {/* Badge icône qui tourne et s'illumine */}
+                      <div
+                        className={`relative z-10 w-9 h-9 rounded-xl flex items-center justify-center mb-2 transition-all duration-500 ${
                           isActive
-                            ? 'bg-emerald-300 scale-100 shadow-[0_0_8px_#6ee7b7]'
-                            : 'bg-white/20 scale-75'
+                            ? 'bg-emerald-300 text-[#06251c] scale-110 -rotate-6 shadow-[0_0_20px_rgba(110,231,183,0.75)]'
+                            : 'bg-white/15 text-emerald-200 rotate-0'
                         }`}
-                      />
+                      >
+                        <Icon className="w-4 h-4" />
+                      </div>
 
                       <div className="overflow-clip relative z-10">
                         <p
-                          className={`text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums transition-colors duration-300 ${
-                            isActive ? 'text-emerald-200' : 'text-white'
+                          className={`text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums transition-all duration-300 ${
+                            isActive ? 'text-white scale-105' : 'text-white/95'
                           }`}
                         >
                           {tile.value}
                         </p>
                       </div>
-                      <p className="relative z-10 text-xs font-medium text-emerald-100/90 mt-1">
+                      <p className="relative z-10 text-[11px] font-semibold text-emerald-100/90 mt-0.5">
                         {tile.label}
                       </p>
+
+                      {/* Barre de progression lumineuse en bas de la tuile active */}
+                      <div className="absolute bottom-0 inset-x-0 h-[3px] bg-white/10 overflow-hidden">
+                        {isActive && (
+                          <div
+                            key={`tile-bar-${i}`}
+                            className="h-full bg-gradient-to-r from-emerald-300 to-lime-300 animate-tile-bar"
+                          />
+                        )}
+                      </div>
                     </div>
                   );
                 })}

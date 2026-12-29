@@ -357,6 +357,20 @@
   animation: heroPhotoPan 16s ease-in-out infinite;
 }
 
+@keyframes tileBarProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-tile-bar {
+  transform-origin: left center;
+  animation: tileBarProgress 2.4s linear forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-kenburns,
   .animate-fade-up,
@@ -381,7 +395,8 @@
   .animate-spin-reverse-slow,
   .animate-card-flip-in,
   .animate-glass-sheen,
-  .animate-hero-pan {
+  .animate-hero-pan,
+  .animate-tile-bar {
     animation: none !important;
   }
 }
