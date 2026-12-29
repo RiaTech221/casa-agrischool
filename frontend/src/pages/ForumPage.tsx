@@ -15,6 +15,30 @@ import { QuestionForum, CategorieForum, Culture } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 
+function getForumVisual(q: QuestionForum): string {
+  if (q.culture?.imageUrl) return q.culture.imageUrl;
+  const text = `${q.titre} ${q.culture?.nom || ''} ${q.categorie?.nom || ''}`.toLowerCase();
+  if (text.includes('gombo')) {
+    return 'https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?w=700&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('oignon')) {
+    return 'https://images.unsplash.com/photo-1518977956812-cd3dbadaaf31?w=700&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('piment') || text.includes('thrips') || text.includes('neem')) {
+    return 'https://images.unsplash.com/photo-1588252303782-cb80119abd6d?w=700&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('tomate')) {
+    return 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=700&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('irrigation') || text.includes('arrosage') || text.includes('goutte')) {
+    return 'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=700&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('compost') || text.includes('sol') || text.includes('engrais')) {
+    return 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=700&auto=format&fit=crop&q=80';
+  }
+  return 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=700&auto=format&fit=crop&q=80';
+}
+
 export const ForumPage: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const [questions, setQuestions] = useState<QuestionForum[]>([]);
@@ -212,11 +236,11 @@ export const ForumPage: React.FC = () => {
             )}
           </div>
 
-          {/* Grille 2 colonnes de discussions pleine largeur */}
+          {/* Grille 3 colonnes visuelle (cartes photos épurées sans surcharge de texte) */}
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-44 rounded-3xl bg-white/80 animate-pulse" />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-64 rounded-3xl bg-white/80 animate-pulse" />
               ))}
             </div>
           ) : questions.length === 0 ? (
@@ -226,13 +250,13 @@ export const ForumPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowModal(true)}
-                className="px-5 py-2.5 rounded-xl bg-[#08341d] text-white text-xs font-bold cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-[#08341d] text-white text-xs font-bold cursor-pointer"
               >
                 Poser une question
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {questions.map((q, idx) => {
                 const author = getAuthorDisplay(q);
                 const replyCount = q.reponses?.length || 0;
@@ -244,60 +268,68 @@ export const ForumPage: React.FC = () => {
                     key={q.id}
                     to={`/forum/questions/${q.id}`}
                     style={{ animationDelay: `${idx * 45}ms` }}
-                    className="animate-fade-up group bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 flex flex-col gap-4"
+                    className="animate-fade-up group bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-9 h-9 rounded-full bg-[#08341d] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                          {author.initial}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-slate-900 truncate inline-flex items-center gap-1">
-                            {author.name}
-                            {author.isExpert && (
-                              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                            )}
-                          </p>
-                          <p className="text-xs text-slate-400">
-                            {new Date(q.createdAt).toLocaleDateString('fr-FR')}
-                          </p>
-                        </div>
-                      </div>
+                    {/* Visuel thématique parlant */}
+                    <div className="relative h-44 bg-[#08341d] overflow-hidden">
+                      <img
+                        src={getForumVisual(q)}
+                        alt={q.titre}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
 
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shrink-0 ${
-                          isResolved
-                            ? 'bg-[#08341d] text-white'
-                            : 'bg-[#f4faf6] text-[#08341d]'
-                        }`}
-                      >
-                        {isResolved && <CheckCircle2 className="w-3.5 h-3.5" />}
-                        <span>
-                          {replyCount} réponse{replyCount > 1 ? 's' : ''}
-                        </span>
-                      </span>
-                    </div>
-
-                    <h3 className="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-emerald-800 transition-colors leading-snug">
-                      {q.titre}
-                    </h3>
-
-                    <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed flex-1">
-                      {q.contenu}
-                    </p>
-
-                    <div className="flex items-center justify-between pt-1">
-                      {q.culture ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold">
-                          <Sprout className="w-3.5 h-3.5" />
+                      {/* Pastille culture en haut à gauche */}
+                      {q.culture && (
+                        <span className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold">
+                          <Sprout className="w-3 h-3" />
                           <span>{q.culture.nom}</span>
                         </span>
-                      ) : (
-                        <span />
                       )}
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#08341d] group-hover:translate-x-0.5 transition-transform">
-                        <span>Lire la discussion</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+
+                      {/* Compteur réponses en haut à droite */}
+                      <span
+                        className={`absolute top-3.5 right-3.5 inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-extrabold shadow-xs ${
+                          isResolved
+                            ? 'bg-emerald-500 text-white'
+                            : 'bg-black/45 backdrop-blur-xs text-white'
+                        }`}
+                      >
+                        {isResolved && <CheckCircle2 className="w-3 h-3" />}
+                        <span>
+                          {replyCount} rép.
+                        </span>
+                      </span>
+
+                      {/* Auteur compact en bas de l'image */}
+                      <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center gap-2.5">
+                        <span className="w-7 h-7 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-white flex items-center justify-center font-bold text-[11px] shrink-0">
+                          {author.initial}
+                        </span>
+                        <div className="min-w-0 flex items-center gap-1.5 text-xs text-white/95 font-semibold truncate">
+                          <span className="truncate">{author.name}</span>
+                          {author.isExpert && (
+                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                          )}
+                          <span className="text-white/60">·</span>
+                          <span className="text-white/75 text-[11px] shrink-0">
+                            {new Date(q.createdAt).toLocaleDateString('fr-FR', {
+                              day: '2-digit',
+                              month: 'short',
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Titre seul, épuré et aéré */}
+                    <div className="p-5 flex-1 flex items-center justify-between gap-3">
+                      <h3 className="text-[15px] font-extrabold text-slate-900 group-hover:text-emerald-800 transition-colors leading-snug line-clamp-2">
+                        {q.titre}
+                      </h3>
+                      <span className="w-8 h-8 rounded-full bg-[#f4faf6] group-hover:bg-[#08341d] text-[#08341d] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                        <ArrowRight className="w-4 h-4" />
                       </span>
                     </div>
                   </Link>

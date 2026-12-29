@@ -85,7 +85,11 @@ export const AlertesPage: React.FC = () => {
         title="Alertes Agricoles"
       />
 
-      <section className="py-14 sm:py-16 bg-[#f4faf6] min-h-[60vh]">
+      <section
+        className={`${
+          isAuthenticated ? 'py-6' : 'py-14 sm:py-16'
+        } bg-[#f4faf6] min-h-[60vh]`}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           {/* Filtres simples */}
           <div className="flex flex-wrap items-center gap-2.5">
@@ -170,22 +174,24 @@ export const AlertesPage: React.FC = () => {
                       )}
                     </div>
 
-                    {/* Contenu aéré */}
-                    <div className="p-6 flex-1 flex flex-col gap-3">
-                      <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                    {/* Contenu épuré : titre parlant, détail révélé uniquement au survol */}
+                    <div className="p-5 flex-1 flex flex-col gap-2">
+                      <h3 className="text-[15px] font-extrabold text-slate-900 leading-snug">
                         {alerte.titre}
                       </h3>
 
-                      <p className="text-sm text-slate-600 leading-relaxed flex-1">
-                        {alerte.message}
-                      </p>
+                      <div className="grid grid-rows-[0fr] group-hover:grid-rows-[1fr] transition-all duration-300">
+                        <p className="overflow-hidden text-xs text-slate-600 leading-relaxed pt-1">
+                          {alerte.message}
+                        </p>
+                      </div>
 
                       {isAuthenticated && !alerte.lu && (
-                        <div className="pt-2">
+                        <div className="pt-2 mt-auto">
                           <button
                             type="button"
                             onClick={() => handleMarkAsRead(alerte.id)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d] text-xs font-bold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d] text-xs font-bold transition-colors cursor-pointer"
                           >
                             <Check className="w-3.5 h-3.5" />
                             <span>Marquer comme lue</span>
