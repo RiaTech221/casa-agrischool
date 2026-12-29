@@ -39,35 +39,28 @@ const AppContent: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <PwaStatusBar />
       <Navbar />
-      
+
       <main className="flex-1 pb-16 md:pb-0">
         <Routes>
-          {/* Public landing, presentation & auth routes */}
+          {/* Routes publiques accessibles à tous */}
           <Route path="/" element={<HomePage />} />
           <Route path="/a-propos" element={<AProposPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
 
-          {/* Protected Maraîcher / Apprenant space with modern sidebar layout */}
-          <Route element={<ProtectedRoute />}>
+          {/* Vitrine publique (Accueil, Formations, Marché Local, Alertes, Forum) :
+              accessible sans connexion ; affichée dans MaraicherLayout si connecté */}
+          {isAuthenticated ? (
             <Route element={<MaraicherLayout />}>
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/exploitations" element={<ExploitationsPage />} />
               <Route path="/formations" element={<FormationsPage />} />
               <Route path="/formations/:id" element={<FormationDetailPage />} />
               <Route path="/marche" element={<MarchePage />} />
-              <Route path="/quiz/:id" element={<QuizPage />} />
               <Route path="/alertes" element={<AlertesPage />} />
               <Route path="/forum" element={<ForumPage />} />
               <Route path="/forum/questions/:id" element={<QuestionDetailPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/profil" element={<ProfilePage />} />
             </Route>
-          </Route>
-
-          {/* Public browsing fallback for visitors not logged in */}
-          {!isAuthenticated && (
+          ) : (
             <>
               <Route path="/formations" element={<FormationsPage />} />
               <Route path="/formations/:id" element={<FormationDetailPage />} />
@@ -78,7 +71,18 @@ const AppContent: React.FC = () => {
             </>
           )}
 
-          {/* Protected expert routes with modern sidebar layout */}
+          {/* Espace personnel Maraîcher (connexion requise) */}
+          <Route element={<ProtectedRoute />}>
+            <Route element={<MaraicherLayout />}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/exploitations" element={<ExploitationsPage />} />
+              <Route path="/quiz/:id" element={<QuizPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/profil" element={<ProfilePage />} />
+            </Route>
+          </Route>
+
+          {/* Espace Expert */}
           <Route element={<ProtectedRoute requiredRole={['ROLE_EXPERT', 'ROLE_ADMIN']} />}>
             <Route element={<ExpertLayout />}>
               <Route path="/expert" element={<ExpertDashboardPage defaultTab="dashboard" />} />
@@ -94,7 +98,7 @@ const AppContent: React.FC = () => {
             </Route>
           </Route>
 
-          {/* Protected admin routes with modern sidebar layout */}
+          {/* Espace Admin */}
           <Route element={<ProtectedRoute requiredRole="ROLE_ADMIN" />}>
             <Route element={<AdminLayout />}>
               <Route path="/admin" element={<AdminPage defaultTab="dashboard" />} />
