@@ -79,20 +79,22 @@ public class WebSecurityConfig {
             // Ce choix est documenté et justifié par l'architecture stateless.
             .csrf(csrf -> csrf.disable())
             // SEC-06: Security Headers
-            .headers(headers -> headers
-                .contentTypeOptions(ct -> {}) // X-Content-Type-Options: nosniff
-                .frameOptions(fo -> fo.sameOrigin()) // X-Frame-Options: SAMEORIGIN
-                .httpStrictTransportSecurity(hsts -> hsts
+            .headers(headers -> {
+                headers.contentTypeOptions(ct -> {}); // X-Content-Type-Options: nosniff
+                headers.frameOptions(fo -> fo.sameOrigin()); // X-Frame-Options: SAMEORIGIN
+                headers.httpStrictTransportSecurity(hsts -> hsts
                     .includeSubDomains(true)
-                    .maxAgeInSeconds(31536000)) // HSTS 1 an
-                .referrerPolicy(rp -> rp.policy(
-                    org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
-                .permissionsPolicy(pp -> pp.policy("camera=(), microphone=(), geolocation=()"))
-            )
+                    .maxAgeInSeconds(31536000)); // HSTS 1 an
+                headers.referrerPolicy(rp -> rp.policy(
+                    org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN));
+                headers.permissionsPolicy(pp -> pp.policy("camera=(), microphone=(), geolocation=()"));
+                headers.contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:"));
+            })
             .exceptionHandling(exception -> exception.authenticationEntryPoint(unauthorizedHandler))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> 
-                auth.requestMatchers("/api/auth/**").permitAll()
+                auth.requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                    .requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/cultures", "/api/cultures/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/formations", "/api/formations/**").permitAll()

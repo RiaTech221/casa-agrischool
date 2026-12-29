@@ -41,10 +41,20 @@ public class FileUploadController {
         }
 
         String originalFilename = StringUtils.cleanPath(file.getOriginalFilename() != null ? file.getOriginalFilename() : "document.pdf");
+
+        String contentType = file.getContentType();
+        if (contentType == null || !(contentType.equals("application/pdf") || contentType.startsWith("image/"))) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Seuls les fichiers PDF et les images (PNG, JPG, WEBP) sont autorisés."));
+        }
+
         String extension = "";
         int dotIndex = originalFilename.lastIndexOf('.');
         if (dotIndex >= 0) {
-            extension = originalFilename.substring(dotIndex);
+            extension = originalFilename.substring(dotIndex).toLowerCase();
+        }
+
+        if (!extension.matches("^\\.(pdf|png|jpe?g|webp)$")) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Extension de fichier non autorisée."));
         }
 
         String storedFilename = UUID.randomUUID().toString() + extension;
@@ -53,7 +63,10 @@ public class FileUploadController {
             if (!Files.exists(this.uploadDir)) {
                 Files.createDirectories(this.uploadDir);
             }
-            Path targetLocation = this.uploadDir.resolve(storedFilename);
+            Path targetLocation = this.uploadDir.resolve(storedFilename).normalize();
+            if (!targetLocation.startsWith(this.uploadDir)) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Tentative d'écriture hors du répertoire autorisé."));
+            }
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
 
             String fileUrl = "/api/files/download/" + storedFilename;
@@ -77,6 +90,9 @@ public class FileUploadController {
     public ResponseEntity<Resource> downloadFile(@PathVariable String filename) {
         try {
             Path filePath = this.uploadDir.resolve(filename).normalize();
+            if (!filePath.startsWith(this.uploadDir)) {
+                return ResponseEntity.badRequest().build();
+            }
             Resource resource = new UrlResource(filePath.toUri());
 
             if (!resource.exists() || !resource.isReadable()) {

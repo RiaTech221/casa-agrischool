@@ -2,6 +2,7 @@ package sn.casaagrischool.api.config;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Set;
 
 @Component
+@ConditionalOnProperty(name = "app.seed.demo-data", havingValue = "true", matchIfMissing = false)
 @RequiredArgsConstructor
 public class DataInitializer implements CommandLineRunner {
 
@@ -42,16 +44,19 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) throws Exception {
-        if (roleRepository.count() > 0) {
+        if (userRepository.count() > 0) {
             return; // Déjà initialisé
         }
 
         System.out.println("=== INITIALISATION DES DONNEES DE DEMONSTRATION CASA AGRISCHOOL ===");
 
-        // 1. Rôles
-        Role roleMaraicher = roleRepository.save(Role.builder().nom(ERole.ROLE_MARAICHER).description("Maraîcher / Agriculteur").build());
-        Role roleExpert = roleRepository.save(Role.builder().nom(ERole.ROLE_EXPERT).description("Expert Agricole Vérifié").build());
-        Role roleAdmin = roleRepository.save(Role.builder().nom(ERole.ROLE_ADMIN).description("Administrateur Système").build());
+        // 1. Rôles (déjà semés par Flyway V2, récupération idempotente)
+        Role roleMaraicher = roleRepository.findByNom(ERole.ROLE_MARAICHER)
+                .orElseGet(() -> roleRepository.save(Role.builder().nom(ERole.ROLE_MARAICHER).description("Maraîcher / Agriculteur").build()));
+        Role roleExpert = roleRepository.findByNom(ERole.ROLE_EXPERT)
+                .orElseGet(() -> roleRepository.save(Role.builder().nom(ERole.ROLE_EXPERT).description("Expert Agricole Vérifié").build()));
+        Role roleAdmin = roleRepository.findByNom(ERole.ROLE_ADMIN)
+                .orElseGet(() -> roleRepository.save(Role.builder().nom(ERole.ROLE_ADMIN).description("Administrateur Système").build()));
 
         // 2. Utilisateurs de démo
         // Admin
