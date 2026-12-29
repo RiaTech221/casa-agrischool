@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  MessageSquare, PlusCircle, Search, CheckCircle2, ShieldCheck, 
-  TrendingUp, Clock, HelpCircle, Eye, Sprout, Tag as TagIcon,
-  AlertCircle, X
+import {
+  MessageSquare,
+  Plus,
+  Search,
+  CheckCircle2,
+  ShieldCheck,
+  Sprout,
+  X,
 } from 'lucide-react';
 import api from '../services/api';
 import { QuestionForum, CategorieForum, Culture } from '../types';
@@ -20,11 +24,9 @@ export const ForumPage: React.FC = () => {
   const [sortFilter, setSortFilter] = useState<'recent' | 'popular' | 'unresolved'>('recent');
   const [loading, setLoading] = useState(true);
 
-  // Modal new question (Mini Stack Overflow style)
   const [showModal, setShowModal] = useState(false);
   const [titre, setTitre] = useState('');
   const [contenu, setContenu] = useState('');
-  const [tagsInput, setTagsInput] = useState('');
   const [auteurNom, setAuteurNom] = useState('');
   const [catId, setCatId] = useState('');
   const [cultureId, setCultureId] = useState('');
@@ -44,11 +46,11 @@ export const ForumPage: React.FC = () => {
       const [qRes, cRes, cultRes] = await Promise.all([
         api.get<QuestionForum[]>(url),
         api.get<CategorieForum[]>('/forum/categories'),
-        api.get<Culture[]>('/cultures')
+        api.get<Culture[]>('/cultures'),
       ]);
-      setQuestions(qRes.data);
-      setCategories(cRes.data);
-      setCultures(cultRes.data);
+      setQuestions(qRes.data || []);
+      setCategories(cRes.data || []);
+      setCultures(cultRes.data || []);
       if (cRes.data.length > 0 && !catId) setCatId(String(cRes.data[0].id));
     } catch (err) {
       console.error(err);
@@ -75,19 +77,20 @@ export const ForumPage: React.FC = () => {
       await api.post('/forum/questions', {
         titre,
         contenu,
-        auteurNom: isAuthenticated ? undefined : (auteurNom.trim() || 'Maraîcher Anonyme'),
-        tags: tagsInput.trim(),
-        categorieId: parseInt(catId),
-        cultureId: cultureId ? parseInt(cultureId) : null
+        auteurNom: isAuthenticated ? undefined : auteurNom.trim() || 'Producteur',
+        categorieId: parseInt(catId, 10),
+        cultureId: cultureId ? parseInt(cultureId, 10) : null,
       });
       setShowModal(false);
       setTitre('');
       setContenu('');
-      setTagsInput('');
       setAuteurNom('');
       loadQuestions();
-    } catch (err: any) {
-      setErrorMsg(err.response?.data?.message || 'Erreur lors de la publication de la question');
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Erreur lors de la publication.';
+      setErrorMsg(msg);
     } finally {
       setSubmitting(false);
     }
@@ -98,388 +101,309 @@ export const ForumPage: React.FC = () => {
       return {
         name: `${q.auteur.prenom} ${q.auteur.nom}`,
         initial: q.auteur.prenom ? q.auteur.prenom[0] : 'U',
-        isExpert: q.auteur.roles?.includes('ROLE_EXPERT') || q.auteur.profilExpert?.estVerifie
+        isExpert:
+          q.auteur.roles?.includes('ROLE_EXPERT') || q.auteur.profilExpert?.estVerifie,
       };
     }
     return {
-      name: q.auteurNom || 'Invité / Maraîcher',
-      initial: q.auteurNom ? q.auteurNom[0].toUpperCase() : 'M',
-      isExpert: false
+      name: q.auteurNom || 'Producteur',
+      initial: q.auteurNom ? q.auteurNom[0].toUpperCase() : 'P',
+      isExpert: false,
     };
   };
 
-  if (loading) {
-    return (
-      <div className="py-20 flex justify-center items-center">
-        <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    );
-  }
-
   return (
-    <div className="bg-white">
+    <div className="bg-white pb-20">
       <ObliqueHero
         compact
-        eyebrow="COMMUNAUTÉ · EXPERTS ISRA & DRDR"
-        title="Forum d'Entraide Maraîchère"
-        subtitle="Posez vos questions librement, échangez avec les producteurs de Casamance et bénéficiez des réponses d'experts certifiés."
+        eyebrow="CASA AGRISCHOOL · COMMUNAUTÉ"
+        title="Forum d'Entraide"
         actions={
           <button
+            type="button"
             onClick={() => {
               if (selectedCat) setCatId(String(selectedCat));
               setShowModal(true);
             }}
             className="inline-flex items-center gap-2 bg-white text-[#08341d] hover:bg-emerald-50 px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm transition-colors cursor-pointer"
           >
-            <PlusCircle className="w-4 h-4" />
+            <Plus className="w-4 h-4" />
             <span>Poser une question</span>
           </button>
         }
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+        {/* Recherche + Tri */}
+        <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
+          <div className="flex items-center gap-2">
+            {(
+              [
+                { id: 'recent', label: 'Récents' },
+                { id: 'popular', label: 'Populaires' },
+                { id: 'unresolved', label: 'Sans réponse' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSortFilter(tab.id)}
+                className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer border ${
+                  sortFilter === tab.id
+                    ? 'bg-[#08341d] text-white border-[#08341d]'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-500'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-      {/* Barre de filtres et recherche */}
-      <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-        {/* Onglets style Stack Overflow */}
-        <div className="inline-flex p-1 bg-slate-100 rounded-2xl border border-slate-200 text-xs font-bold">
-          <button
-            onClick={() => setSortFilter('recent')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl transition-all cursor-pointer ${
-              sortFilter === 'recent'
-                ? 'bg-white text-emerald-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Clock className="w-4 h-4" />
-            <span>Récents</span>
-          </button>
-          <button
-            onClick={() => setSortFilter('popular')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl transition-all cursor-pointer ${
-              sortFilter === 'popular'
-                ? 'bg-white text-emerald-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <TrendingUp className="w-4 h-4" />
-            <span>Populaires</span>
-          </button>
-          <button
-            onClick={() => setSortFilter('unresolved')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl transition-all cursor-pointer ${
-              sortFilter === 'unresolved'
-                ? 'bg-white text-emerald-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <HelpCircle className="w-4 h-4" />
-            <span>Non résolues</span>
-          </button>
+          <form onSubmit={handleSearch} className="w-full sm:w-72 relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Rechercher..."
+              className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-emerald-700 focus:outline-none"
+            />
+          </form>
         </div>
 
-        {/* Moteur de recherche */}
-        <form onSubmit={handleSearch} className="w-full lg:w-96 relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Rechercher questions, tags, maladies..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-          />
-        </form>
-      </div>
-
-      {/* Catégories thématiques */}
-      <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none">
-        <button
-          onClick={() => setSelectedCat(null)}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-colors cursor-pointer ${
-            selectedCat === null
-              ? 'bg-emerald-800 text-white shadow-sm'
-              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-          }`}
-        >
-          Toutes les catégories
-        </button>
-        {categories.map((c) => (
+        {/* Catégories en wrap propre (zéro barre de scroll) */}
+        <div className="flex flex-wrap gap-2">
           <button
-            key={c.id}
-            onClick={() => setSelectedCat(c.id)}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-colors cursor-pointer ${
-              selectedCat === c.id
-                ? 'bg-emerald-800 text-white shadow-sm'
-                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+            type="button"
+            onClick={() => setSelectedCat(null)}
+            className={`px-4 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer border ${
+              selectedCat === null
+                ? 'bg-[#f4faf6] text-[#08341d] border-[#08341d]'
+                : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-400'
             }`}
           >
-            {c.nom}
+            Toutes
           </button>
-        ))}
-      </div>
-
-      {/* Liste des questions format Mini Stack Overflow */}
-      <div className="space-y-3">
-        {questions.length === 0 ? (
-          <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-sm space-y-3">
-            <MessageSquare className="w-12 h-12 text-slate-300 mx-auto" />
-            <h3 className="text-base font-bold text-slate-800">Aucune question dans cette rubrique</h3>
-            <p className="text-xs text-slate-500">Soyez le premier à poser une question agronomique !</p>
+          {categories.map((c) => (
             <button
-              onClick={() => setShowModal(true)}
-              className="mt-2 text-emerald-700 font-bold text-xs hover:underline inline-block cursor-pointer"
+              key={c.id}
+              type="button"
+              onClick={() => setSelectedCat(c.id)}
+              className={`px-4 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer border ${
+                selectedCat === c.id
+                  ? 'bg-[#f4faf6] text-[#08341d] border-[#08341d]'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-400'
+              }`}
             >
-              Poser une question sans attendre →
+              {c.nom}
+            </button>
+          ))}
+        </div>
+
+        {/* Liste aérée des questions */}
+        {loading ? (
+          <div className="space-y-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-36 rounded-3xl bg-slate-100 animate-pulse" />
+            ))}
+          </div>
+        ) : questions.length === 0 ? (
+          <div className="bg-[#f4faf6] rounded-3xl p-14 text-center space-y-4">
+            <MessageSquare className="w-10 h-10 text-emerald-700/60 mx-auto" />
+            <h3 className="text-base font-bold text-slate-900">Aucune question ici</h3>
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              className="px-5 py-2.5 rounded-xl bg-[#08341d] text-white text-xs font-bold cursor-pointer"
+            >
+              Poser la première question
             </button>
           </div>
         ) : (
-          questions.map((q) => {
-            const author = getAuthorDisplay(q);
-            const hasBestAnswer = q.reponses?.some((r) => r.estMeilleureReponse) || q.statut === 'RESOLUE';
-            const rawTags = q.tags ? q.tags.split(/[\s,]+/).filter(Boolean) : [];
+          <div className="space-y-5">
+            {questions.map((q, idx) => {
+              const author = getAuthorDisplay(q);
+              const replyCount = q.reponses?.length || 0;
+              const isResolved =
+                q.reponses?.some((r) => r.estMeilleureReponse) || q.statut === 'RESOLUE';
 
-            return (
-              <div
-                key={q.id}
-                className="bg-white rounded-2xl border border-slate-200 p-5 hover:border-emerald-400 hover:shadow-sm transition-all"
-              >
-                <div className="flex flex-col sm:flex-row gap-4 sm:gap-6">
-                  {/* Blocs statistiques Mini Stack Overflow */}
-                  <div className="flex sm:flex-col items-center sm:items-end justify-start gap-3 sm:gap-2 text-center shrink-0 min-w-[90px]">
-                    {/* Votes */}
-                    <div className="text-slate-600 text-xs font-semibold">
-                      <span className="font-bold text-slate-900 text-sm">{q.votes || 0}</span> votes
-                    </div>
-
-                    {/* Réponses */}
-                    <div
-                      className={`px-2 py-1 rounded-lg text-xs font-bold flex items-center gap-1 ${
-                        hasBestAnswer
-                          ? 'bg-emerald-600 text-white'
-                          : q.reponses && q.reponses.length > 0
-                          ? 'border border-emerald-600 text-emerald-800 bg-emerald-50'
-                          : 'border border-slate-200 text-slate-500'
-                      }`}
-                    >
-                      {hasBestAnswer && <CheckCircle2 className="w-3.5 h-3.5" />}
-                      <span>{q.reponses?.length || 0} réponses</span>
-                    </div>
-
-                    {/* Vues */}
-                    <div className="text-slate-400 text-[11px] flex items-center gap-1">
-                      <Eye className="w-3 h-3" />
-                      <span>{q.vues || 0} vues</span>
-                    </div>
-                  </div>
-
-                  {/* Corps de la question */}
-                  <div className="flex-1 space-y-2">
+              return (
+                <Link
+                  key={q.id}
+                  to={`/forum/questions/${q.id}`}
+                  style={{ animationDelay: `${idx * 50}ms` }}
+                  className="animate-fade-up group block bg-white rounded-3xl border border-slate-200/80 p-7 sm:p-8 hover:border-emerald-400 hover:shadow-md transition-all space-y-4"
+                >
+                  <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                        {q.categorie.nom}
-                      </span>
                       {q.culture && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 flex items-center gap-1">
-                          <Sprout className="w-3 h-3 text-emerald-600" />
+                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold">
+                          <Sprout className="w-3.5 h-3.5" />
                           <span>{q.culture.nom}</span>
                         </span>
                       )}
                     </div>
 
-                    <Link
-                      to={`/forum/questions/${q.id}`}
-                      className="text-base sm:text-lg font-bold text-slate-900 hover:text-emerald-700 transition-colors block leading-snug"
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shrink-0 ${
+                        isResolved
+                          ? 'bg-[#08341d] text-white'
+                          : 'bg-[#f4faf6] text-[#08341d]'
+                      }`}
                     >
-                      {q.titre}
-                    </Link>
-
-                    <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                      {q.contenu}
-                    </p>
-
-                    {/* Tags et Auteur */}
-                    <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
-                      <div className="flex flex-wrap gap-1.5">
-                        {rawTags.map((tag, idx) => (
-                          <span
-                            key={idx}
-                            className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md text-[11px] font-medium hover:bg-slate-200 transition-colors"
-                          >
-                            #{tag}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="flex items-center gap-2 text-xs text-slate-500">
-                        <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[10px]">
-                          {author.initial}
-                        </div>
-                        <span className="font-semibold text-slate-800 flex items-center gap-1">
-                          {author.name}
-                          {author.isExpert && (
-                            <span title="Expert vérifié">
-                              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-slate-400">
-                          {new Date(q.createdAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                    </div>
+                      {isResolved && <CheckCircle2 className="w-3.5 h-3.5" />}
+                      <span>
+                        {replyCount} réponse{replyCount > 1 ? 's' : ''}
+                      </span>
+                    </span>
                   </div>
-                </div>
-              </div>
-            );
-          })
+
+                  <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 group-hover:text-emerald-800 transition-colors leading-snug">
+                    {q.titre}
+                  </h3>
+
+                  <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed">
+                    {q.contenu}
+                  </p>
+
+                  <div className="pt-2 flex items-center gap-2.5 text-xs text-slate-400">
+                    <span className="w-6 h-6 rounded-full bg-emerald-50 text-[#08341d] flex items-center justify-center font-bold text-[11px]">
+                      {author.initial}
+                    </span>
+                    <span className="font-semibold text-slate-700 inline-flex items-center gap-1">
+                      {author.name}
+                      {author.isExpert && <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />}
+                    </span>
+                    <span>·</span>
+                    <span>{new Date(q.createdAt).toLocaleDateString('fr-FR')}</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
         )}
-      </div>
 
-      {/* Modal Poser une Question (Style Mini Stack Overflow) */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="text-xl font-black text-slate-900">Poser une question publique</h3>
-                <p className="text-xs text-slate-500">Accessible sans connexion obligatoire</p>
-              </div>
-              <button
-                onClick={() => setShowModal(false)}
-                className="p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Encart guide Mini Stack Overflow */}
-            <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-900 text-xs space-y-1">
-              <div className="font-bold flex items-center gap-1.5">
-                <AlertCircle className="w-4 h-4 text-emerald-700" />
-                Conseils pour recevoir une bonne réponse
-              </div>
-              <ul className="list-disc list-inside text-[11px] text-emerald-800 space-y-0.5">
-                <li>Soyez précis dans le titre (culture, symptômes observés).</li>
-                <li>Détaillez le problème (fréquence d'arrosage, âge des plants, fertilisation).</li>
-                <li>Ajoutez des mots-clés (tags) pour aider les experts à trouver votre sujet.</li>
-              </ul>
-            </div>
-
-            {errorMsg && (
-              <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl">
-                {errorMsg}
-              </div>
-            )}
-
-            <form onSubmit={handleCreateQuestion} className="space-y-4">
-              {/* Nom / Pseudo si non connecté */}
-              {!isAuthenticated && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Votre Nom ou Pseudo (Facultatif)
-                  </label>
-                  <input
-                    type="text"
-                    value={auteurNom}
-                    onChange={(e) => setAuteurNom(e.target.value)}
-                    placeholder="ex: Moussa Diatta (ou laisser vide pour Maraîcher Anonyme)"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Titre de votre question *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={titre}
-                  onChange={(e) => setTitre(e.target.value)}
-                  placeholder="ex: Comment traiter les taches noires sur les feuilles de tomate ?"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Catégorie *</label>
-                  <select
-                    value={catId}
-                    onChange={(e) => setCatId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>{c.nom}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Culture concernée</label>
-                  <select
-                    value={cultureId}
-                    onChange={(e) => setCultureId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                  >
-                    <option value="">Générale / Non spécifiée</option>
-                    {cultures.map((c) => (
-                      <option key={c.id} value={c.id}>{c.nom}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Description détaillée du problème *
-                </label>
-                <textarea
-                  rows={5}
-                  required
-                  value={contenu}
-                  onChange={(e) => setContenu(e.target.value)}
-                  placeholder="Décrivez précisément votre sol, vos pratiques et le comportement observé..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none font-sans"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Tags (mots-clés séparés par un espace ou virgule)
-                </label>
-                <div className="relative">
-                  <TagIcon className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                  <input
-                    type="text"
-                    value={tagsInput}
-                    onChange={(e) => setTagsInput(e.target.value)}
-                    placeholder="ex: tomate mildiou irrigation casamance"
-                    className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end space-x-3 pt-3">
+        {/* Modale Poser une Question — libre sans connexion */}
+        {showModal && (
+          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl p-7 sm:p-8 max-w-lg w-full shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-extrabold text-slate-900">Poser une question</h3>
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-xs font-bold cursor-pointer"
+                  className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"
                 >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-md transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  {submitting ? 'Publication en cours...' : 'Publier ma question'}
+                  <X className="w-5 h-5" />
                 </button>
               </div>
-            </form>
+
+              {errorMsg && (
+                <div className="p-3 bg-rose-50 text-rose-700 text-xs font-semibold rounded-xl">
+                  {errorMsg}
+                </div>
+              )}
+
+              <form onSubmit={handleCreateQuestion} className="space-y-4">
+                {!isAuthenticated && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      Votre nom (optionnel)
+                    </label>
+                    <input
+                      type="text"
+                      value={auteurNom}
+                      onChange={(e) => setAuteurNom(e.target.value)}
+                      placeholder="Ex: Moussa Diatta"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-700 focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Question *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={titre}
+                    onChange={(e) => setTitre(e.target.value)}
+                    placeholder="Ex: Feuilles de tomates qui jaunissent..."
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-700 focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      Thème *
+                    </label>
+                    <select
+                      value={catId}
+                      onChange={(e) => setCatId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-emerald-700 focus:outline-none"
+                    >
+                      {categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.nom}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      Culture
+                    </label>
+                    <select
+                      value={cultureId}
+                      onChange={(e) => setCultureId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-emerald-700 focus:outline-none"
+                    >
+                      <option value="">Toutes</option>
+                      {cultures.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.nom}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Détails *
+                  </label>
+                  <textarea
+                    rows={4}
+                    required
+                    value={contenu}
+                    onChange={(e) => setContenu(e.target.value)}
+                    placeholder="Décrivez ce que vous observez sur votre parcelle..."
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-700 focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowModal(false)}
+                    className="px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-semibold cursor-pointer"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="px-6 py-2.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white font-bold text-sm transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    {submitting ? 'Publication...' : 'Publier'}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
-      )}
+        )}
       </div>
     </div>
   );
