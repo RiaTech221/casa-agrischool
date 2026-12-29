@@ -67,31 +67,31 @@ export const AuthSplitShell: React.FC<AuthSplitShellProps> = ({ activeTab, child
           Cultiver votre savoir et récolter votre réussite · Casamance
         </div>
 
-        {/* VAGUE ORGANIQUE DOUBLE ANIMÉE ("serpent" fluide sans couture) */}
+        {/* VAGUE ORGANIQUE DOUBLE ANIMÉE — zigzag prononcé ("serpent" fluide sans couture) */}
         <div
           aria-hidden="true"
-          className="hidden lg:block absolute top-0 right-0 bottom-0 w-32 overflow-hidden pointer-events-none"
+          className="hidden lg:block absolute top-0 right-0 bottom-0 w-40 overflow-hidden pointer-events-none"
         >
-          {/* Couche arrière vert lime ondulante (15s) */}
+          {/* Couche arrière vert lime ondulante (14s) */}
           <svg
-            viewBox="0 0 140 1600"
+            viewBox="0 0 160 1600"
             preserveAspectRatio="none"
             className="animate-wave-slow absolute top-0 right-0 w-full h-[200%]"
           >
             <path
-              d="M 72,0 C 18,200 116,600 72,800 C 18,1000 116,1400 72,1600 L 140,1600 L 140,0 Z"
-              fill="rgba(124, 194, 46, 0.34)"
+              d="M 62,0 C 128,133 4,267 62,400 C 128,533 4,667 62,800 C 128,933 4,1067 62,1200 C 128,1333 4,1467 62,1600 L 160,1600 L 160,0 Z"
+              fill="rgba(124, 194, 46, 0.36)"
             />
           </svg>
 
-          {/* Couche avant blanche ondulante (10s) */}
+          {/* Couche avant blanche ondulante (9s) */}
           <svg
-            viewBox="0 0 140 1600"
+            viewBox="0 0 160 1600"
             preserveAspectRatio="none"
             className="animate-wave-fast absolute top-0 right-0 w-full h-[200%]"
           >
             <path
-              d="M 96,0 C 136,200 46,600 96,800 C 136,1000 46,1400 96,1600 L 140,1600 L 140,0 Z"
+              d="M 94,0 C 26,133 154,267 94,400 C 26,533 154,667 94,800 C 26,933 154,1067 94,1200 C 26,1333 154,1467 94,1600 L 160,1600 L 160,0 Z"
               fill="#ffffff"
             />
           </svg>

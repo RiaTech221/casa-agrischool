@@ -1,8 +1,15 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { 
-  LayoutDashboard, Users, BookOpen, MessageSquare, Bell, 
-  Tractor, LogOut, ShieldCheck, ChevronRight, X 
+import {
+  LayoutGrid,
+  Users,
+  BookOpen,
+  MessageSquare,
+  Bell,
+  Tractor,
+  Home,
+  LogOut,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { CasaLogo } from './ui/CasaLogo';
@@ -17,11 +24,11 @@ interface AdminSidebarProps {
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   isOpen,
   onClose,
-  isCollapsed
+  isCollapsed,
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
 
   const handleLogout = () => {
     logout();
@@ -29,37 +36,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   };
 
   const navItems = [
-    {
-      label: 'Tableau de bord',
-      path: '/admin',
-      icon: LayoutDashboard,
-      exact: true
-    },
-    {
-      label: 'Utilisateurs & Experts',
-      path: '/admin/utilisateurs',
-      icon: Users
-    },
-    {
-      label: 'Formations & Cours',
-      path: '/admin/formations',
-      icon: BookOpen
-    },
-    {
-      label: 'Modération Forum',
-      path: '/admin/forum',
-      icon: MessageSquare
-    },
-    {
-      label: 'Alertes Agricoles',
-      path: '/admin/alertes',
-      icon: Bell
-    },
-    {
-      label: 'Exploitations & Cultures',
-      path: '/admin/exploitations',
-      icon: Tractor
-    }
+    { label: "Vue d'ensemble", path: '/admin', icon: LayoutGrid },
+    { label: 'Utilisateurs', path: '/admin/utilisateurs', icon: Users },
+    { label: 'Formations & Cours', path: '/admin/formations', icon: BookOpen },
+    { label: 'Modération Forum', path: '/admin/forum', icon: MessageSquare },
+    { label: 'Alertes Agricoles', path: '/admin/alertes', icon: Bell },
+    { label: 'Exploitations', path: '/admin/exploitations', icon: Tractor },
   ];
 
   const isItemActive = (itemPath: string) => {
@@ -71,182 +53,99 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
   return (
     <>
-      {/* Mobile overlay backdrop */}
       {isOpen && (
-        <div 
+        <div
           onClick={onClose}
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 lg:hidden transition-opacity"
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 lg:hidden"
         />
       )}
 
-      {/* Sidebar container (Largeur dynamique : w-72 déplié ou w-20 replié sur desktop) */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 bg-emerald-950 text-white flex flex-col border-r border-emerald-800/80 shadow-2xl transition-all duration-300 ease-in-out lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 bg-[#08341d] text-white flex flex-col transition-all duration-300 ease-in-out lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
-        } ${isCollapsed ? 'lg:w-20' : 'lg:w-72'} w-72`}
+        } ${isCollapsed ? 'lg:w-20' : 'lg:w-64'} w-64`}
       >
-        {/* Brand header */}
-        <div className={`h-16 flex items-center border-b border-emerald-800/80 bg-emerald-950 px-4 transition-all ${
-          isCollapsed ? 'justify-center' : 'justify-between px-6'
-        }`}>
-          <Link to="/admin" className="flex items-center space-x-3 group">
-            <CasaLogo variant="light" size={22} className="w-9 h-9 rounded-xl group-hover:scale-105 transition-transform" />
+        {/* Brand header sobre (style FabLab Admin) */}
+        <div
+          className={`h-20 flex items-center px-5 ${
+            isCollapsed ? 'justify-center' : 'justify-between'
+          }`}
+        >
+          <Link to="/admin" className="flex items-center gap-3 min-w-0">
+            <CasaLogo variant="light" size={22} className="w-10 h-10 rounded-full" />
             {!isCollapsed && (
-              <div className="overflow-hidden whitespace-nowrap transition-opacity duration-200">
-                <span className="text-lg font-black tracking-tight flex items-center gap-1">
-                  Casa <span className="text-emerald-400">AgriSchool</span>
+              <div className="leading-tight truncate">
+                <span className="text-base font-extrabold tracking-tight text-white block">
+                  Casa <span className="text-emerald-300">AgriSchool</span>
                 </span>
-                <span className="text-[9px] text-emerald-300 block -mt-1 uppercase tracking-widest font-bold">
-                  Espace Administrateur
+                <span className="text-[10px] uppercase tracking-[0.18em] text-emerald-200/75 font-bold">
+                  CASAMANCE · ADMIN
                 </span>
               </div>
             )}
           </Link>
 
-          {/* Mobile close button */}
           <button
+            type="button"
             onClick={onClose}
-            className="lg:hidden p-1.5 text-emerald-300 hover:text-white rounded-lg hover:bg-emerald-850"
-            title="Fermer le menu"
+            className="lg:hidden p-1.5 text-emerald-200 hover:text-white rounded-lg cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Navigation list */}
-        <div className="flex-1 overflow-y-auto px-3 py-6 space-y-6 scrollbar-thin">
-          <div className="space-y-1.5">
-            {!isCollapsed && (
-              <div className="px-3 text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 mb-2">
-                Gestion & Supervision
-              </div>
-            )}
-
-            {navItems.map((item) => {
-              const active = isItemActive(item.path);
-              const Icon = item.icon;
-
-              if (isCollapsed) {
-                // Mode Replié Icône seule
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    onClick={() => onClose()}
-                    title={item.label}
-                    className="relative flex items-center justify-center group my-2"
-                  >
-                    <div className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all ${
-                      active
-                        ? 'bg-white text-emerald-950 font-black shadow-lg shadow-emerald-900/50 scale-105'
-                        : 'text-emerald-200/80 hover:bg-emerald-900/70 hover:text-white'
-                    }`}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-
-                    {/* Tooltip on hover */}
-                    <div className="absolute left-full ml-3 px-2.5 py-1 bg-slate-900 text-white text-xs font-bold rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity z-50 shadow-lg">
-                      {item.label}
-                    </div>
-                  </Link>
-                );
-              }
-
-              // Mode Déplié Complet
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  onClick={() => onClose()}
-                  className={`flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold transition-all group ${
-                    active
-                      ? 'bg-white text-emerald-950 font-black shadow-lg shadow-emerald-950/20'
-                      : 'text-emerald-100/80 hover:bg-emerald-900/60 hover:text-white'
+        {/* Navigation épurée */}
+        <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
+          {navItems.map((item) => {
+            const active = isItemActive(item.path);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                onClick={onClose}
+                title={isCollapsed ? item.label : undefined}
+                className={`flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all ${
+                  active
+                    ? 'bg-white/15 text-white border-l-4 border-[#7cc22e] shadow-xs'
+                    : 'text-emerald-100/80 hover:bg-white/8 hover:text-white border-l-4 border-transparent'
+                } ${isCollapsed ? 'justify-center px-0' : ''}`}
+              >
+                <Icon
+                  className={`w-4.5 h-4.5 shrink-0 ${
+                    active ? 'text-[#a3e635]' : 'text-emerald-200/70'
                   }`}
-                >
-                  <div className="flex items-center space-x-3 min-w-0">
-                    <div className={`p-1.5 rounded-xl shrink-0 transition-colors ${
-                      active ? 'bg-emerald-100 text-emerald-900' : 'text-emerald-300 group-hover:text-white'
-                    }`}>
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <span className="truncate">{item.label}</span>
-                  </div>
-
-                  {active && (
-                    <ChevronRight className="w-3.5 h-3.5 text-emerald-800 shrink-0" />
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* User Card & Logout Footer */}
-        <div className="p-3 border-t border-emerald-850 bg-emerald-950">
-          {isCollapsed ? (
-            // Mode replié
-            <div className="flex flex-col items-center space-y-3 py-1">
-              <Link
-                to="/admin/profile"
-                onClick={() => onClose()}
-                title={`Profil : ${user?.prenom} ${user?.nom}`}
-                className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs shadow-xs transition-all ${
-                  location.pathname.includes('/profile') || location.pathname.includes('/profil')
-                    ? 'bg-white text-emerald-950 ring-2 ring-emerald-400 scale-105'
-                    : 'bg-emerald-700 text-white hover:scale-105'
-                }`}
-              >
-                {user?.prenom?.[0] || 'A'}{user?.nom?.[0] || 'D'}
+                />
+                {!isCollapsed && <span className="truncate">{item.label}</span>}
               </Link>
-              <button
-                onClick={handleLogout}
-                title="Se déconnecter"
-                className="p-2 rounded-xl text-emerald-300 hover:text-white hover:bg-emerald-800 transition-colors cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
-            // Mode déplié
-            <div className={`rounded-2xl p-3 border flex items-center justify-between transition-all ${
-              location.pathname.includes('/profile') || location.pathname.includes('/profil')
-                ? 'bg-emerald-850 border-emerald-400 shadow-md ring-1 ring-emerald-400/50'
-                : 'bg-emerald-900/60 border-emerald-800/60 hover:bg-emerald-900/80'
-            }`}>
-              <Link
-                to="/admin/profile"
-                onClick={() => onClose()}
-                className="flex items-center space-x-3 min-w-0 flex-1 hover:opacity-95 transition-opacity"
-                title="Accéder à mon profil administrateur"
-              >
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-xs shrink-0 shadow-xs ${
-                  location.pathname.includes('/profile') || location.pathname.includes('/profil')
-                    ? 'bg-white text-emerald-950 font-black'
-                    : 'bg-emerald-500 text-emerald-950 font-black'
-                }`}>
-                  {user?.prenom?.[0] || 'A'}{user?.nom?.[0] || 'D'}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-white truncate flex items-center gap-1">
-                    <span>{user?.prenom} {user?.nom}</span>
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  </div>
-                  <div className="text-[10px] text-emerald-300 font-semibold truncate">
-                    Administrateur Général
-                  </div>
-                </div>
-              </Link>
+            );
+          })}
+        </nav>
 
-              <button
-                onClick={handleLogout}
-                className="p-2 rounded-xl text-emerald-300 hover:text-white hover:bg-emerald-800 transition-colors shrink-0 cursor-pointer ml-1"
-                title="Se déconnecter"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+        {/* Pied de sidebar — Retour à la vitrine + déconnexion discrète */}
+        <div className="p-4 space-y-2 border-t border-white/10">
+          <Link
+            to="/"
+            className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold transition-colors ${
+              isCollapsed ? 'px-0' : ''
+            }`}
+            title="Retour à la vitrine"
+          >
+            <Home className="w-4 h-4 shrink-0" />
+            {!isCollapsed && <span>Retour à la vitrine</span>}
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className={`w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-emerald-200/70 hover:text-white hover:bg-white/8 text-xs font-semibold transition-colors cursor-pointer ${
+              isCollapsed ? 'px-0' : ''
+            }`}
+            title="Déconnexion"
+          >
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
+            {!isCollapsed && <span>Déconnexion</span>}
+          </button>
         </div>
       </aside>
     </>
