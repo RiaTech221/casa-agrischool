@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { SplitHeading } from './SplitHeading';
@@ -20,32 +20,51 @@ interface ObliqueHeroProps {
 }
 
 /**
- * Photos parlantes haute définition choisies spécifiquement pour chaque section
- * (visibles et lumineuses, sans être masquées par un voile vert opaque).
+ * Carrousels cinématiques de 3 photos agricoles haute définition par section
+ * (toutes vérifiées chargées, fondu enchaîné fluide + zoom-pan organique).
  */
-function getSectionHeroImage(pathname: string): string {
+function getSectionHeroImages(pathname: string): string[] {
   if (pathname.startsWith('/formations')) {
-    // Mains d'agriculteur plantant de jeunes pousses vertes en plein champ (vérifié chargé)
-    return 'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=1600&auto=format&fit=crop&q=85';
+    return [
+      'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=1600&auto=format&fit=crop&q=85',
+      'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1600&auto=format&fit=crop&q=85',
+      'https://images.unsplash.com/photo-1595855759920-86582396756a?w=1600&auto=format&fit=crop&q=85',
+    ];
   }
   if (pathname.startsWith('/marche')) {
-    // Étal coloré de tomates fraîches, piments, légumes du marché local
-    return 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=1600&auto=format&fit=crop&q=85';
+    return [
+      'https://images.unsplash.com/photo-1542838132-92c53300491e?w=1600&auto=format&fit=crop&q=85',
+      'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=1600&auto=format&fit=crop&q=85',
+      'https://images.unsplash.com/photo-1595855759920-86582396756a?w=1600&auto=format&fit=crop&q=85',
+    ];
   }
   if (pathname.startsWith('/alertes')) {
-    // Jeunes plants en pépinière maraîchère
-    return 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1600&auto=format&fit=crop&q=85';
+    return [
+      'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1600&auto=format&fit=crop&q=85',
+      'https://images.unsplash.com/photo-1523741543316-beb7fc7023d8?w=1600&auto=format&fit=crop&q=85',
+      'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1600&auto=format&fit=crop&q=85',
+    ];
   }
   if (pathname.startsWith('/forum')) {
-    // Récolte et échange communautaire sur la parcelle
-    return 'https://images.unsplash.com/photo-1595855759920-86582396756a?w=1600&auto=format&fit=crop&q=85';
+    return [
+      'https://images.unsplash.com/photo-1595855759920-86582396756a?w=1600&auto=format&fit=crop&q=85',
+      'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=1600&auto=format&fit=crop&q=85',
+      'https://images.unsplash.com/photo-1523741543316-beb7fc7023d8?w=1600&auto=format&fit=crop&q=85',
+    ];
   }
   if (pathname.startsWith('/contact')) {
-    // Champ maraîcher ensoleillé et verdoyant
-    return 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1600&auto=format&fit=crop&q=85';
+    return [
+      'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1600&auto=format&fit=crop&q=85',
+      'https://images.unsplash.com/photo-1523741543316-beb7fc7023d8?w=1600&auto=format&fit=crop&q=85',
+      'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=1600&auto=format&fit=crop&q=85',
+    ];
   }
-  // Accueil : parcelle maraîchère luxuriante sous le soleil
-  return 'https://images.unsplash.com/photo-1523741543316-beb7fc7023d8?w=1600&auto=format&fit=crop&q=85';
+  // Accueil : parcelle maraîchère, jeunes plants et récolte fraîche en fondu cinématique
+  return [
+    'https://images.unsplash.com/photo-1523741543316-beb7fc7023d8?w=1600&auto=format&fit=crop&q=85',
+    'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1600&auto=format&fit=crop&q=85',
+    'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=1600&auto=format&fit=crop&q=85',
+  ];
 }
 
 export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
@@ -60,6 +79,31 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
 }) => {
   const { isAuthenticated } = useAuth();
   const { pathname } = useLocation();
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [activeTileIdx, setActiveTileIdx] = useState(0);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+
+  const slides = backgroundImage ? [backgroundImage] : getSectionHeroImages(pathname);
+  const statsCount = stats?.length ?? 0;
+
+  // Fondu enchaîné cinématique des images de fond toutes les 5.5 s
+  useEffect(() => {
+    setSlideIdx(0);
+    if (slides.length <= 1) return;
+    const id = window.setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % slides.length);
+    }, 5500);
+    return () => window.clearInterval(id);
+  }, [pathname, slides.length]);
+
+  // Rotation lumineuse cyclique sur les 4 cadres statistiques
+  useEffect(() => {
+    if (statsCount === 0) return;
+    const id = window.setInterval(() => {
+      setActiveTileIdx((prev) => (prev + 1) % statsCount);
+    }, 2200);
+    return () => window.clearInterval(id);
+  }, [statsCount]);
 
   // Dans l'espace connecté (sidebar Apprenant/Expert/Admin), ne JAMAIS afficher la bande oblique vitrine
   const inSidebarWorkspace =
@@ -80,18 +124,33 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
   }
 
   const hasStats = !compact && stats && stats.length > 0;
-  const heroBg = backgroundImage || getSectionHeroImage(pathname);
+
+  const handleStatsPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({ rx: -y * 7, ry: x * 7 });
+  };
 
   return (
     <section className="relative overflow-hidden bg-[#06251c] text-white">
-      {/* Photo parlante lumineuse + léger voile directionnel à gauche uniquement pour préserver les couleurs de la photo */}
+      {/* Carrousel d'images de fond parlantes en fondu enchaîné + mouvement Ken Burns */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <img
-          src={heroBg}
-          alt=""
-          className="w-full h-full object-cover opacity-100 animate-hero-kenburns"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#06251c]/75 via-[#08341d]/38 to-transparent" />
+        {slides.map((src, idx) => (
+          <img
+            key={src}
+            src={src}
+            alt=""
+            className={`absolute inset-0 w-full h-full object-cover animate-hero-pan transition-opacity duration-[1600ms] ease-out ${
+              idx === slideIdx ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        ))}
+        {/* Légers halos de lumière solaire dérivants */}
+        <div className="absolute -top-24 right-10 w-80 h-80 rounded-full bg-emerald-300/18 blur-3xl animate-orb-breath" />
+        <div className="absolute bottom-0 left-1/3 w-72 h-72 rounded-full bg-lime-200/12 blur-3xl animate-orb-breath-delayed" />
+        {/* Dégradé directionnel gauche uniquement pour garder les photos lumineuses et nettes */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#06251c]/75 via-[#08341d]/35 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#06251c]/45 via-transparent to-black/15" />
       </div>
 
@@ -161,33 +220,84 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
           {hasStats && (
             <div
               className="lg:col-span-5 animate-fade-up"
-              style={{ animationDelay: '260ms' }}
+              style={{ animationDelay: '240ms' }}
             >
-              <div className="bg-black/28 backdrop-blur-md border border-white/25 rounded-3xl p-4 grid grid-cols-2 gap-3 shadow-2xl">
-                {stats.map((tile, i) => (
-                  <div
-                    key={tile.label}
-                    style={{ animationDelay: `${280 + i * 75}ms` }}
-                    className="animate-fade-up bg-[#052116]/60 hover:bg-[#052116]/75 border border-white/15 rounded-2xl px-4 py-5 text-center transition-all duration-300 hover:-translate-y-1"
-                  >
-                    <div className="overflow-clip">
-                      <p
-                        className="animate-fade-up text-xl sm:text-2xl font-extrabold text-white tracking-tight tabular-nums"
-                        style={{ animationDelay: `${360 + i * 85}ms` }}
-                      >
-                        {tile.value}
+              {/* Cadre verre flottant avec inclinaison 3D interactive + reflet cyclique sur chaque tuile */}
+              <div
+                onPointerMove={handleStatsPointerMove}
+                onPointerLeave={() => setTilt({ rx: 0, ry: 0 })}
+                style={{
+                  transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+                }}
+                className="animate-float-gentle relative bg-white/10 backdrop-blur-xl border border-white/25 rounded-3xl p-4 grid grid-cols-2 gap-3.5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] transition-transform duration-300 ease-out"
+              >
+                {stats.map((tile, i) => {
+                  const isActive = activeTileIdx === i;
+                  return (
+                    <div
+                      key={tile.label}
+                      onMouseEnter={() => setActiveTileIdx(i)}
+                      className={`relative overflow-hidden rounded-2xl px-4 py-5 text-center border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-default ${
+                        isActive
+                          ? 'bg-[#08341d]/85 border-emerald-300/80 shadow-[0_12px_28px_-8px_rgba(52,211,153,0.45)] -translate-y-1.5 scale-[1.03]'
+                          : 'bg-[#052116]/60 border-white/15 hover:bg-[#062b1c]/75 hover:border-white/30'
+                      }`}
+                    >
+                      {/* Reflet lumineux glissant sur la tuile active */}
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-emerald-200/25 to-transparent animate-glass-sheen"
+                        />
+                      )}
+
+                      {/* Pastille vivante en haut à droite de la tuile active */}
+                      <span
+                        aria-hidden="true"
+                        className={`absolute top-2.5 right-2.5 w-2 h-2 rounded-full transition-all duration-300 ${
+                          isActive
+                            ? 'bg-emerald-300 scale-100 shadow-[0_0_8px_#6ee7b7]'
+                            : 'bg-white/20 scale-75'
+                        }`}
+                      />
+
+                      <div className="overflow-clip relative z-10">
+                        <p
+                          className={`text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums transition-colors duration-300 ${
+                            isActive ? 'text-emerald-200' : 'text-white'
+                          }`}
+                        >
+                          {tile.value}
+                        </p>
+                      </div>
+                      <p className="relative z-10 text-xs font-medium text-emerald-100/90 mt-1">
+                        {tile.label}
                       </p>
                     </div>
-                    <p className="text-xs font-medium text-emerald-100/90 mt-1">
-                      {tile.label}
-                    </p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
         </div>
       </div>
+
+      {/* Indicateurs discrets du fondu cinématique des photos */}
+      {slides.length > 1 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-16 right-6 sm:right-10 z-10 flex items-center gap-1.5"
+        >
+          {slides.map((s, idx) => (
+            <span
+              key={s}
+              className={`h-1.5 rounded-full transition-all duration-500 ${
+                idx === slideIdx ? 'w-6 bg-emerald-300' : 'w-1.5 bg-white/40'
+              }`}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Signature oblique diagonal cut sloping downward left -> right */}
       <div
