@@ -110,6 +110,7 @@ export const FormationDetailPage: React.FC = () => {
   const [moyenPaiement, setMoyenPaiement] = useState('Wave Sénégal');
   const [markingRead, setMarkingRead] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [errorFeedback, setErrorFeedback] = useState('');
   const [showCertificate, setShowCertificate] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
 
@@ -191,13 +192,23 @@ export const FormationDetailPage: React.FC = () => {
       return;
     }
     setEnrolling(true);
+    setErrorFeedback('');
     try {
-      await api.post(`/formations/${id}/inscrire`);
+      const res = await api.post<ProgressionFormation>(`/formations/${id}/inscrire`);
+      if (res.data) setProgression(res.data);
       await loadFormation();
-      setFeedback('Inscription confirmée ! Tous les supports PDF et quiz sont ouverts.');
+      setFeedback('Inscription confirmée ! Vos 7 jours gratuits ont démarré.');
       setTimeout(() => setFeedback(''), 3500);
-    } catch {
-      setFeedback("Erreur lors de l'inscription.");
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 401) {
+        navigate('/login');
+        return;
+      }
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        "Impossible de finaliser l'inscription. Reconnectez-vous si votre session a expiré.";
+      setErrorFeedback(msg);
     } finally {
       setEnrolling(false);
     }
@@ -303,8 +314,8 @@ export const FormationDetailPage: React.FC = () => {
     : false;
 
   return (
-    <div className="bg-white pb-20">
-      {/* BANDEAU OBLIQUE COMPACT — sans texte résiduel */}
+    <div className={isAuthenticated ? 'bg-[#f4faf6] min-h-screen pb-16' : 'bg-white pb-20'}>
+      {/* BANDEAU OBLIQUE COMPACT (auto-masqué dans l'espace connecté) */}
       <ObliqueHero
         compact
         eyebrow={`${formation.culture?.nom || 'MARAÎCHAGE'} · ${formation.niveau}`}
@@ -313,15 +324,19 @@ export const FormationDetailPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/formations"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition-colors"
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+                isAuthenticated
+                  ? 'bg-white border border-slate-200 hover:border-emerald-500 text-slate-700'
+                  : 'bg-white/10 hover:bg-white/20 border border-white/20 text-white'
+              }`}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Retour aux formations</span>
             </Link>
             {canManage && (
               <Link
-                to={`/expert/quiz?formationId=${formation.id}`}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white text-[#08341d] text-xs font-bold"
+                to={`/expert/formations/quiz?formationId=${formation.id}`}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#08341d] text-white text-xs font-bold"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Gérer les quiz</span>
@@ -332,11 +347,16 @@ export const FormationDetailPage: React.FC = () => {
       />
 
       {/* CONTENU 2 COLONNES AÉRÉ */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
+      <div className={`max-w-7xl mx-auto px-5 sm:px-8 ${isAuthenticated ? 'pt-6' : 'pt-10'}`}>
         {feedback && (
-          <div className="mb-8 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold flex items-center gap-2">
+          <div className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
             <span>{feedback}</span>
+          </div>
+        )}
+        {errorFeedback && (
+          <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-semibold">
+            {errorFeedback}
           </div>
         )}
 
