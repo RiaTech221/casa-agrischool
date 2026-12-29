@@ -391,7 +391,7 @@ export const FormationDetailPage: React.FC = () => {
                   );
                 })()}
 
-                {/* Actions ressources épurées (PDF + Fiche texte repliable pour zéro surcharge) */}
+                {/* Actions ressources épurées (zéro long nom de fichier) */}
                 <div className="flex flex-wrap items-center gap-2.5">
                   {activeLecon.fichierJointUrl && (
                     <a
@@ -401,7 +401,7 @@ export const FormationDetailPage: React.FC = () => {
                       className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#f4faf6] hover:bg-emerald-100 border border-emerald-200 text-[#08341d] text-xs font-bold transition-colors"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>Support PDF ({activeLecon.fichierJointNom || 'Télécharger'})</span>
+                      <span>Fiche PDF</span>
                     </a>
                   )}
                   {activeLecon.contenu && (
@@ -411,7 +411,7 @@ export const FormationDetailPage: React.FC = () => {
                       className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
                     >
                       <FileText className="w-3.5 h-3.5" />
-                      <span>{showNotes ? 'Masquer les notes du cours' : 'Lire la fiche résumée'}</span>
+                      <span>{showNotes ? 'Masquer les notes' : 'Résumé du cours'}</span>
                     </button>
                   )}
                 </div>
@@ -496,13 +496,6 @@ export const FormationDetailPage: React.FC = () => {
                           <p className="font-bold text-slate-900 text-sm truncate">
                             {lecon.titre}
                           </p>
-                          <p className="text-xs text-slate-500 mt-0.5">
-                            {idx === 0 && !progression?.estInscrit
-                              ? 'Aperçu gratuit · Support PDF inclus'
-                              : unlocked
-                              ? `${lecon.dureeEstimee || 10} min${lecon.fichierJointUrl ? ' · Fiche PDF' : ''}${lecon.quiz ? ' · Quiz' : ''}`
-                              : 'Verrouillé · Validez le chapitre précédent'}
-                          </p>
                         </div>
                       </div>
 
@@ -557,11 +550,11 @@ export const FormationDetailPage: React.FC = () => {
                   </span>
                 </div>
 
-                {/* État épuré : 1 seul bloc d'action selon l'état de connexion */}
+                {/* État épuré : zéro pavé de texte */}
                 {!isAuthenticated ? (
                   <>
-                    <div className="p-3.5 rounded-xl bg-[#f4faf6] border border-emerald-200/70 text-xs text-emerald-900 font-medium">
-                      Chapitre 1 en aperçu gratuit. Connectez-vous pour démarrer vos {formation.dureeGratuiteJours || 7} jours gratuits, passer les quiz (90 %) ou activer le Pass Accès Libre.
+                    <div className="p-3 rounded-xl bg-[#f4faf6] border border-emerald-200/70 text-xs text-emerald-900 font-semibold text-center">
+                      {formation.dureeGratuiteJours || 7} jours gratuits · Vidéos &amp; PDF inclus
                     </div>
                     <Link
                       to="/login"
@@ -572,8 +565,8 @@ export const FormationDetailPage: React.FC = () => {
                   </>
                 ) : !progression?.estInscrit ? (
                   <>
-                    <div className="p-3.5 rounded-xl bg-[#f4faf6] border border-emerald-200/70 text-xs text-emerald-900 font-medium">
-                      Démarrez gratuitement pendant {formation.dureeGratuiteJours || 7} jours (validation par quiz ≥ 90 %) ou débloquez tout sans contrainte.
+                    <div className="p-3 rounded-xl bg-[#f4faf6] border border-emerald-200/70 text-xs text-emerald-900 font-semibold text-center">
+                      {formation.dureeGratuiteJours || 7} jours gratuits · Quiz 90 %
                     </div>
                     <button
                       type="button"
@@ -581,7 +574,7 @@ export const FormationDetailPage: React.FC = () => {
                       onClick={handleEnroll}
                       className="w-full py-3 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
                     >
-                      {enrolling ? 'Inscription...' : `S'inscrire gratuitement (${formation.dureeGratuiteJours || 7}j)`}
+                      {enrolling ? 'Inscription...' : `S'inscrire (${formation.dureeGratuiteJours || 7}j gratuits)`}
                     </button>
                   </>
                 ) : (
@@ -640,11 +633,20 @@ export const FormationDetailPage: React.FC = () => {
                   </div>
                 )}
 
-                <ul className="space-y-1.5 pt-3 border-t border-slate-100 text-xs text-slate-600">
-                  <li>• {allLecons.length} chapitre{allLecons.length > 1 ? 's' : ''} + tutoriels &amp; PDF</li>
-                  <li>• Quiz (90 %) requis pour l&apos;Attestation PDF</li>
-                  <li>• Accès hors-ligne 24/7 (PWA)</li>
-                </ul>
+                <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-center">
+                  <div className="p-2 rounded-xl bg-slate-50">
+                    <Play className="w-4 h-4 text-[#08341d] mx-auto mb-1" />
+                    <span className="text-[11px] font-bold text-slate-700 block">Vidéos</span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-slate-50">
+                    <FileText className="w-4 h-4 text-[#08341d] mx-auto mb-1" />
+                    <span className="text-[11px] font-bold text-slate-700 block">PDF</span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-slate-50">
+                    <Award className="w-4 h-4 text-amber-600 mx-auto mb-1" />
+                    <span className="text-[11px] font-bold text-slate-700 block">Certificat</span>
+                  </div>
+                </div>
               </div>
             </div>
           </aside>

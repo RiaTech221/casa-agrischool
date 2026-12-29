@@ -24,6 +24,26 @@ const JOURNEY_STEPS = [
   { num: '04', title: 'Certifier', desc: 'Attestation PDF après réussite' },
 ];
 
+function getCourseVisual(f: Formation): string {
+  if (f.imageUrl) return f.imageUrl;
+  const text = `${f.titre} ${f.culture?.nom || ''}`.toLowerCase();
+  if (text.includes('irrigation') || text.includes('goutte')) {
+    return 'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=700&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('compost') || text.includes('bio')) {
+    return 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=700&auto=format&fit=crop&q=80';
+  }
+  if (f.culture?.imageUrl) return f.culture.imageUrl;
+  return 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=700&auto=format&fit=crop&q=80';
+}
+
+function getCourseThemeTag(f: Formation): string {
+  const lower = f.titre.toLowerCase();
+  if (lower.includes('irrigation')) return 'Irrigation';
+  if (lower.includes('compost')) return 'Agroécologie';
+  return f.culture?.nom || 'Maraîchage';
+}
+
 function getCultureIcon(name?: string) {
   const lower = (name || '').toLowerCase();
   if (lower.includes('piment')) return Flame;
@@ -274,69 +294,80 @@ export const FormationsPage: React.FC = () => {
               }
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
-              {displayedFormations.map((f) => {
-                const { leconsCount, totalMinutes } = getCourseStats(f);
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 pt-2">
+              {displayedFormations.map((f, idx) => {
+                const { leconsCount } = getCourseStats(f);
                 const enrolled = isEnrolled(f.id);
                 const CultureIcon = getCultureIcon(f.culture?.nom);
+                const coverImg = getCourseVisual(f);
+                const tag = getCourseThemeTag(f);
 
                 return (
                   <article
                     key={f.id}
-                    className="group bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col"
+                    style={{ animationDelay: `${idx * 60}ms` }}
+                    className="animate-fade-up group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
                   >
-                    {/* Zone média verte dégradée + icône centrée + overlay au survol */}
-                    <div className="relative h-44 bg-gradient-to-br from-[#08341d] via-[#0d542e] to-[#1a8a4c] flex items-center justify-center overflow-hidden">
-                      <span className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-white text-[11px] font-bold">
-                        {f.culture?.nom || 'Maraîchage'}
+                    {/* Zone média visuelle riche (photo réelle + voile émeraude + icône + zoom fluide) */}
+                    <div className="relative h-48 bg-[#08341d] overflow-hidden">
+                      <img
+                        src={coverImg}
+                        alt={f.titre}
+                        loading="lazy"
+                        className="w-full h-full object-cover opacity-75 group-hover:scale-110 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#08341d]/90 via-[#08341d]/35 to-transparent" />
+
+                      <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold">
+                        <CultureIcon className="w-3.5 h-3.5" />
+                        {tag}
                       </span>
 
                       {enrolled && (
-                        <span className="absolute top-3.5 right-3.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-400/20 text-emerald-100 text-[11px] font-bold">
+                        <span className="absolute top-4 right-4 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-400/25 backdrop-blur-md text-white text-[11px] font-bold">
                           <CheckCircle2 className="w-3 h-3" /> Inscrit
                         </span>
                       )}
 
-                      <CultureIcon className="w-12 h-12 text-white/90 stroke-[1.5] group-hover:scale-110 transition-transform duration-300" />
-
-                      {/* Overlay au survol uniquement — toute l'info détaillée reste masquée au repos */}
-                      <div className="absolute inset-0 bg-[#08341d]/95 backdrop-blur-xs p-5 flex flex-col justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                      {/* Overlay verre dépoli au survol uniquement */}
+                      <div className="absolute inset-0 bg-[#08341d]/92 backdrop-blur-xs p-6 flex flex-col justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-250">
                         <div>
-                          <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                          <p className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-300">
                             {f.niveau} · {f.dureeGratuiteJours || 7}J GRATUIT · {leconsCount || 2} CHAPITRES
                           </p>
-                          <p className="text-xs text-emerald-50 mt-2 line-clamp-3 leading-relaxed">
+                          <p className="text-xs text-emerald-50 mt-2.5 line-clamp-3 leading-relaxed">
                             {f.description}
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={enrollingId === f.id}
-                            onClick={() => handleEnroll(f)}
-                            className="w-full py-2.5 rounded-lg bg-white hover:bg-emerald-50 text-[#08341d] text-xs font-extrabold transition-colors cursor-pointer"
-                          >
+                        <button
+                          type="button"
+                          disabled={enrollingId === f.id}
+                          onClick={() => handleEnroll(f)}
+                          className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-[#08341d] text-xs font-extrabold transition-colors cursor-pointer shadow-sm"
+                        >
+                          <span>
                             {enrolled
                               ? 'Continuer le cours'
                               : enrollingId === f.id
                               ? 'Ouverture...'
                               : 'Voir le cours'}
-                          </button>
-                        </div>
+                          </span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
 
-                    {/* Pied de carte ultra-minimaliste : uniquement Titre + Prix (zéro petit texte superflu) */}
+                    {/* Pied de carte ultra-épuré : Titre + Prix uniquement */}
                     <Link
                       to={`/formations/${f.codePublic || f.id}`}
-                      className="px-5 py-4 bg-white flex items-center justify-between gap-3 flex-1"
+                      className="px-5 py-4 bg-white flex items-center justify-between gap-4 flex-1"
                     >
                       <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2 group-hover:text-emerald-800 transition-colors">
                         {f.titre}
                       </h3>
                       <span className="text-sm font-extrabold text-[#08341d] shrink-0 tabular-nums">
-                        {(f.prixFcfa || 1500).toLocaleString('fr-FR')} FCFA
+                        {(f.prixFcfa || 1500).toLocaleString('fr-FR')} F
                       </span>
                     </Link>
                   </article>
