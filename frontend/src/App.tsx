@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { PwaStatusBar } from './components/PwaStatusBar';
 
 // Pages
 import { HomePage } from './pages/HomePage';
@@ -34,6 +35,7 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <PwaStatusBar />
       <Navbar />
       
       <main className="flex-1">
