@@ -266,6 +266,9 @@ export interface ProduitMarche {
   titre: string;
   description?: string;
   prixUnitaire: number;
+  prixProducteur?: number;
+  commissionPlateformeFcfa?: number;
+  tauxCommissionPourcent?: number;
   unite: string;
   quantiteDisponible: number;
   localisation: string;

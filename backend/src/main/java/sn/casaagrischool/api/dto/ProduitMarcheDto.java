@@ -20,6 +20,9 @@ public class ProduitMarcheDto {
     private String titre;
     private String description;
     private Integer prixUnitaire;
+    private Integer prixProducteur;
+    private Integer commissionPlateformeFcfa;
+    private Integer tauxCommissionPourcent;
     private String unite;
     private Double quantiteDisponible;
     private String localisation;

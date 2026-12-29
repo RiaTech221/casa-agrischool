@@ -1,6 +1,7 @@
 package sn.casaagrischool.api.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -41,6 +42,15 @@ public class MarcheService {
     private final PaiementService paiementService;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
+
+    @Value("${app.marche.commission-taux:0.10}")
+    private double commissionTaux;
+
+    @Value("${app.marche.commission-min-fcfa:100}")
+    private int commissionMinFcfa;
+
+    @Value("${app.marche.commission-arrondi-fcfa:50}")
+    private int commissionArrondiFcfa;
 
     @Transactional(readOnly = true)
     public List<ProduitMarcheDto> listProduits(
@@ -392,6 +402,14 @@ public class MarcheService {
         return phone.substring(0, Math.min(6, phone.length())) + " *** ** **";
     }
 
+    private int calculerCommissionFcfa(Integer prixProducteur) {
+        if (prixProducteur == null || prixProducteur <= 0) return 0;
+        int arrondi = Math.max(1, commissionArrondiFcfa);
+        int raw = (int) Math.round(prixProducteur * commissionTaux);
+        int rounded = ((raw + (arrondi / 2)) / arrondi) * arrondi;
+        return Math.max(commissionMinFcfa, rounded);
+    }
+
     private ProduitMarcheDto toDto(ProduitMarche p, boolean contactDebloque) {
         User prod = p.getProducteur();
         boolean isVerifiedExpert = prod.getProfilExpert() != null && prod.getProfilExpert().isEstVerifie();
@@ -400,12 +418,18 @@ public class MarcheService {
                 .anyMatch(pr -> pr.getStatut() == StatutProgression.TERMINEE);
 
         CategorieMarche cat = p.getCategorie() != null ? p.getCategorie() : CategorieMarche.LEGUMES;
+        int prixProd = p.getPrixUnitaire() != null ? p.getPrixUnitaire() : 0;
+        int commission = calculerCommissionFcfa(prixProd);
+        int prixVitrine = prixProd + commission;
 
         return ProduitMarcheDto.builder()
                 .id(p.getId())
                 .titre(p.getTitre())
                 .description(p.getDescription())
-                .prixUnitaire(p.getPrixUnitaire())
+                .prixUnitaire(prixVitrine)
+                .prixProducteur(prixProd)
+                .commissionPlateformeFcfa(commission)
+                .tauxCommissionPourcent((int) Math.round(commissionTaux * 100))
                 .unite(p.getUnite())
                 .quantiteDisponible(p.getQuantiteDisponible())
                 .localisation(p.getLocalisation())

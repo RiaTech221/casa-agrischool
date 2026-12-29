@@ -46,6 +46,19 @@ const UNITES = [
   'unité',
 ];
 
+function computeVitrinePrice(prixProducteur: number): {
+  commission: number;
+  prixVitrine: number;
+} {
+  if (!Number.isFinite(prixProducteur) || prixProducteur <= 0) {
+    return { commission: 0, prixVitrine: 0 };
+  }
+  const raw = Math.round(prixProducteur * 0.1);
+  const rounded = Math.round(raw / 50) * 50;
+  const commission = Math.max(100, rounded);
+  return { commission, prixVitrine: prixProducteur + commission };
+}
+
 function cleanPhoneForWhatsApp(phone?: string | null): string {
   if (!phone) return '';
   return phone.replace(/[^0-9]/g, '');
@@ -271,7 +284,7 @@ export const MarchePage: React.FC = () => {
       titre: p.titre,
       categorie: p.categorie || 'LEGUMES',
       description: p.description || '',
-      prixUnitaire: String(p.prixUnitaire),
+      prixUnitaire: String(p.prixProducteur ?? p.prixUnitaire),
       unite: p.unite,
       quantiteDisponible: String(p.quantiteDisponible),
       localisation: p.localisation,
@@ -905,7 +918,7 @@ export const MarchePage: React.FC = () => {
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Prix (FCFA) *
+                      Votre prix (FCFA) *
                     </label>
                     <input
                       type="number"
@@ -913,7 +926,7 @@ export const MarchePage: React.FC = () => {
                       required
                       value={form.prixUnitaire}
                       onChange={(e) => setForm({ ...form, prixUnitaire: e.target.value })}
-                      placeholder="1000"
+                      placeholder="500"
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm"
                     />
                   </div>
@@ -947,6 +960,22 @@ export const MarchePage: React.FC = () => {
                     />
                   </div>
                 </div>
+
+                {Number(form.prixUnitaire) > 0 && (() => {
+                  const base = Number(form.prixUnitaire);
+                  const { commission, prixVitrine } = computeVitrinePrice(base);
+                  return (
+                    <div className="px-4 py-2.5 rounded-2xl bg-[#f4faf6] border border-emerald-200/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-slate-600">
+                        Votre prix : <strong className="text-slate-900">{base.toLocaleString('fr-FR')} F</strong>
+                      </span>
+                      <span className="font-extrabold text-[#08341d]">
+                        Prix vitrine : {prixVitrine.toLocaleString('fr-FR')} F{' '}
+                        <span className="font-semibold text-emerald-700">(+{commission.toLocaleString('fr-FR')} F)</span>
+                      </span>
+                    </div>
+                  );
+                })()}
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
