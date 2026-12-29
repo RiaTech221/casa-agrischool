@@ -8,6 +8,7 @@ import {
 import api from '../services/api';
 import { QuestionForum, ReponseForum } from '../types';
 import { useAuth } from '../contexts/AuthContext';
+import { AudioListenButton } from '../components/ui/AudioListenButton';
 
 export const QuestionDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -160,6 +161,9 @@ export const QuestionDetailPage: React.FC = () => {
 
       {/* Boîte principale Question */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+        <div className="flex items-center justify-end">
+          <AudioListenButton text={`${question.titre}. ${question.contenu}`} />
+        </div>
         <div className="text-sm text-slate-800 leading-relaxed whitespace-pre-line font-normal">
           {question.contenu}
         </div>
@@ -322,6 +326,9 @@ export const QuestionDetailPage: React.FC = () => {
 
                   {/* Contenu réponse */}
                   <div className="flex-1 space-y-4">
+                    <div className="flex items-center justify-end">
+                      <AudioListenButton text={rep.contenu} />
+                    </div>
                     <p className="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">
                       {rep.contenu}
                     </p>

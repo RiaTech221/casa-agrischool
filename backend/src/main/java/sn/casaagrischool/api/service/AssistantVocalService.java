@@ -9,19 +9,30 @@ import org.springframework.stereotype.Service;
 import sn.casaagrischool.api.dto.AssistantVocalRequest;
 import sn.casaagrischool.api.dto.AssistantVocalResponse;
 import sn.casaagrischool.api.entity.Alerte;
+import sn.casaagrischool.api.entity.CategorieForum;
 import sn.casaagrischool.api.entity.Culture;
 import sn.casaagrischool.api.entity.Formation;
 import sn.casaagrischool.api.entity.ProduitMarche;
+import sn.casaagrischool.api.entity.QuestionForum;
+import sn.casaagrischool.api.entity.enums.StatutQuestion;
 import sn.casaagrischool.api.repository.AlerteRepository;
+import sn.casaagrischool.api.repository.CategorieForumRepository;
 import sn.casaagrischool.api.repository.CultureRepository;
 import sn.casaagrischool.api.repository.FormationRepository;
 import sn.casaagrischool.api.repository.ProduitMarcheRepository;
+import sn.casaagrischool.api.repository.QuestionForumRepository;
 
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -35,6 +46,8 @@ public class AssistantVocalService {
     private final ProduitMarcheRepository produitMarcheRepository;
     private final CultureRepository cultureRepository;
     private final AlerteRepository alerteRepository;
+    private final QuestionForumRepository questionForumRepository;
+    private final CategorieForumRepository categorieForumRepository;
     private final ObjectMapper objectMapper;
 
     @Value("${app.ai.gemini.api-key:}")
@@ -43,57 +56,183 @@ public class AssistantVocalService {
     @Value("${app.ai.gemini.model:gemini-2.5-flash}")
     private String geminiModel;
 
+    @Value("${app.ai.gemini.tts-model:gemini-2.5-flash-preview-tts}")
+    private String geminiTtsModel;
+
     private final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10))
+            .connectTimeout(Duration.ofSeconds(12))
             .build();
 
     public AssistantVocalResponse repondre(AssistantVocalRequest request) {
-        String message = request.getMessage().trim();
-        String langue = "wo".equalsIgnoreCase(request.getLangue()) ? "wo" : "fr";
+        String message = request.getMessage() != null ? request.getMessage().trim() : "";
+        String langue = normalizeLang(request.getLangue());
         String page = request.getPage() != null ? request.getPage() : "/";
+        boolean simplifier = Boolean.TRUE.equals(request.getSimplifier());
+        boolean avecAudio = request.getAvecAudio() == null || Boolean.TRUE.equals(request.getAvecAudio());
 
-        ActionSuggestion action = detectAction(message);
+        Culture selectedCulture = null;
+        if (request.getCultureId() != null) {
+            selectedCulture = cultureRepository.findById(request.getCultureId()).orElse(null);
+        }
 
-        if (geminiApiKey != null && !geminiApiKey.isBlank()) {
+        if (message.isBlank()
+                && (request.getAudioBase64() == null || request.getAudioBase64().isBlank())
+                && (request.getImageBase64() == null || request.getImageBase64().isBlank())) {
+            throw new IllegalArgumentException("Envoyez un message vocal, une photo ou un texte.");
+        }
+
+        AssistantVocalResponse result = null;
+        if (hasGeminiKey()) {
             try {
-                String geminiReply = callGemini(message, langue, page);
-                if (geminiReply != null && !geminiReply.isBlank()) {
-                    return AssistantVocalResponse.builder()
-                            .reponse(geminiReply.trim())
-                            .langue(langue)
-                            .actionRoute(action.route())
-                            .actionLabel(action.label())
-                            .source("gemini")
-                            .build();
-                }
+                result = callGeminiMultimodal(request, selectedCulture, langue, page, simplifier);
             } catch (Exception ex) {
-                log.warn("Appel Gemini indisponible, bascule sur l'agronome local : {}", ex.getMessage());
+                log.warn("Appel Gemini multimodal échoué, bascule locale : {}", ex.getMessage());
             }
         }
 
-        return buildLocalAgronomistReply(message, langue, action);
+        if (result == null) {
+            result = buildLocalAgronomistReply(message, selectedCulture, langue, simplifier,
+                    request.getImageBase64() != null && !request.getImageBase64().isBlank());
+        }
+
+        // Garde-fou phytosanitaire : si le message évoque un pesticide/dosage chimique, on force l'escalade agronome
+        String combinedCheck = (message + " " + (result.getTranscription() != null ? result.getTranscription() : "")
+                + " " + (result.getReponse() != null ? result.getReponse() : "")).toLowerCase();
+        if (isPhytosanitarySensitive(combinedCheck)) {
+            result.setEscaladeAgronome(true);
+            if ("HAUTE".equalsIgnoreCase(result.getConfiance())) {
+                result.setConfiance("MOYENNE");
+            }
+        }
+
+        // Génération de la vraie voix naturelle Gemini TTS (WAV Base64)
+        if (avecAudio && hasGeminiKey() && result.getReponse() != null && !result.getReponse().isBlank()) {
+            String wavBase64 = synthetiserVoixWav(result.getReponse(), langue);
+            if (wavBase64 != null) {
+                result.setAudioReponseBase64(wavBase64);
+                result.setAudioReponseMimeType("audio/wav");
+            }
+        }
+
+        return result;
     }
 
-    private String callGemini(String message, String langue, String page) throws Exception {
-        String context = buildLivePlatformContext();
-        String langInstruction = "wo".equals(langue)
-                ? "Réponds en wolof naturel et chaleureux (tu peux garder les mots simples comme Formations, Marché Local, Wave, Orange Money), en 2 à 3 phrases courtes et claires pour un agriculteur de Casamance."
-                : "Réponds en français clair, chaleureux et direct (comme un agronome voisin en Casamance), en 2 à 3 phrases courtes maximum, sans jargon ni liste longue.";
+    /**
+     * Synthétise n'importe quel texte (ex. réponse du forum) en audio WAV naturel via Gemini TTS.
+     */
+    public Map<String, String> synthetiserTextePourLecture(String texte, String langue) {
+        if (texte == null || texte.isBlank()) {
+            throw new IllegalArgumentException("Texte vide pour la lecture audio.");
+        }
+        String cleanText = texte.length() > 700 ? texte.substring(0, 700) : texte;
+        String wavBase64 = hasGeminiKey() ? synthetiserVoixWav(cleanText, normalizeLang(langue)) : null;
+        Map<String, String> payload = new LinkedHashMap<>();
+        payload.put("audioBase64", wavBase64 != null ? wavBase64 : "");
+        payload.put("mimeType", "audio/wav");
+        payload.put("source", wavBase64 != null ? "gemini-tts" : "unavailable");
+        return payload;
+    }
 
-        String systemPrompt = "Tu es l'assistant agronome officiel de Casa AgriSchool en Casamance (Ziguinchor, Sénégal). "
-                + langInstruction + "\n"
+    /**
+     * Escalade un cas terrain (vocal / photo / doute phytosanitaire) vers les Agronomes certifiés via le Forum.
+     */
+    public Map<String, Object> escaladerVersAgronome(String transcription, String reponseIa, Long cultureId, String auteurNom) {
+        CategorieForum defaultCat = categorieForumRepository.findAll().stream()
+                .filter(c -> c.getNom() != null && c.getNom().toLowerCase().contains("protection"))
+                .findFirst()
+                .orElseGet(() -> categorieForumRepository.findAll().stream().findFirst().orElse(null));
+
+        if (defaultCat == null) {
+            throw new IllegalStateException("Aucune catégorie forum disponible pour l'escalade.");
+        }
+
+        Culture culture = cultureId != null ? cultureRepository.findById(cultureId).orElse(null) : null;
+        String cleanQuestion = (transcription != null && !transcription.isBlank())
+                ? transcription.trim()
+                : "Demande d'avis agronome depuis le Mode Terrain";
+        String titre = "[Mode Terrain] " + (cleanQuestion.length() > 90 ? cleanQuestion.substring(0, 90) + "..." : cleanQuestion);
+        String contenu = "Question transmise depuis l'assistant vocal terrain :\n" + cleanQuestion
+                + (reponseIa != null && !reponseIa.isBlank() ? "\n\nPremier avis IA à valider par un agronome :\n" + reponseIa : "");
+
+        QuestionForum saved = questionForumRepository.save(QuestionForum.builder()
+                .titre(titre)
+                .contenu(contenu)
+                .auteurNom(auteurNom != null && !auteurNom.isBlank() ? auteurNom.trim() : "Maraîcher (Mode Terrain)")
+                .categorie(defaultCat)
+                .culture(culture)
+                .tags("mode-terrain,escalade-agronome")
+                .statut(StatutQuestion.OUVERTE)
+                .build());
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("ticketId", saved.getId());
+        response.put("statut", "EN_ATTENTE");
+        response.put("route", "/forum/questions/" + saved.getId());
+        return response;
+    }
+
+    private AssistantVocalResponse callGeminiMultimodal(
+            AssistantVocalRequest request,
+            Culture selectedCulture,
+            String langue,
+            String page,
+            boolean simplifier) throws Exception {
+
+        String context = buildLivePlatformContext(selectedCulture);
+        String langRule = switch (langue) {
+            case "wo" -> "Réponds en WOLOF naturel, chaleureux et simple de Casamance (Sénégal). Tu peux garder les mots simples comme Formations, Marché Local, Wave, Orange Money.";
+            case "dy" -> "Réponds en français très simple avec une salutation chaleureuse en diola de Casamance (Kasumay), phrases très courtes et accessibles.";
+            default -> "Réponds en français chaleureux, clair et direct comme un agronome voisin en Casamance.";
+        };
+
+        String simplifyRule = simplifier
+                ? "L'utilisateur demande une explication ENCORE PLUS SIMPLE : utilise 2 phrases très courtes, des gestes concrets au champ (ex: 1 arrosoir, le matin tôt), aucun mot savant."
+                : "Réponse orale courte de 20 à 30 secondes maximum (2 à 4 phrases simples, unités concrètes : litres, poignées, jours).";
+
+        String prompt = "Tu es l'assistant agronome vocal officiel de Casa AgriSchool en Casamance (Ziguinchor, Sénégal).\n"
+                + langRule + "\n"
+                + simplifyRule + "\n"
+                + "GARDE-FOU AGRICOLE STRICT : Ne JAMAIS inventer de dosage de pesticide chimique. "
+                + "Si la question porte sur un produit chimique, une maladie grave sur photo ou si tu as un doute, indique CONFIANCE: BASSE et propose de transmettre à un agronome certifié.\n"
+                + (selectedCulture != null ? "Culture sélectionnée au champ : " + selectedCulture.getNom() + ".\n" : "")
                 + "Page actuelle : " + page + ".\n"
-                + "Données réelles actuelles de la plateforme :\n" + context + "\n"
-                + "Question de l'agriculteur : " + message;
+                + "Base de connaissances réelle Casa AgriSchool :\n" + context + "\n\n"
+                + "Format de réponse STRICT (3 lignes uniquement, sans Markdown ni étoiles) :\n"
+                + "TRANSCRIPTION: <ce que l'utilisateur a dit ou demandé en 1 courte phrase>\n"
+                + "CONFIANCE: <HAUTE ou MOYENNE ou BASSE>\n"
+                + "REPONSE: <ta réponse orale naturelle et concise>";
+
+        List<Map<String, Object>> parts = new ArrayList<>();
+        parts.add(Map.of("text", prompt));
+
+        if (request.getMessage() != null && !request.getMessage().isBlank()) {
+            parts.add(Map.of("text", "Message écrit : " + request.getMessage().trim()));
+        }
+
+        if (request.getAudioBase64() != null && !request.getAudioBase64().isBlank()) {
+            String cleanAudio = stripDataUrlPrefix(request.getAudioBase64());
+            String audioMime = (request.getAudioMimeType() != null && !request.getAudioMimeType().isBlank())
+                    ? request.getAudioMimeType().split(";")[0].trim()
+                    : "audio/webm";
+            parts.add(Map.of("inline_data", Map.of("mime_type", audioMime, "data", cleanAudio)));
+        }
+
+        if (request.getImageBase64() != null && !request.getImageBase64().isBlank()) {
+            String cleanImg = stripDataUrlPrefix(request.getImageBase64());
+            String imgMime = (request.getImageMimeType() != null && !request.getImageMimeType().isBlank())
+                    ? request.getImageMimeType().split(";")[0].trim()
+                    : "image/jpeg";
+            parts.add(Map.of("inline_data", Map.of("mime_type", imgMime, "data", cleanImg)));
+        }
+
+        Map<String, Object> generationConfig = new LinkedHashMap<>();
+        generationConfig.put("temperature", 0.35);
+        generationConfig.put("maxOutputTokens", 512);
+        generationConfig.put("thinkingConfig", Map.of("thinkingBudget", 0));
 
         Map<String, Object> body = Map.of(
-                "contents", List.of(
-                        Map.of("parts", List.of(Map.of("text", systemPrompt)))
-                ),
-                "generationConfig", Map.of(
-                        "temperature", 0.4,
-                        "maxOutputTokens", 220
-                )
+                "contents", List.of(Map.of("parts", parts)),
+                "generationConfig", generationConfig
         );
 
         String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/"
@@ -101,33 +240,155 @@ public class AssistantVocalService {
 
         HttpRequest httpRequest = HttpRequest.newBuilder()
                 .uri(URI.create(endpoint))
-                .timeout(Duration.ofSeconds(15))
+                .timeout(Duration.ofSeconds(25))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)))
                 .build();
 
         HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            log.warn("Gemini HTTP {} : {}", response.statusCode(), response.body());
+            log.warn("Gemini multimodal HTTP {} : {}", response.statusCode(), response.body());
             return null;
         }
 
         JsonNode root = objectMapper.readTree(response.body());
         JsonNode textNode = root.path("candidates").path(0).path("content").path("parts").path(0).path("text");
-        return textNode.isMissingNode() ? null : textNode.asText();
+        if (textNode.isMissingNode() || textNode.asText().isBlank()) {
+            return null;
+        }
+
+        String rawText = textNode.asText().trim();
+        String transcription = extractField(rawText, "TRANSCRIPTION:");
+        String confiance = extractField(rawText, "CONFIANCE:");
+        String reponse = extractField(rawText, "REPONSE:");
+
+        if (reponse == null || reponse.isBlank()) {
+            reponse = rawText.replace("REPONSE:", "").trim();
+        }
+        if (confiance == null || confiance.isBlank()) {
+            confiance = "HAUTE";
+        } else {
+            confiance = confiance.toUpperCase().contains("BASSE") ? "BASSE"
+                    : confiance.toUpperCase().contains("MOYENNE") ? "MOYENNE" : "HAUTE";
+        }
+
+        String effectiveText = (transcription != null && !transcription.isBlank())
+                ? transcription
+                : (request.getMessage() != null ? request.getMessage() : "");
+        ActionSuggestion action = detectAction(effectiveText + " " + reponse);
+
+        return AssistantVocalResponse.builder()
+                .transcription(transcription)
+                .reponse(reponse)
+                .langue(langue)
+                .cultureNom(selectedCulture != null ? selectedCulture.getNom() : null)
+                .confiance(confiance)
+                .escaladeAgronome("BASSE".equals(confiance))
+                .actionRoute(action.route())
+                .actionLabel(action.label())
+                .source("gemini")
+                .build();
     }
 
-    private String buildLivePlatformContext() {
+    /**
+     * Génère une voix naturelle WAV Base64 via Gemini 2.5 Flash Preview TTS.
+     */
+    private String synthetiserVoixWav(String textToSpeak, String langue) {
+        try {
+            String voiceInstruction = "wo".equals(langue)
+                    ? "Lis ce conseil agricole en wolof de façon chaleureuse, posée et naturelle : " + textToSpeak
+                    : "Lis ce conseil agricole en français de façon chaleureuse, claire et naturelle : " + textToSpeak;
+
+            Map<String, Object> body = Map.of(
+                    "contents", List.of(
+                            Map.of("parts", List.of(Map.of("text", voiceInstruction)))
+                    ),
+                    "generationConfig", Map.of(
+                            "responseModalities", List.of("AUDIO"),
+                            "speechConfig", Map.of(
+                                    "voiceConfig", Map.of(
+                                            "prebuiltVoiceConfig", Map.of("voiceName", "Aoede")
+                                    )
+                            )
+                    )
+            );
+
+            String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/"
+                    + geminiTtsModel + ":generateContent?key=" + geminiApiKey.trim();
+
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(endpoint))
+                    .timeout(Duration.ofSeconds(25))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                log.warn("Gemini TTS HTTP {} : {}", response.statusCode(), response.body());
+                return null;
+            }
+
+            JsonNode root = objectMapper.readTree(response.body());
+            JsonNode inlineData = root.path("candidates").path(0).path("content").path("parts").path(0).path("inlineData");
+            String pcmBase64 = inlineData.path("data").asText("");
+            String mimeType = inlineData.path("mimeType").asText("audio/L16;codec=pcm;rate=24000");
+            if (pcmBase64.isBlank()) {
+                return null;
+            }
+
+            // Si déjà WAV/MP3, on renvoie directement ; sinon on encapsule le PCM 24kHz mono 16-bit en WAV standard
+            if (mimeType.toLowerCase().contains("wav") || mimeType.toLowerCase().contains("mpeg")) {
+                return pcmBase64;
+            }
+            byte[] pcmBytes = Base64.getDecoder().decode(pcmBase64);
+            byte[] wavBytes = wrapPcmAsWav(pcmBytes, 24000, 1, 16);
+            return Base64.getEncoder().encodeToString(wavBytes);
+        } catch (Exception ex) {
+            log.warn("Synthèse vocale Gemini TTS indisponible : {}", ex.getMessage());
+            return null;
+        }
+    }
+
+    private byte[] wrapPcmAsWav(byte[] pcmData, int sampleRate, int channels, int bitsPerSample) throws Exception {
+        int byteRate = sampleRate * channels * bitsPerSample / 8;
+        int blockAlign = channels * bitsPerSample / 8;
+        int dataSize = pcmData.length;
+        int chunkSize = 36 + dataSize;
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream(44 + dataSize);
+        ByteBuffer header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN);
+        header.put("RIFF".getBytes());
+        header.putInt(chunkSize);
+        header.put("WAVE".getBytes());
+        header.put("fmt ".getBytes());
+        header.putInt(16); // PCM subchunk size
+        header.putShort((short) 1); // AudioFormat = 1 (PCM)
+        header.putShort((short) channels);
+        header.putInt(sampleRate);
+        header.putInt(byteRate);
+        header.putShort((short) blockAlign);
+        header.putShort((short) bitsPerSample);
+        header.put("data".getBytes());
+        header.putInt(dataSize);
+
+        out.write(header.array());
+        out.write(pcmData);
+        return out.toByteArray();
+    }
+
+    private String buildLivePlatformContext(Culture selectedCulture) {
         List<Formation> formations = formationRepository.findAll();
         List<ProduitMarche> produits = produitMarcheRepository.findAll();
         List<Culture> cultures = cultureRepository.findAll();
         List<Alerte> alertes = alerteRepository.findAll();
+        List<QuestionForum> forum = questionForumRepository.findAllByOrderByCreatedAtDesc();
 
         String formSummary = formations.stream().limit(6)
                 .map(f -> f.getTitre() + " (" + f.getPrixFcfa() + " FCFA, " + f.getDureeGratuiteJours() + "j gratuits)")
                 .collect(Collectors.joining(" ; "));
 
-        String marcheSummary = produits.stream().limit(6)
+        String marcheSummary = produits.stream().limit(5)
                 .map(p -> p.getTitre() + " à " + p.getPrixUnitaire() + " FCFA/" + p.getUnite() + " (" + p.getLocalisation() + ")")
                 .collect(Collectors.joining(" ; "));
 
@@ -136,108 +397,161 @@ public class AssistantVocalService {
                 .collect(Collectors.joining(" ; "));
 
         String alerteSummary = alertes.stream().limit(3)
-                .map(Alerte::getTitre)
+                .map(a -> a.getTitre() + " : " + a.getMessage())
                 .collect(Collectors.joining(" ; "));
 
-        return "- Formations (" + formations.size() + ") : " + formSummary + "\n"
-                + "- Marché Local (" + produits.size() + " offres, déblocage contact 500 FCFA Wave/OM) : " + marcheSummary + "\n"
-                + "- Cultures Casamance : " + cultureSummary + "\n"
-                + "- Alertes actives : " + alerteSummary;
+        String forumSummary = forum.stream().limit(3)
+                .map(QuestionForum::getTitre)
+                .collect(Collectors.joining(" ; "));
+
+        StringBuilder sb = new StringBuilder();
+        if (selectedCulture != null) {
+            sb.append("- Focus culture : ").append(selectedCulture.getNom())
+                    .append(" (cycle ").append(selectedCulture.getCycleJours()).append("j, période ")
+                    .append(selectedCulture.getPeriodeIdeale()).append(")\n");
+        }
+        sb.append("- Formations (").append(formations.size()).append(") : ").append(formSummary).append("\n")
+                .append("- Marché Local (").append(produits.size()).append(" offres, contact 500 FCFA Wave/OM) : ").append(marcheSummary).append("\n")
+                .append("- Cultures Casamance : ").append(cultureSummary).append("\n")
+                .append("- Alertes actives : ").append(alerteSummary).append("\n")
+                .append("- Discussions Forum récentes : ").append(forumSummary);
+        return sb.toString();
     }
 
-    private AssistantVocalResponse buildLocalAgronomistReply(String message, String langue, ActionSuggestion action) {
+    private AssistantVocalResponse buildLocalAgronomistReply(
+            String message, Culture selectedCulture, String langue, boolean simplifier, boolean hasPhoto) {
         String lower = message.toLowerCase();
         boolean isWo = "wo".equals(langue);
 
-        if (lower.contains("marché") || lower.contains("marche") || lower.contains("marse")
-                || lower.contains("prix") || lower.contains("vendre") || lower.contains("acheter")) {
-            long count = produitMarcheRepository.count();
+        if (hasPhoto) {
             String reply = isWo
-                    ? "Ci Marché Local bi, am na " + count + " offres yu ñu jaay ci Casamance. Mën nga ubbi limero jaaykat bi ak 500 FCFA ci Wave walla Orange Money."
-                    : "Le Marché Local propose actuellement " + count + " offres en Casamance. Vous pouvez débloquer le contact direct d'un producteur pour 500 FCFA via Wave ou Orange Money, ou publier votre propre récolte.";
+                    ? "Jërëjëf ci foto bi. Ngir bañ a juum ci garab bi, mën nga ko yónnee agronome certifié bi ci butoŋ bi ci suuf."
+                    : "Merci pour la photo de votre plante. Pour éviter toute erreur de traitement, cliquez sur « Agronome » ci-dessous afin qu'un expert certifié analyse la feuille.";
             return AssistantVocalResponse.builder()
+                    .transcription(message.isBlank() ? "Photo de plante envoyée" : message)
                     .reponse(reply)
                     .langue(langue)
-                    .actionRoute("/marche")
-                    .actionLabel("Ouvrir le Marché Local")
+                    .cultureNom(selectedCulture != null ? selectedCulture.getNom() : null)
+                    .confiance("BASSE")
+                    .escaladeAgronome(true)
                     .source("agronome-local")
                     .build();
         }
 
-        if (lower.contains("formation") || lower.contains("cours") || lower.contains("jàng") || lower.contains("apprend")) {
-            long count = formationRepository.count();
+        if (selectedCulture != null) {
             String reply = isWo
-                    ? "Am nañu " + count + " formations yu baax ci mbayum Casamance, ak 7 fan yu amul fay. Soo jàppale quiz bi ci 90 %, dinga am sa attestation PDF."
-                    : "Casa AgriSchool propose " + count + " formations pratiques (vidéos + fiches PDF) avec 7 jours gratuits. Validez les quiz à 90 % pour débloquer chaque chapitre et votre attestation.";
+                    ? selectedCulture.getNom() + " : cycle bi " + selectedCulture.getCycleJours() + " fan la, jamono bi gën moo di " + selectedCulture.getPeriodeIdeale() + ". Mën nga déglu cours yi ci Formations."
+                    : selectedCulture.getNom() + " en Casamance : cycle de " + selectedCulture.getCycleJours() + " jours, période idéale " + selectedCulture.getPeriodeIdeale() + ". Suivez la formation vidéo dédiée pour réussir votre récolte.";
             return AssistantVocalResponse.builder()
+                    .transcription(message.isBlank() ? selectedCulture.getNom() : message)
                     .reponse(reply)
                     .langue(langue)
+                    .cultureNom(selectedCulture.getNom())
+                    .confiance("HAUTE")
+                    .escaladeAgronome(false)
+                    .actionRoute("/formations")
+                    .actionLabel("Cours " + selectedCulture.getNom())
+                    .source("agronome-local")
+                    .build();
+        }
+
+        if (lower.contains("marché") || lower.contains("marche") || lower.contains("marse") || lower.contains("prix")) {
+            long count = produitMarcheRepository.count();
+            String reply = isWo
+                    ? "Am na " + count + " offres ci Marché Local bi. Ubbil limero jaaykat bi ak 500 FCFA ci Wave walla Orange Money."
+                    : "Le Marché Local compte " + count + " offres en Casamance. Débloquez le contact direct pour 500 FCFA via Wave ou Orange Money.";
+            return AssistantVocalResponse.builder()
+                    .transcription(message)
+                    .reponse(reply)
+                    .langue(langue)
+                    .confiance("HAUTE")
+                    .escaladeAgronome(false)
+                    .actionRoute("/marche")
+                    .actionLabel("Ouvrir le Marché")
+                    .source("agronome-local")
+                    .build();
+        }
+
+        if (lower.contains("formation") || lower.contains("cours") || lower.contains("jàng")) {
+            long count = formationRepository.count();
+            String reply = isWo
+                    ? "Am na " + count + " formations yu baax ak 7 fan yu amul fay. Jàppalel quiz bi ci 90 % ngir am sa attestation."
+                    : "Vous avez accès à " + count + " formations vidéo avec 7 jours gratuits. Validez les quiz à 90 % pour obtenir votre attestation.";
+            return AssistantVocalResponse.builder()
+                    .transcription(message)
+                    .reponse(reply)
+                    .langue(langue)
+                    .confiance("HAUTE")
+                    .escaladeAgronome(false)
                     .actionRoute("/formations")
                     .actionLabel("Voir les formations")
                     .source("agronome-local")
                     .build();
         }
 
-        if (lower.contains("alerte") || lower.contains("météo") || lower.contains("meteo")
-                || lower.contains("maladie") || lower.contains("feuille") || lower.contains("xibaar")) {
-            List<Alerte> alertes = alerteRepository.findAll();
-            String firstTitle = alertes.isEmpty() ? "suivi saisonnier actif" : alertes.get(0).getTitre();
-            String reply = isWo
-                    ? "Xibaar bi gëna am solo tey moo di : " + firstTitle + ". Ubbil bër bu Alertes ngir gis yeneen kàddu yi."
-                    : "Alerte du moment en Casamance : " + firstTitle + ". Consultez l'onglet Alertes ou posez votre question sur le Forum pour un diagnostic précis.";
-            return AssistantVocalResponse.builder()
-                    .reponse(reply)
-                    .langue(langue)
-                    .actionRoute("/alertes")
-                    .actionLabel("Voir les alertes")
-                    .source("agronome-local")
-                    .build();
-        }
-
-        // Recherche culture spécifique dans la BDD
-        for (Culture c : cultureRepository.findAll()) {
-            if (c.getNom() != null && lower.contains(c.getNom().toLowerCase().split(" ")[0])) {
-                String reply = isWo
-                        ? c.getNom() + " dafay am cycle bu " + c.getCycleJours() + " fan, te jamono bi gën moo di " + c.getPeriodeIdeale() + ". Mën nga gis cours yi ak offres yi ci plateforme bi."
-                        : c.getNom() + " en Casamance : cycle moyen de " + c.getCycleJours() + " jours, période idéale " + c.getPeriodeIdeale() + ". Des formations vidéo et offres du marché sont disponibles.";
-                return AssistantVocalResponse.builder()
-                        .reponse(reply)
-                        .langue(langue)
-                        .actionRoute("/formations")
-                        .actionLabel("Cours " + c.getNom())
-                        .source("agronome-local")
-                        .build();
-            }
-        }
-
         String defaultReply = isWo
-                ? "Nanga def ! Maa ngi fi ngir dimbali la ci Casa AgriSchool : formations, Marché Local, alertes walla forum. Lan nga bëgg xam tey ?"
-                : "Bonjour ! Je suis votre conseiller Casa AgriSchool. Demandez-moi des infos sur une culture (tomate, piment, oignon, gombo), les formations, le Marché Local ou les alertes de saison.";
+                ? (simplifier
+                ? "Tànnal benn culture ci kaw walla bës micro bi ngir laaj sa laaj."
+                : "Nanga def ! Maa ngi fi ngir dimbali la ci mbay mi, formations yi ak Marché Local bi. Waxal walla tànnal benn culture.")
+                : (simplifier
+                ? "Touchez une photo de culture en haut, ou appuyez sur le micro pour poser votre question."
+                : "Bonjour ! Sélectionnez une culture ou parlez dans le micro pour recevoir un conseil adapté à la Casamance.");
+        ActionSuggestion action = detectAction(message);
         return AssistantVocalResponse.builder()
+                .transcription(message)
                 .reponse(defaultReply)
                 .langue(langue)
+                .confiance("MOYENNE")
+                .escaladeAgronome(false)
                 .actionRoute(action.route())
                 .actionLabel(action.label())
                 .source("agronome-local")
                 .build();
     }
 
+    private boolean hasGeminiKey() {
+        return geminiApiKey != null && !geminiApiKey.isBlank();
+    }
+
+    private String normalizeLang(String lang) {
+        if ("wo".equalsIgnoreCase(lang)) return "wo";
+        if ("dy".equalsIgnoreCase(lang)) return "dy";
+        return "fr";
+    }
+
+    private String stripDataUrlPrefix(String base64) {
+        int commaIdx = base64.indexOf(',');
+        return commaIdx >= 0 ? base64.substring(commaIdx + 1) : base64;
+    }
+
+    private String extractField(String raw, String prefix) {
+        for (String line : raw.split("\\r?\\n")) {
+            if (line.trim().toUpperCase().startsWith(prefix)) {
+                return line.trim().substring(prefix.length()).trim();
+            }
+        }
+        return null;
+    }
+
+    private boolean isPhytosanitarySensitive(String text) {
+        return text.contains("pesticide") || text.contains("insecticide") || text.contains("fongicide")
+                || text.contains("herbicide") || text.contains("dosage") || text.contains("produit chimique")
+                || text.contains("traitement chimique");
+    }
+
     private ActionSuggestion detectAction(String message) {
         String lower = message.toLowerCase();
         if (lower.contains("marché") || lower.contains("marche") || lower.contains("marse") || lower.contains("vendre") || lower.contains("prix")) {
-            return new ActionSuggestion("/marche", "Ouvrir le Marché Local");
+            return new ActionSuggestion("/marche", "Ouvrir le Marché");
         }
         if (lower.contains("formation") || lower.contains("cours") || lower.contains("jàng") || lower.contains("vidéo")) {
-            return new ActionSuggestion("/formations", "Explorer les formations");
+            return new ActionSuggestion("/formations", "Voir les formations");
         }
         if (lower.contains("alerte") || lower.contains("météo") || lower.contains("xibaar")) {
             return new ActionSuggestion("/alertes", "Voir les alertes");
         }
         if (lower.contains("forum") || lower.contains("question") || lower.contains("waxtaan")) {
             return new ActionSuggestion("/forum", "Aller au Forum");
-        }
-        if (lower.contains("parcelle") || lower.contains("champ") || lower.contains("tool")) {
-            return new ActionSuggestion("/exploitations", "Mes Parcelles");
         }
         return new ActionSuggestion(null, null);
     }

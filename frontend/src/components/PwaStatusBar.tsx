@@ -54,7 +54,7 @@ export const PwaStatusBar: React.FC = () => {
       )}
 
       {installPrompt && !dismissed && (
-        <div className="fixed bottom-4 right-4 z-50 max-w-sm bg-emerald-800 text-white rounded-xl shadow-lg px-4 py-3 flex items-center gap-3">
+        <div className="fixed bottom-20 md:bottom-5 left-4 z-40 max-w-sm bg-[#08341d] text-white rounded-2xl shadow-lg px-4 py-3 flex items-center gap-3 border border-white/10">
           <Download className="w-5 h-5 shrink-0 text-emerald-200" />
           <div className="text-xs sm:text-sm">
             <p className="font-semibold">Installer Casa AgriSchool</p>
