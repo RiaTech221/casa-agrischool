@@ -28,6 +28,12 @@ interface ExpertDashboardPageProps {
   defaultTab?: 'dashboard' | 'formations' | 'apprenants' | 'alertes' | 'forum';
 }
 
+function extractYouTubeEmbedUrl(url?: string): string | null {
+  if (!url) return null;
+  const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/);
+  return match ? `https://www.youtube.com/embed/${match[1]}?rel=0` : null;
+}
+
 function getCourseVisual(f: Formation): string {
   if (f.imageUrl) return f.imageUrl;
   const text = `${f.titre} ${f.culture?.nom || ''}`.toLowerCase();
@@ -106,6 +112,7 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
   });
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [savingLecon, setSavingLecon] = useState(false);
+  const [previewVideo, setPreviewVideo] = useState<{ titre: string; embedUrl: string } | null>(null);
 
   // Modale Alerte
   const [showAlertModal, setShowAlertModal] = useState(false);
@@ -1015,6 +1022,18 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm"
                   />
 
+                  {extractYouTubeEmbedUrl(leconForm.tutorielVideoUrl) && (
+                    <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-900 aspect-video max-w-md">
+                      <iframe
+                        src={extractYouTubeEmbedUrl(leconForm.tutorielVideoUrl)!}
+                        title="Aperçu tutoriel"
+                        className="w-full h-full"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    </div>
+                  )}
+
                   <div className="flex items-center gap-3">
                     <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-700 cursor-pointer">
                       <Upload className="w-3.5 h-3.5" />
@@ -1081,14 +1100,18 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
                         <div className="flex flex-wrap items-center gap-3 mt-0.5 text-xs text-slate-400">
                           <span>{lec.dureeEstimee || 10} min</span>
                           {lec.tutorielVideoUrl ? (
-                            <a
-                              href={lec.tutorielVideoUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-emerald-700 font-semibold hover:underline"
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const embed = extractYouTubeEmbedUrl(lec.tutorielVideoUrl);
+                                if (embed) {
+                                  setPreviewVideo({ titre: lec.titre, embedUrl: embed });
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 text-emerald-700 font-semibold hover:underline cursor-pointer"
                             >
-                              <Video className="w-3 h-3" /> Vidéo YouTube
-                            </a>
+                              <Video className="w-3 h-3" /> Regarder ici
+                            </button>
                           ) : (
                             <span className="text-amber-600 font-medium">Sans lien vidéo</span>
                           )}
@@ -1288,6 +1311,35 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* LECTEUR VIDÉO INTÉGRÉ SUR LA PLATEFORME (sans quitter vers YouTube) */}
+      {previewVideo && (
+        <div className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-slate-100">
+              <h3 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+                {previewVideo.titre}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPreviewVideo(null)}
+                className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="aspect-video w-full bg-slate-950">
+              <iframe
+                src={previewVideo.embedUrl}
+                title={previewVideo.titre}
+                className="w-full h-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
           </div>
         </div>
       )}

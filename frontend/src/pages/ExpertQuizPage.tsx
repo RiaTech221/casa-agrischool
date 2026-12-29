@@ -32,7 +32,7 @@ export const ExpertQuizPage: React.FC = () => {
   const [quizForm, setQuizForm] = useState({
     titre: '',
     dureeMinutes: 5,
-    scoreMinimum: 70,
+    scoreMinimum: 90,
     questions: [
       {
         enonce: '',
@@ -113,7 +113,7 @@ export const ExpertQuizPage: React.FC = () => {
         setQuizForm({
           titre: currentLecon.quiz.titre,
           dureeMinutes: currentLecon.quiz.dureeMinutes || 5,
-          scoreMinimum: currentLecon.quiz.scoreMinimum || 70,
+          scoreMinimum: currentLecon.quiz.scoreMinimum || 90,
           questions: (currentLecon.quiz.questions && currentLecon.quiz.questions.length > 0)
             ? currentLecon.quiz.questions.map(q => ({
                 enonce: q.enonce,
@@ -142,7 +142,7 @@ export const ExpertQuizPage: React.FC = () => {
         setQuizForm({
           titre: `Quiz : ${currentLecon.titre}`,
           dureeMinutes: 5,
-          scoreMinimum: 70,
+          scoreMinimum: 90,
           questions: [
             {
               enonce: `Quelle est la bonne pratique pour : ${currentLecon.titre} ?`,
@@ -361,157 +361,97 @@ export const ExpertQuizPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Top Header & Breadcrumbs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-6">
-        <div className="space-y-1">
-          <Link
-            to="/expert/formations"
-            className="inline-flex items-center space-x-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Retour à mes formations</span>
-          </Link>
-          <div className="flex items-center space-x-2">
-            <div className="p-2 rounded-xl bg-amber-100 text-amber-900">
-              <Award className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-black text-slate-900">Création et Gestion des Quiz</h1>
-              <p className="text-xs text-slate-500">
-                Espace Expert • Définissez le quiz d'évaluation pour valider chaque leçon et débloquer les modules suivants (70% requis).
-              </p>
-            </div>
-          </div>
+    <div className="max-w-7xl mx-auto px-5 sm:px-8 py-7 space-y-6 animate-fade-up">
+      {/* Sélection rapide Formation -> Module -> Chapitre */}
+      <div className="bg-white rounded-2xl p-6 border border-slate-200/70 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-extrabold text-slate-900">Chapitre ciblé</h2>
+          {currentLecon && existingQuizId && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#f4faf6] text-[#08341d]">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+              <span>
+                {currentLecon.quiz?.questions?.length || 0} question(s) · Seuil{' '}
+                {currentLecon.quiz?.scoreMinimum || 90}%
+              </span>
+            </span>
+          )}
         </div>
 
-        <Link
-          to="/expert/formations"
-          className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors self-start sm:self-auto flex items-center space-x-1.5"
-        >
-          <BookOpen className="w-4 h-4" />
-          <span>Voir mes cours</span>
-        </Link>
-      </div>
-
-      {/* Selectors Bar: Formation -> Module -> Leçon */}
-      <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-          1. Sélectionner la Leçon cible
-        </h2>
-
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Formation Select */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Formation</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1.5">Formation</label>
             <select
               value={selectedFormationId || ''}
-              onChange={e => handleSelectFormation(Number(e.target.value))}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-emerald-500 bg-white"
+              onChange={(e) => handleSelectFormation(Number(e.target.value))}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:border-emerald-700 outline-none bg-white"
             >
-              {formations.map(f => (
-                <option key={f.id} value={f.id}>{f.titre}</option>
+              {formations.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.titre}
+                </option>
               ))}
             </select>
           </div>
 
-          {/* Module Select */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Module</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1.5">Module</label>
             <select
               value={selectedModuleId || ''}
-              onChange={e => handleSelectModule(Number(e.target.value))}
+              onChange={(e) => handleSelectModule(Number(e.target.value))}
               disabled={!currentFormation?.modules || currentFormation.modules.length === 0}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-emerald-500 bg-white disabled:bg-slate-100"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:border-emerald-700 outline-none bg-white disabled:bg-slate-50"
             >
               {currentFormation?.modules && currentFormation.modules.length > 0 ? (
-                currentFormation.modules.map(m => (
-                  <option key={m.id} value={m.id}>{m.titre}</option>
+                currentFormation.modules.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.titre}
+                  </option>
                 ))
               ) : (
-                <option value="">Aucun module disponible</option>
+                <option value="">Aucun module</option>
               )}
             </select>
           </div>
 
-          {/* Leçon Select */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Leçon</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1.5">Chapitre</label>
             <select
               value={selectedLeconId || ''}
-              onChange={e => handleSelectLecon(Number(e.target.value))}
+              onChange={(e) => handleSelectLecon(Number(e.target.value))}
               disabled={!currentModule?.lecons || currentModule.lecons.length === 0}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-emerald-500 bg-white disabled:bg-slate-100"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:border-emerald-700 outline-none bg-white disabled:bg-slate-50"
             >
               {currentModule?.lecons && currentModule.lecons.length > 0 ? (
-                currentModule.lecons.map(l => (
+                currentModule.lecons.map((l) => (
                   <option key={l.id} value={l.id}>
-                    {l.titre} {l.quiz ? '✓ (Quiz existant)' : '⚠ (Sans quiz)'}
+                    {l.titre} {l.quiz ? '✓' : '—'}
                   </option>
                 ))
               ) : (
-                <option value="">Aucune leçon dans ce module</option>
+                <option value="">Aucun chapitre</option>
               )}
             </select>
           </div>
         </div>
-
-        {/* Selected Lesson Status Card */}
-        {currentLecon && (
-          <div className="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center space-x-3">
-              <div className="p-2 bg-emerald-100 text-emerald-800 rounded-xl">
-                <BookOpen className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="text-xs font-bold text-slate-900">{currentLecon.titre}</div>
-                <div className="text-[11px] text-slate-500">
-                  Module : {currentModule?.titre} • Durée leçon : {currentLecon.dureeEstimee} min
-                </div>
-              </div>
-            </div>
-
-            <div>
-              {existingQuizId ? (
-                <span className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Quiz actif ({currentLecon.quiz?.questions?.length || 0} questions • seuil {currentLecon.quiz?.scoreMinimum}%)</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-                  <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Aucun quiz configuré pour cette leçon</span>
-                </span>
-              )}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Quiz Editor / Viewer */}
       {currentLecon ? (
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">
-                {isEditing ? (existingQuizId ? 'Modifier le Quiz' : 'Créer un nouveau Quiz') : 'Détails du Quiz existant'}
-              </h2>
-              <p className="text-xs text-slate-500">
-                {isEditing
-                  ? 'Définissez les questions, propositions de réponses et la note minimale requise.'
-                  : 'Ce quiz est actuellement actif et sera proposé à l’apprenant dès la fin de lecture.'}
-              </p>
-            </div>
+        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/70 space-y-6">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+            <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+              {isEditing ? (existingQuizId ? 'Modifier le quiz' : 'Nouveau quiz') : 'Quiz du chapitre'}
+            </h2>
 
             <div className="flex items-center space-x-2">
               {!isEditing && existingQuizId && (
                 <>
                   <button
                     onClick={() => setIsEditing(true)}
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-[#08341d] hover:bg-emerald-800 text-white font-bold text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                    <span>Modifier ce quiz</span>
+                    <span>Modifier</span>
                   </button>
                   <button
                     onClick={handleDeleteQuiz}
