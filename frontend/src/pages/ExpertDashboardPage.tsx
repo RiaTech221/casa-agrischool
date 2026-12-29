@@ -5,7 +5,6 @@ import {
   Upload,
   X,
   ArrowLeft,
-  ExternalLink,
   Award,
   Video,
   FileText,
@@ -794,23 +793,13 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
 
             <div className="flex items-center gap-2">
               {editingFormation && (
-                <>
-                  <Link
-                    to={`/formations/${editingFormation.codePublic || editingFormation.id}`}
-                    target="_blank"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-700"
-                  >
-                    <span>Voir sur la vitrine</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteFormation(editingFormation.id)}
-                    className="px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 cursor-pointer"
-                  >
-                    Supprimer
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteFormation(editingFormation.id)}
+                  className="px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 cursor-pointer"
+                >
+                  Supprimer
+                </button>
               )}
             </div>
           </div>
