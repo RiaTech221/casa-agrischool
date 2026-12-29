@@ -227,8 +227,7 @@ public class AssistantVocalService {
 
         Map<String, Object> generationConfig = new LinkedHashMap<>();
         generationConfig.put("temperature", 0.35);
-        generationConfig.put("maxOutputTokens", 512);
-        generationConfig.put("thinkingConfig", Map.of("thinkingBudget", 0));
+        generationConfig.put("maxOutputTokens", 1024);
 
         Map<String, Object> body = Map.of(
                 "contents", List.of(Map.of("parts", parts)),
@@ -252,12 +251,19 @@ public class AssistantVocalService {
         }
 
         JsonNode root = objectMapper.readTree(response.body());
-        JsonNode textNode = root.path("candidates").path(0).path("content").path("parts").path(0).path("text");
-        if (textNode.isMissingNode() || textNode.asText().isBlank()) {
+        JsonNode partsNode = root.path("candidates").path(0).path("content").path("parts");
+        StringBuilder rawBuilder = new StringBuilder();
+        if (partsNode.isArray()) {
+            for (JsonNode part : partsNode) {
+                if (!part.path("thought").asBoolean(false) && part.has("text")) {
+                    rawBuilder.append(part.path("text").asText("")).append("\n");
+                }
+            }
+        }
+        String rawText = rawBuilder.toString().trim();
+        if (rawText.isBlank()) {
             return null;
         }
-
-        String rawText = textNode.asText().trim();
         String transcription = extractField(rawText, "TRANSCRIPTION:");
         String confiance = extractField(rawText, "CONFIANCE:");
         String reponse = extractField(rawText, "REPONSE:");
