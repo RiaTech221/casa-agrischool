@@ -12,6 +12,15 @@ function getShortCourseLabel(f: Formation): string {
   return f.culture?.nom || f.titre.split(' ').slice(0, 2).join(' ');
 }
 
+const RING_COLORS = [
+  '#08341d',
+  '#15803d',
+  '#10b981',
+  '#0d9488',
+  '#65a30d',
+  '#84cc16',
+];
+
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
   const [exploitations, setExploitations] = useState<Exploitation[]>([]);
@@ -19,6 +28,7 @@ export const DashboardPage: React.FC = () => {
   const [formations, setFormations] = useState<Formation[]>([]);
   const [mesCours, setMesCours] = useState<Formation[]>([]);
   const [recentQuestions, setRecentQuestions] = useState<QuestionForum[]>([]);
+  const [hoveredCourseId, setHoveredCourseId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -62,25 +72,36 @@ export const DashboardPage: React.FC = () => {
   const cultivatedPct =
     totalSurfaceHa > 0 ? Math.min(100, Math.round((cultivatedSurfaceHa / totalSurfaceHa) * 100)) : 0;
 
-  const maxLecons = Math.max(
-    2,
-    ...formations.map((f) =>
-      (f.modules || []).reduce((acc, m) => acc + (m.lecons?.length || 0), 0)
-    )
-  );
-  const barChartData = formations.slice(0, 6).map((f) => {
-    const leconsCount = (f.modules || []).reduce((acc, m) => acc + (m.lecons?.length || 0), 0) || 2;
+  const ringCourses = formations.slice(0, 6).map((f, idx) => {
+    const leconsCount =
+      (f.modules || []).reduce((acc, m) => acc + (m.lecons?.length || 0), 0) || 2;
     const isEnrolled = mesCours.some((m) => m.id === f.id);
-    const pct = Math.max(25, Math.round((leconsCount / maxLecons) * 100));
     return {
       id: f.id,
       ref: f.codePublic || String(f.id),
       label: getShortCourseLabel(f),
       leconsCount,
       isEnrolled,
-      pct,
+      color: RING_COLORS[idx % RING_COLORS.length],
     };
   });
+
+  const totalRingLecons = Math.max(
+    1,
+    ringCourses.reduce((acc, c) => acc + c.leconsCount, 0)
+  );
+  const courseRingRadius = 74;
+  const courseRingCirc = 2 * Math.PI * courseRingRadius;
+  let runningOffset = 0;
+  const ringSegments = ringCourses.map((c) => {
+    const segLen = (c.leconsCount / totalRingLecons) * courseRingCirc;
+    const gap = ringCourses.length > 1 ? 5 : 0;
+    const dashLen = Math.max(4, segLen - gap);
+    const offset = runningOffset;
+    runningOffset += segLen;
+    return { ...c, dashLen, offset };
+  });
+  const activeCourse = ringSegments.find((s) => s.id === hoveredCourseId) || null;
 
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
@@ -146,29 +167,106 @@ export const DashboardPage: React.FC = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-4 pt-2 items-end">
-            {barChartData.map((bar) => (
-              <Link
-                key={bar.id}
-                to={`/formations/${bar.ref}`}
-                className="flex flex-col items-center gap-2.5 group"
+          <div className="flex flex-col md:flex-row items-center gap-6 sm:gap-8 pt-1">
+            {/* Diagramme circulaire interactif multi-segments */}
+            <div className="relative shrink-0 flex items-center justify-center">
+              <svg
+                width="196"
+                height="196"
+                viewBox="0 0 196 196"
+                className="-rotate-90 drop-shadow-xs"
               >
-                <div className="w-full max-w-[46px] h-44 rounded-xl bg-[#eef6f1] flex items-end overflow-hidden p-0.5">
-                  <div
-                    className={`w-full rounded-lg transition-all duration-700 ${
-                      bar.isEnrolled
-                        ? 'bg-gradient-to-t from-[#08341d] via-[#15803d] to-[#84cc16]'
-                        : 'bg-gradient-to-t from-[#08341d] via-[#116b3b] to-[#22c55e]'
+                <circle
+                  cx="98"
+                  cy="98"
+                  r={courseRingRadius}
+                  fill="none"
+                  stroke="#eef6f1"
+                  strokeWidth="22"
+                />
+                {ringSegments.map((seg) => {
+                  const isActive = hoveredCourseId === seg.id;
+                  const isDimmed = hoveredCourseId !== null && !isActive;
+                  return (
+                    <circle
+                      key={seg.id}
+                      cx="98"
+                      cy="98"
+                      r={courseRingRadius}
+                      fill="none"
+                      stroke={seg.color}
+                      strokeWidth={isActive ? 26 : 21}
+                      strokeDasharray={`${seg.dashLen} ${courseRingCirc - seg.dashLen}`}
+                      strokeDashoffset={-seg.offset}
+                      strokeLinecap="round"
+                      className="transition-all duration-300 cursor-pointer"
+                      style={{ opacity: isDimmed ? 0.35 : 1 }}
+                      onMouseEnter={() => setHoveredCourseId(seg.id)}
+                      onMouseLeave={() => setHoveredCourseId(null)}
+                    />
+                  );
+                })}
+              </svg>
+
+              {/* Centre dynamique du diagramme */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 pointer-events-none">
+                {activeCourse ? (
+                  <>
+                    <span className="text-2xl font-extrabold text-[#08341d] tabular-nums leading-none">
+                      {activeCourse.leconsCount}
+                    </span>
+                    <span className="text-[11px] font-bold text-slate-700 mt-1 line-clamp-1">
+                      {activeCourse.label}
+                    </span>
+                    <span className="text-[10px] font-semibold text-emerald-700">
+                      {activeCourse.isEnrolled ? 'Inscrit' : 'chapitres'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-3xl font-extrabold text-slate-900 tabular-nums leading-none">
+                      {ringCourses.length}
+                    </span>
+                    <span className="text-[11px] font-semibold text-slate-500 mt-1">
+                      Parcours
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Légende interactive cliquable */}
+            <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {ringSegments.map((seg) => {
+                const isActive = hoveredCourseId === seg.id;
+                return (
+                  <Link
+                    key={seg.id}
+                    to={`/formations/${seg.ref}`}
+                    onMouseEnter={() => setHoveredCourseId(seg.id)}
+                    onMouseLeave={() => setHoveredCourseId(null)}
+                    className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border transition-all ${
+                      isActive
+                        ? 'bg-[#f4faf6] border-emerald-400 shadow-2xs -translate-y-0.5'
+                        : 'bg-white border-slate-100 hover:border-emerald-300'
                     }`}
-                    style={{ height: `${bar.pct}%` }}
-                    title={`${bar.label} · ${bar.leconsCount} chapitres`}
-                  />
-                </div>
-                <span className="text-[11px] font-semibold text-slate-600 group-hover:text-[#08341d] truncate max-w-full text-center">
-                  {bar.label}
-                </span>
-              </Link>
-            ))}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="w-3 h-3 rounded-full shrink-0"
+                        style={{ backgroundColor: seg.color }}
+                      />
+                      <span className="text-xs font-bold text-slate-800 truncate">
+                        {seg.label}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0 tabular-nums">
+                      {seg.leconsCount} ch.
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         </div>
 
