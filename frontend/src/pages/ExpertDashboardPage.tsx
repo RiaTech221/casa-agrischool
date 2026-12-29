@@ -12,6 +12,8 @@ import {
   CheckCircle2,
   Bell,
   MessageSquare,
+  Play,
+  Minimize2,
 } from 'lucide-react';
 import api from '../services/api';
 import {
@@ -27,10 +29,15 @@ interface ExpertDashboardPageProps {
   defaultTab?: 'dashboard' | 'formations' | 'apprenants' | 'alertes' | 'forum';
 }
 
-function extractYouTubeEmbedUrl(url?: string): string | null {
+function extractYouTubeId(url?: string): string | null {
   if (!url) return null;
   const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/);
-  return match ? `https://www.youtube.com/embed/${match[1]}?rel=0` : null;
+  return match ? match[1] : null;
+}
+
+function extractYouTubeEmbedUrl(url?: string): string | null {
+  const id = extractYouTubeId(url);
+  return id ? `https://www.youtube.com/embed/${id}?rel=0` : null;
 }
 
 function getCourseVisual(f: Formation): string {
@@ -111,7 +118,7 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
   });
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [savingLecon, setSavingLecon] = useState(false);
-  const [previewVideo, setPreviewVideo] = useState<{ titre: string; embedUrl: string } | null>(null);
+  const [expandedLeconId, setExpandedLeconId] = useState<number | null>(null);
 
   // Modale Alerte
   const [showAlertModal, setShowAlertModal] = useState(false);
@@ -1074,71 +1081,132 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
                 </form>
               )}
 
-              <div className="space-y-2.5">
-                {allEditorLecons.map((lec, idx) => (
-                  <div
-                    key={lec.id}
-                    className="p-4 rounded-xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-4"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <span className="w-8 h-8 rounded-lg bg-[#f4faf6] text-[#08341d] text-xs font-extrabold flex items-center justify-center shrink-0">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-slate-900 truncate">{lec.titre}</p>
-                        <div className="flex flex-wrap items-center gap-3 mt-0.5 text-xs text-slate-400">
-                          <span>{lec.dureeEstimee || 10} min</span>
-                          {lec.tutorielVideoUrl ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const embed = extractYouTubeEmbedUrl(lec.tutorielVideoUrl);
-                                if (embed) {
-                                  setPreviewVideo({ titre: lec.titre, embedUrl: embed });
-                                }
-                              }}
-                              className="inline-flex items-center gap-1 text-emerald-700 font-semibold hover:underline cursor-pointer"
-                            >
-                              <Video className="w-3 h-3" /> Regarder ici
-                            </button>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {allEditorLecons.map((lec, idx) => {
+                  const ytId = extractYouTubeId(lec.tutorielVideoUrl);
+                  const embedUrl = ytId ? `https://www.youtube.com/embed/${ytId}?rel=0&autoplay=1` : null;
+                  const thumbUrl = ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : null;
+                  const isExpanded = expandedLeconId === lec.id;
+
+                  return (
+                    <article
+                      key={lec.id}
+                      className={`group rounded-2xl border overflow-hidden bg-white transition-all duration-300 ${
+                        isExpanded
+                          ? 'md:col-span-2 border-[#08341d] shadow-lg'
+                          : 'border-slate-200/80 hover:border-emerald-400 hover:shadow-md'
+                      }`}
+                    >
+                      {/* Zone média : miniature YouTube cliquable -> lecteur 16:9 agrandi sur place */}
+                      {isExpanded && embedUrl ? (
+                        <div className="aspect-video w-full bg-slate-950">
+                          <iframe
+                            src={embedUrl}
+                            title={lec.titre}
+                            className="w-full h-full"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          onClick={() => ytId && setExpandedLeconId(lec.id)}
+                          className={`relative aspect-video bg-[#08341d] overflow-hidden ${
+                            ytId ? 'cursor-pointer' : ''
+                          }`}
+                        >
+                          {thumbUrl ? (
+                            <img
+                              src={thumbUrl}
+                              alt={lec.titre}
+                              loading="lazy"
+                              className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-500"
+                            />
                           ) : (
-                            <span className="text-amber-600 font-medium">Sans lien vidéo</span>
+                            <div className="w-full h-full flex items-center justify-center text-emerald-200/50">
+                              <Video className="w-10 h-10" />
+                            </div>
                           )}
-                          {lec.fichierJointUrl && (
-                            <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
-                              <FileText className="w-3 h-3" /> PDF
-                            </span>
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+
+                          <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#08341d]/90 text-white text-xs font-extrabold">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-black/75 text-white text-[11px] font-bold tabular-nums">
+                            {lec.dureeEstimee || 10} min
+                          </span>
+
+                          {ytId && (
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              <span className="w-12 h-12 rounded-full bg-white/95 text-[#08341d] flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                                <Play className="w-5 h-5 fill-current ml-0.5" />
+                              </span>
+                            </div>
                           )}
                         </div>
-                      </div>
-                    </div>
+                      )}
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openEditLeconForm(lec)}
-                        className="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-700 cursor-pointer"
-                      >
-                        Modifier
-                      </button>
-                      <Link
-                        to={`/expert/formations/quiz?formationId=${editingFormation.id}&leconId=${lec.id}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d] text-xs font-bold"
-                      >
-                        <Award className="w-3.5 h-3.5" />
-                        <span>Quiz</span>
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteLecon(lec.id)}
-                        className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                        title="Supprimer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                      {/* Pied de carte chapitre + actions CRUD */}
+                      <div className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <h4 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                            {lec.titre}
+                          </h4>
+                          <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-400">
+                            {lec.fichierJointUrl && (
+                              <a
+                                href={lec.fichierJointUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-emerald-700 font-semibold hover:underline"
+                              >
+                                <FileText className="w-3.5 h-3.5" /> Fiche PDF
+                              </a>
+                            )}
+                            {!ytId && (
+                              <span className="text-amber-600 font-medium">Sans vidéo</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          {isExpanded && (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedLeconId(null)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
+                            >
+                              <Minimize2 className="w-3.5 h-3.5" />
+                              <span>Réduire</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => openEditLeconForm(lec)}
+                            className="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-700 cursor-pointer"
+                          >
+                            Modifier
+                          </button>
+                          <Link
+                            to={`/expert/formations/quiz?formationId=${editingFormation.id}&leconId=${lec.id}`}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d] text-xs font-bold"
+                          >
+                            <Award className="w-3.5 h-3.5" />
+                            <span>Quiz</span>
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteLecon(lec.id)}
+                            className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                            title="Supprimer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -1300,35 +1368,6 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
                 ))}
               </tbody>
             </table>
-          </div>
-        </div>
-      )}
-
-      {/* LECTEUR VIDÉO INTÉGRÉ SUR LA PLATEFORME (sans quitter vers YouTube) */}
-      {previewVideo && (
-        <div className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl">
-            <div className="px-6 py-4 flex items-center justify-between border-b border-slate-100">
-              <h3 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
-                {previewVideo.titre}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setPreviewVideo(null)}
-                className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="aspect-video w-full bg-slate-950">
-              <iframe
-                src={previewVideo.embedUrl}
-                title={previewVideo.titre}
-                className="w-full h-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
           </div>
         </div>
       )}
