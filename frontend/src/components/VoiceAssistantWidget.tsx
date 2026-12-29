@@ -458,12 +458,13 @@ export const VoiceAssistantWidget: React.FC = () => {
   return (
     <div className="fixed bottom-20 md:bottom-6 right-5 z-40 flex flex-col items-end gap-3">
       {open && (
-        <div className="w-[92vw] sm:w-[400px] bg-white rounded-3xl border border-emerald-200/80 shadow-2xl overflow-hidden flex flex-col max-h-[82vh] animate-fade-up">
+        <div className="w-[92vw] sm:w-[400px] bg-white rounded-3xl border border-emerald-200/80 shadow-2xl overflow-hidden flex flex-col max-h-[82vh] animate-chatbot-open">
           {/* En-tête Mode Terrain + Langues WO / FR / DY */}
-          <div className="px-5 py-4 bg-[#08341d] text-white flex items-center justify-between gap-2">
+          <div className="px-5 py-4 bg-gradient-to-r from-[#06251c] via-[#08341d] to-[#0f5132] text-white flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0">
-                <Mic className="w-4 h-4 text-emerald-300" />
+              <div className="relative w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                <Mic className={`w-4 h-4 text-emerald-300 ${recording ? 'animate-bounce' : ''}`} />
+                <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#08341d] animate-pulse" />
               </div>
               <span className="text-sm font-extrabold tracking-tight truncate">
                 Mode Terrain · Voix
@@ -501,19 +502,20 @@ export const VoiceAssistantWidget: React.FC = () => {
             </div>
           </div>
 
-          {/* Sélecteur visuel de cultures (photos réelles — zéro lecture requise) */}
+          {/* Sélecteur visuel de cultures (photos réelles — animé en cascade) */}
           {cultures.length > 0 && (
             <div className="px-4 py-2.5 bg-[#f4faf6] border-b border-emerald-100 flex items-center gap-2 overflow-x-auto no-scrollbar">
-              {cultures.map((c) => {
+              {cultures.map((c, idx) => {
                 const active = selectedCultureId === c.id;
                 return (
                   <button
                     key={c.id}
                     type="button"
+                    style={{ animationDelay: `${idx * 55}ms` }}
                     onClick={() => setSelectedCultureId(active ? null : c.id)}
-                    className={`shrink-0 inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border text-[11px] font-bold transition-all cursor-pointer ${
+                    className={`animate-card-enter shrink-0 inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border text-[11px] font-bold transition-all duration-200 cursor-pointer hover:-translate-y-0.5 active:scale-95 ${
                       active
-                        ? 'bg-[#08341d] text-white border-[#08341d] shadow-2xs'
+                        ? 'bg-[#08341d] text-white border-[#08341d] shadow-xs scale-105'
                         : 'bg-white text-slate-700 border-emerald-200/70 hover:border-emerald-500'
                     }`}
                   >
@@ -532,37 +534,86 @@ export const VoiceAssistantWidget: React.FC = () => {
           {/* Fil vocal & photo */}
           <div
             ref={scrollRef}
-            className="flex-1 overflow-y-auto p-4 space-y-4 min-h-[180px] max-h-72 bg-white"
+            className="flex-1 overflow-y-auto p-4 space-y-4 min-h-[210px] max-h-72 bg-white"
           >
             {turns.length === 0 ? (
-              <div className="py-6 flex flex-col items-center text-center gap-3">
-                <button
-                  type="button"
-                  onClick={recording ? stopRecording : startRecording}
-                  className={`w-20 h-20 rounded-full flex items-center justify-center shadow-lg transition-all cursor-pointer ${
-                    recording
-                      ? 'bg-rose-600 text-white scale-105 animate-pulse'
-                      : 'bg-gradient-to-br from-[#08341d] to-emerald-700 text-white hover:scale-105'
-                  }`}
-                >
-                  {recording ? (
-                    <Square className="w-7 h-7 fill-current" />
-                  ) : (
-                    <Mic className="w-8 h-8" />
-                  )}
-                </button>
-                <p className="text-sm font-extrabold text-slate-900">
-                  {recording
-                    ? `Enregistrement... ${formatTimer(recordSeconds)}`
-                    : lang === 'wo'
-                    ? 'Bës micro bi ngir wax'
-                    : 'Parlez et écoutez'}
-                </p>
-                <p className="text-xs text-slate-500 max-w-[240px]">
-                  {lang === 'wo'
-                    ? 'Waxal sa laaj ci wolof walla yónnee foto xob.'
-                    : 'Posez votre question à voix haute ou ajoutez une photo de feuille.'}
-                </p>
+              <div className="py-6 flex flex-col items-center text-center gap-3.5">
+                {/* Micro central vivant avec ondes vocales concentriques */}
+                <div className="relative flex items-center justify-center my-2">
+                  <span
+                    aria-hidden="true"
+                    className={`absolute w-20 h-20 rounded-full ${
+                      recording
+                        ? 'bg-rose-400/45 animate-voice-ripple-fast'
+                        : 'bg-emerald-400/35 animate-voice-ripple'
+                    }`}
+                  />
+                  <span
+                    aria-hidden="true"
+                    style={{ animationDelay: recording ? '0.42s' : '0.8s' }}
+                    className={`absolute w-20 h-20 rounded-full ${
+                      recording
+                        ? 'bg-rose-400/35 animate-voice-ripple-fast'
+                        : 'bg-emerald-400/25 animate-voice-ripple'
+                    }`}
+                  />
+                  <span
+                    aria-hidden="true"
+                    style={{ animationDelay: recording ? '0.84s' : '1.6s' }}
+                    className={`absolute w-20 h-20 rounded-full ${
+                      recording
+                        ? 'bg-rose-300/25 animate-voice-ripple-fast'
+                        : 'bg-emerald-300/20 animate-voice-ripple'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={recording ? stopRecording : startRecording}
+                    className={`relative z-10 w-20 h-20 rounded-full flex items-center justify-center shadow-xl transition-all duration-300 cursor-pointer active:scale-95 ${
+                      recording
+                        ? 'bg-rose-600 text-white scale-108'
+                        : 'bg-gradient-to-br from-[#08341d] to-emerald-600 text-white hover:scale-108 animate-float-gentle'
+                    }`}
+                  >
+                    {recording ? (
+                      <Square className="w-7 h-7 fill-current" />
+                    ) : (
+                      <Mic className="w-8 h-8" />
+                    )}
+                  </button>
+                </div>
+
+                {/* Barres d'égaliseur vocal animées en continu */}
+                <div className="flex items-center justify-center gap-1 h-4" aria-hidden="true">
+                  {[45, 85, 60, 100, 70, 90, 50].map((h, i) => (
+                    <span
+                      key={i}
+                      style={{
+                        height: `${h}%`,
+                        animationDelay: `${i * 0.12}s`,
+                        animationDuration: recording ? '0.55s' : '1.35s',
+                      }}
+                      className={`w-1 rounded-full animate-eq-bar ${
+                        recording ? 'bg-rose-500' : 'bg-emerald-500/75'
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                <div key={lang} className="animate-fade-up space-y-1">
+                  <p className="text-sm font-extrabold text-slate-900">
+                    {recording
+                      ? `Enregistrement... ${formatTimer(recordSeconds)}`
+                      : lang === 'wo'
+                      ? 'Bës micro bi ngir wax'
+                      : 'Parlez et écoutez'}
+                  </p>
+                  <p className="text-xs text-slate-500 max-w-[240px]">
+                    {lang === 'wo'
+                      ? 'Waxal sa laaj ci wolof walla yónnee foto xob.'
+                      : 'Posez votre question à voix haute ou ajoutez une photo de feuille.'}
+                  </p>
+                </div>
               </div>
             ) : (
               turns.map((turn) => {
@@ -574,7 +625,7 @@ export const VoiceAssistantWidget: React.FC = () => {
                 return (
                   <div key={turn.id} className="space-y-2.5">
                     {/* Bulle utilisateur (photo / vocal réécoutable / texte) */}
-                    <div className="flex flex-col items-end gap-1.5">
+                    <div className="flex flex-col items-end gap-1.5 animate-msg-user">
                       {turn.userImage && (
                         <img
                           src={turn.userImage}
@@ -628,7 +679,7 @@ export const VoiceAssistantWidget: React.FC = () => {
                     </div>
 
                     {/* Réponse IA + Lecteur Audio + Boucle 3 actions */}
-                    <div className="bg-[#f4faf6] border border-emerald-100 rounded-2xl rounded-bl-sm p-3.5 space-y-3">
+                    <div className="animate-msg-ai bg-[#f4faf6] border border-emerald-100 rounded-2xl rounded-bl-sm p-3.5 space-y-3">
                       {/* Lecteur audio naturel Gemini TTS */}
                       {hasWav && (
                         <div className="flex items-center justify-between gap-2 bg-white rounded-full px-3 py-2 border border-emerald-200/80 shadow-2xs">
@@ -651,15 +702,19 @@ export const VoiceAssistantWidget: React.FC = () => {
                             )}
                           </button>
 
-                          {/* Waveform animée */}
+                          {/* Waveform animée en temps réel */}
                           <div className="flex-1 flex items-center justify-center gap-1 h-5">
                             {[40, 75, 55, 95, 65, 85, 45, 70, 50].map((h, i) => (
                               <span
                                 key={i}
-                                style={{ height: `${h}%` }}
+                                style={{
+                                  height: `${h}%`,
+                                  animationDelay: `${i * 0.1}s`,
+                                  animationDuration: '0.7s',
+                                }}
                                 className={`w-1 rounded-full transition-colors ${
                                   isPlaying
-                                    ? 'bg-emerald-600 animate-pulse'
+                                    ? 'bg-emerald-600 animate-eq-bar'
                                     : 'bg-emerald-300'
                                 }`}
                               />
@@ -765,8 +820,16 @@ export const VoiceAssistantWidget: React.FC = () => {
             )}
 
             {loading && (
-              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#f4faf6] text-xs font-bold text-[#08341d]">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <div className="animate-msg-ai inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-[#f4faf6] border border-emerald-100 text-xs font-bold text-[#08341d]">
+                <div className="flex items-center gap-1 h-3.5">
+                  {[60, 100, 70, 90].map((h, i) => (
+                    <span
+                      key={i}
+                      style={{ height: `${h}%`, animationDelay: `${i * 0.12}s`, animationDuration: '0.65s' }}
+                      className="w-1 rounded-full bg-emerald-600 animate-eq-bar"
+                    />
+                  ))}
+                </div>
                 <span>Analyse & voix en cours...</span>
               </div>
             )}
@@ -927,26 +990,34 @@ export const VoiceAssistantWidget: React.FC = () => {
         </div>
       )}
 
-      {/* Bouton flottant Mode Terrain */}
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label="Ouvrir le Mode Terrain Vocal"
-        className={`h-14 px-4 rounded-full shadow-xl flex items-center gap-2 transition-all duration-300 cursor-pointer border-2 border-white ${
-          recording || playingTurnId !== null
-            ? 'bg-emerald-600 text-white scale-105'
-            : 'bg-[#08341d] hover:bg-emerald-800 text-white hover:scale-105'
-        }`}
-      >
-        {playingTurnId !== null ? (
-          <Volume2 className="w-5 h-5 animate-pulse" />
-        ) : (
-          <Mic className="w-5 h-5" />
+      {/* Bouton flottant Mode Terrain avec halo pulsant vivant */}
+      <div className="relative flex items-center justify-center">
+        {!open && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-full bg-emerald-500/35 animate-voice-ripple"
+          />
         )}
-        <span className="text-xs font-extrabold hidden sm:inline">
-          {lang === 'wo' ? 'Waxal' : 'Parler'}
-        </span>
-      </button>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-label="Ouvrir le Mode Terrain Vocal"
+          className={`relative z-10 h-14 px-4 rounded-full shadow-xl flex items-center gap-2 transition-all duration-300 cursor-pointer border-2 border-white active:scale-95 ${
+            recording || playingTurnId !== null
+              ? 'bg-emerald-600 text-white scale-105'
+              : 'bg-[#08341d] hover:bg-emerald-800 text-white hover:scale-105'
+          }`}
+        >
+          {playingTurnId !== null ? (
+            <Volume2 className="w-5 h-5 animate-bounce" />
+          ) : (
+            <Mic className="w-5 h-5" />
+          )}
+          <span className="text-xs font-extrabold hidden sm:inline">
+            {lang === 'wo' ? 'Waxal' : 'Parler'}
+          </span>
+        </button>
+      </div>
     </div>
   );
 };
