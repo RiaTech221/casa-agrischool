@@ -1,11 +1,73 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sprout, MapPin } from 'lucide-react';
+import {
+  ArrowRight,
+  Sprout,
+  MapPin,
+  Compass,
+  Users,
+  Leaf,
+  Award,
+} from 'lucide-react';
 import api from '../services/api';
 import { Alerte, Culture, Formation, ProduitMarche, PublicStats } from '../types';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 import { AssistantExpressWidget } from '../components/home/AssistantExpressWidget';
 import { CasamanceMap } from '../components/home/CasamanceMap';
+
+const VALUES = [
+  {
+    title: 'Savoir fertile',
+    caption: 'De la pratique aux rendements.',
+    icon: Sprout,
+  },
+  {
+    title: 'Innovation utile',
+    caption: 'Une tech simple pour le terrain.',
+    icon: Compass,
+  },
+  {
+    title: 'Communauté fiable',
+    caption: 'Experts certifiés de Ziguinchor à Oussouye.',
+    icon: Users,
+  },
+  {
+    title: 'Durabilité locale',
+    caption: 'Cultures résilientes et circuit court.',
+    icon: Leaf,
+  },
+];
+
+const AUDIENCES = [
+  {
+    title: 'Petits maraîchers',
+    tag: 'Ziguinchor',
+    benefit: 'Augmenter ses rendements et vendre sans mévente.',
+    image:
+      'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=700&auto=format&fit=crop&q=80',
+  },
+  {
+    title: 'Moyens producteurs',
+    tag: 'Planification',
+    benefit: 'Semer au bon moment grâce aux alertes saisonnières.',
+    image:
+      'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=700&auto=format&fit=crop&q=80',
+  },
+  {
+    title: 'Coopératives locales',
+    tag: 'Collectifs',
+    benefit: 'Former les membres et mutualiser les débouchés.',
+    image:
+      'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=700&auto=format&fit=crop&q=80',
+  },
+  {
+    title: 'Jeunes entrepreneurs',
+    tag: 'Certifié',
+    benefit: 'Se lancer avec des parcours validés et un marché direct.',
+    image:
+      'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=700&auto=format&fit=crop&q=80',
+  },
+];
 
 export const HomePage: React.FC = () => {
   const [stats, setStats] = useState<PublicStats>({
@@ -78,6 +140,119 @@ export const HomePage: React.FC = () => {
           { value: 'Ouvert', label: 'À tous · PWA' },
         ]}
       />
+
+      {/* SECTION 0A — Qui sommes-nous ? (Visuel & identité Casa AgriSchool) */}
+      <section className="py-16 sm:py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Mission & Ancrage Casamance */}
+            <div className="lg:col-span-6 space-y-6">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-emerald-50 text-[#08341d] text-xs font-extrabold tracking-wide">
+                Qui sommes-nous ?
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-[#08341d] leading-tight">
+                Chaque parcelle devient une salle de classe vivante.
+              </h2>
+              <p className="text-base text-slate-600 leading-relaxed">
+                Née au cœur de la Casamance, Casa AgriSchool relie l&apos;expertise
+                agronomique, les alertes saisonnières et la vente directe pour semer
+                au bon moment et récolter sans mévente.
+              </p>
+
+              {/* Repères de confiance terrain */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-[#f4faf6] border border-emerald-200/70">
+                  <span className="text-base font-black text-[#08341d] tabular-nums">
+                    20 000+
+                  </span>
+                  <span className="text-xs font-semibold text-slate-600">
+                    unités agricoles en Casamance
+                  </span>
+                </div>
+                <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#f4faf6] border border-emerald-200/70">
+                  <Award className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <span className="text-xs font-bold text-[#08341d]">
+                    Validé · Ferme de Niaouiss
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* 4 Valeurs en grille 2×2 visuelle */}
+            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {VALUES.map((val) => {
+                const Icon = val.icon;
+                return (
+                  <div
+                    key={val.title}
+                    className="group bg-[#f4faf6] hover:bg-white rounded-3xl p-6 border border-emerald-100 hover:border-emerald-300 hover:shadow-md transition-all duration-300 space-y-3"
+                  >
+                    <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-base font-extrabold text-slate-900">
+                      {val.title}
+                    </h3>
+                    <p className="text-xs font-medium text-slate-600 leading-relaxed">
+                      {val.caption}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 0B — C'est pour qui ? (Cartes photos parlantes, détail au survol) */}
+      <section className="py-16 sm:py-20 bg-[#f4faf6] border-y border-emerald-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-4 mb-10">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d]">
+              C&apos;est pour qui ?
+            </h2>
+            <Link
+              to="/register"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:text-emerald-950 shrink-0"
+            >
+              <span>Rejoindre</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {AUDIENCES.map((item) => (
+              <div
+                key={item.title}
+                className="group relative h-64 rounded-3xl overflow-hidden bg-[#08341d] shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+              >
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  loading="lazy"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#08341d]/95 via-[#08341d]/35 to-transparent" />
+
+                <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold">
+                  {item.tag}
+                </span>
+
+                <div className="absolute bottom-5 left-5 right-5 space-y-1.5">
+                  <h3 className="text-lg font-extrabold text-white leading-snug">
+                    {item.title}
+                  </h3>
+                  <div className="grid grid-rows-[0fr] group-hover:grid-rows-[1fr] transition-all duration-300">
+                    <p className="overflow-hidden text-xs text-emerald-100/95 leading-relaxed">
+                      {item.benefit}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* SECTION 1 — Marché Local (Épuré & aéré) */}
       <section className="py-16 sm:py-20 bg-white">
