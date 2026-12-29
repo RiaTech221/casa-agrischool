@@ -368,16 +368,7 @@ export const MarchePage: React.FC = () => {
         eyebrow="CASA AGRISCHOOL · CASAMANCE"
         title="Marché Local"
         actions={
-          isAuthenticated ? (
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#08341d] text-white hover:bg-emerald-800 font-bold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Vendre un produit</span>
-            </button>
-          ) : (
+          !isAuthenticated ? (
             <Link
               to="/login"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#08341d] hover:bg-emerald-50 font-bold text-sm shadow-sm transition-colors"
@@ -385,17 +376,17 @@ export const MarchePage: React.FC = () => {
               <Plus className="w-4 h-4" />
               <span>Exposer mes produits</span>
             </Link>
-          )
+          ) : undefined
         }
       />
 
       <div
         className={`max-w-7xl mx-auto px-5 sm:px-8 ${
           isAuthenticated ? 'py-6' : 'py-12'
-        } space-y-6`}
+        } space-y-5`}
       >
-        {/* RAYONS 100 % DYNAMIQUES (chargés depuis /api/marche/categories) */}
-        <div className="flex flex-wrap gap-2.5">
+        {/* RAYONS 100 % DYNAMIQUES SUR UNE LIGNE FLUIDE */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {categories.map((cat) => {
             const Icon = getCategoryIcon(cat.id);
             const active = selectedCategory === cat.id && filterMode !== 'unlocked';
@@ -407,13 +398,13 @@ export const MarchePage: React.FC = () => {
                   setFilterMode('all');
                   setSelectedCategory(cat.id);
                 }}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer border ${
+                className={`shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer border whitespace-nowrap ${
                   active
                     ? 'bg-[#08341d] text-white border-[#08341d] shadow-xs'
                     : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500 hover:text-emerald-900'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span>{cat.label}</span>
                 <span
                   className={`text-[11px] font-extrabold ${
@@ -427,88 +418,98 @@ export const MarchePage: React.FC = () => {
           })}
         </div>
 
-        {/* BARRE DE RECHERCHE + ZONE + TRI + MES CONTACTS */}
-        <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+        {/* BARRE HORIZONTALE UNIQUE : RECHERCHE + ZONE + TRI + MES CONTACTS + VENDRE */}
+        <div className="flex flex-wrap lg:flex-nowrap gap-2.5 items-center">
+          <div className="relative flex-1 min-w-[180px]">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Rechercher un produit..."
-              className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-emerald-700"
+              className="w-full pl-10 pr-4 py-2 rounded-full border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:border-emerald-700"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <select
-              value={selectedZone}
-              onChange={(e) => setSelectedZone(e.target.value)}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 bg-white cursor-pointer"
-            >
-              <option value="">Toute la Casamance</option>
-              {COMMUNES.map((z) => (
-                <option key={z} value={z}>
-                  {z}
-                </option>
-              ))}
-            </select>
+          <select
+            value={selectedZone}
+            onChange={(e) => setSelectedZone(e.target.value)}
+            className="shrink-0 px-3.5 py-2 rounded-full border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 bg-white cursor-pointer"
+          >
+            <option value="">Toute la Casamance</option>
+            {COMMUNES.map((z) => (
+              <option key={z} value={z}>
+                {z}
+              </option>
+            ))}
+          </select>
 
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as 'recent' | 'price-asc' | 'price-desc')}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 bg-white cursor-pointer"
-            >
-              <option value="recent">Plus récents</option>
-              <option value="price-asc">Prix croissant</option>
-              <option value="price-desc">Prix décroissant</option>
-            </select>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'recent' | 'price-asc' | 'price-desc')}
+            className="shrink-0 px-3.5 py-2 rounded-full border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 bg-white cursor-pointer"
+          >
+            <option value="recent">Plus récents</option>
+            <option value="price-asc">Prix croissant</option>
+            <option value="price-desc">Prix décroissant</option>
+          </select>
 
-            {isAuthenticated && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setFilterMode(filterMode === 'unlocked' ? 'all' : 'unlocked')}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer ${
-                    filterMode === 'unlocked'
-                      ? 'bg-[#08341d] text-white border-[#08341d]'
-                      : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
-                  }`}
-                >
-                  <Unlock className="w-3.5 h-3.5" />
-                  <span>Mes contacts</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFilterMode(filterMode === 'mine' ? 'all' : 'mine')}
-                  className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer ${
-                    filterMode === 'mine'
-                      ? 'bg-[#08341d] text-white border-[#08341d]'
-                      : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
-                  }`}
-                >
-                  Mes annonces
-                </button>
-              </>
-            )}
-
-            {(query || selectedCategory !== 'TOUT' || selectedZone || filterMode !== 'all') && (
+          {isAuthenticated && (
+            <>
               <button
                 type="button"
-                onClick={clearFilters}
-                className="px-3 py-2 text-xs font-bold text-emerald-800 hover:underline cursor-pointer"
+                onClick={() => setFilterMode(filterMode === 'unlocked' ? 'all' : 'unlocked')}
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold border transition-colors cursor-pointer whitespace-nowrap ${
+                  filterMode === 'unlocked'
+                    ? 'bg-[#08341d] text-white border-[#08341d]'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
+                }`}
               >
-                Réinitialiser
+                <Unlock className="w-3.5 h-3.5" />
+                <span>Contacts</span>
               </button>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={() => setFilterMode(filterMode === 'mine' ? 'all' : 'mine')}
+                className={`shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold border transition-colors cursor-pointer whitespace-nowrap ${
+                  filterMode === 'mine'
+                    ? 'bg-[#08341d] text-white border-[#08341d]'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
+                }`}
+              >
+                Mes annonces
+              </button>
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#08341d] text-white hover:bg-emerald-800 font-bold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Vendre</span>
+              </button>
+            </>
+          )}
+
+          {(query || selectedCategory !== 'TOUT' || selectedZone || filterMode !== 'all') && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="shrink-0 px-2.5 py-2 text-xs font-bold text-emerald-800 hover:underline cursor-pointer whitespace-nowrap"
+            >
+              Réinitialiser
+            </button>
+          )}
         </div>
 
-        {/* GRILLE VITRINE MARCHANDE */}
+        {/* GRILLE VITRINE MARCHANDE AÉRÉE */}
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div
+            className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${
+              isAuthenticated ? '' : 'xl:grid-cols-4'
+            } gap-6`}
+          >
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-80 rounded-3xl bg-slate-100 animate-pulse" />
+              <div key={i} className="h-80 rounded-3xl bg-white/80 animate-pulse" />
             ))}
           </div>
         ) : displayedProduits.length === 0 ? (
@@ -528,14 +529,18 @@ export const MarchePage: React.FC = () => {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="px-4 py-2 rounded-xl bg-[#08341d] text-white text-sm font-bold cursor-pointer"
+                className="px-4 py-2 rounded-full bg-[#08341d] text-white text-sm font-bold cursor-pointer"
               >
                 Tout afficher
               </button>
             }
           />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div
+            className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${
+              isAuthenticated ? '' : 'xl:grid-cols-4'
+            } gap-6`}
+          >
             {displayedProduits.map((p, idx) => {
               const isOwner =
                 user && (p.producteurId === user.id || user.roles?.includes('ROLE_ADMIN'));
@@ -552,7 +557,8 @@ export const MarchePage: React.FC = () => {
                   style={{ animationDelay: `${idx * 45}ms` }}
                   className="animate-fade-up group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
                 >
-                  <div className="relative h-48 bg-emerald-50/50 overflow-hidden">
+                  {/* Visuel photo avec prix & localisation incrustés */}
+                  <div className="relative h-52 bg-emerald-950/10 overflow-hidden">
                     {p.imageUrl ? (
                       <img
                         src={p.imageUrl}
@@ -565,34 +571,59 @@ export const MarchePage: React.FC = () => {
                         <ShoppingBag className="w-10 h-10" />
                       </div>
                     )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
 
+                    {/* Statut en haut à gauche */}
                     {p.statut !== 'DISPONIBLE' && (
-                      <div className="absolute top-3 left-3">
+                      <div className="absolute top-3.5 left-3.5">
                         <Badge variant={p.statut === 'PRECOMMANDE' ? 'amber' : 'slate'}>
                           {p.statut === 'PRECOMMANDE' ? 'Pré-récolte' : 'Épuisé'}
                         </Badge>
                       </div>
                     )}
+
+                    {/* Actions propriétaire discrètes en haut à droite */}
+                    {isOwner && (
+                      <div className="absolute top-3.5 right-3.5 flex items-center gap-1.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(p)}
+                          title="Modifier"
+                          className="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-700 hover:text-amber-600 flex items-center justify-center shadow-xs cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(p.id)}
+                          title="Supprimer"
+                          className="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-700 hover:text-rose-600 flex items-center justify-center shadow-xs cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Prix + Localisation incrustés sur l'image */}
+                    <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                      <span className="px-3 py-1 rounded-full bg-white/95 text-[#08341d] text-xs font-extrabold tabular-nums shadow-xs whitespace-nowrap">
+                        {p.prixUnitaire.toLocaleString('fr-FR')} F
+                        <span className="font-semibold text-slate-500"> / {p.unite}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-xs text-white text-[11px] font-semibold truncate">
+                        <MapPin className="w-3 h-3 text-emerald-300 shrink-0" />
+                        <span className="truncate">{p.localisation}</span>
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="p-5 flex-1 flex flex-col gap-3">
-                    <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2 group-hover:text-emerald-800 transition-colors">
+                  {/* Titre clair + Action contact sur une seule ligne */}
+                  <div className="p-5 flex-1 flex flex-col gap-4">
+                    <h3 className="font-extrabold text-slate-900 text-[15px] leading-snug line-clamp-2 group-hover:text-emerald-800 transition-colors">
                       {p.titre}
                     </h3>
 
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-base font-extrabold text-[#08341d] tabular-nums">
-                        {p.prixUnitaire.toLocaleString('fr-FR')} F{' '}
-                        <span className="text-xs font-medium text-slate-400">/ {p.unite}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs text-slate-400 font-medium shrink-0">
-                        <MapPin className="w-3 h-3" />
-                        {p.localisation}
-                      </span>
-                    </div>
-
-                    {/* Zone Contact : Masqué tant que non payé (500 F) -> WhatsApp & Appel à vie après déblocage */}
-                    <div className="mt-auto pt-2 flex items-center gap-2">
+                    <div className="mt-auto flex items-center gap-2">
                       {unlocked ? (
                         <>
                           <a
@@ -600,7 +631,7 @@ export const MarchePage: React.FC = () => {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => trackContact(p.id)}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold transition-colors whitespace-nowrap"
                           >
                             <MessageCircle className="w-3.5 h-3.5" />
                             <span>WhatsApp</span>
@@ -608,7 +639,7 @@ export const MarchePage: React.FC = () => {
                           <a
                             href={`tel:${p.telephoneContact}`}
                             onClick={() => trackContact(p.id)}
-                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d] border border-emerald-200/70 text-xs font-bold transition-colors"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d] border border-emerald-200/70 text-xs font-bold transition-colors whitespace-nowrap"
                             title={p.telephoneContact}
                           >
                             <Phone className="w-3.5 h-3.5" />
@@ -619,32 +650,11 @@ export const MarchePage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openUnlockModal(p)}
-                          className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold transition-colors cursor-pointer"
+                          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
                         >
-                          <Lock className="w-3.5 h-3.5 text-emerald-300" />
-                          <span>Débloquer le contact · {unlockPrice} F</span>
+                          <Lock className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                          <span>Débloquer · {unlockPrice} F</span>
                         </button>
-                      )}
-
-                      {isOwner && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(p)}
-                            title="Modifier"
-                            className="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:text-emerald-800 cursor-pointer"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(p.id)}
-                            title="Supprimer"
-                            className="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:text-rose-600 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </>
                       )}
                     </div>
                   </div>

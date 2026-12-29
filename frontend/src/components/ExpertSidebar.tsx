@@ -75,14 +75,9 @@ export const ExpertSidebar: React.FC<ExpertSidebarProps> = ({
           <Link to="/expert" className="flex items-center gap-3 min-w-0">
             <CasaLogo variant="light" size={22} className="w-10 h-10 rounded-full" />
             {!isCollapsed && (
-              <div className="leading-tight truncate">
-                <span className="text-base font-extrabold tracking-tight text-white block">
-                  Casa <span className="text-emerald-300">AgriSchool</span>
-                </span>
-                <span className="text-[10px] uppercase tracking-[0.18em] text-emerald-200/75 font-bold">
-                  CASAMANCE · EXPERT
-                </span>
-              </div>
+              <span className="text-base font-extrabold tracking-tight text-white truncate">
+                Casa <span className="text-emerald-300">AgriSchool</span>
+              </span>
             )}
           </Link>
 
