@@ -79,6 +79,8 @@ export const FormationDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [enrolling, setEnrolling] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
+  const [moyenPaiement, setMoyenPaiement] = useState('Wave Sénégal');
   const [markingRead, setMarkingRead] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [showCertificate, setShowCertificate] = useState(false);
@@ -123,14 +125,36 @@ export const FormationDetailPage: React.FC = () => {
   }, [id, isAuthenticated]);
 
   const isLeconUnlocked = (index: number) => {
-    if (index === 0) return true; // Chapitre 1 toujours en aperçu gratuit
     if (canManage) return true;
+    if (progression?.accesPayantDebloque) return true; // Pass Accès Libre débloque tout sans contrainte
+    if (progression?.delaiGratuitExpire) return false; // Délai gratuit expiré -> paiement requis
+    if (index === 0) return true; // Chapitre 1 toujours en aperçu gratuit
     if (!isAuthenticated || !progression?.estInscrit) return false;
     const prevLecon = allLecons[index - 1];
     if (!prevLecon) return true;
+    // En mode gratuit : la leçon précédente DOIT être validée par son quiz (>= 90%)
     const validated = progression.leconsValideesIds || [];
-    const read = progression.leconsLuesIds || [];
-    return validated.includes(prevLecon.id) || read.includes(prevLecon.id);
+    return validated.includes(prevLecon.id);
+  };
+
+  const handleUnlockPaidAccess = async () => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    setUnlocking(true);
+    try {
+      const res = await api.post<ProgressionFormation>(`/formations/${id}/debloquer`, {
+        moyenPaiement,
+      });
+      setProgression(res.data);
+      setFeedback(`Pass Accès Libre activé (${moyenPaiement}) ! Toutes les leçons et fiches PDF sont débloquées.`);
+      setTimeout(() => setFeedback(''), 4500);
+    } catch {
+      setFeedback('Impossible d’activer le Pass Accès Libre pour le moment.');
+    } finally {
+      setUnlocking(false);
+    }
   };
 
   const handleEnroll = async () => {
@@ -513,49 +537,95 @@ export const FormationDetailPage: React.FC = () => {
                 <CultureIcon className="w-12 h-12 text-white/90 stroke-[1.5]" />
               </div>
 
-              <div className="p-6 space-y-5">
+                      <div className="p-6 space-y-5">
                 <div className="flex items-baseline justify-between">
-                  <span className="text-2xl font-extrabold text-slate-900">Gratuit</span>
-                  <span className="text-xs font-bold text-emerald-700 uppercase">
+                  <div>
+                    <span className="text-2xl font-extrabold text-slate-900">
+                      {(formation.prixFcfa || 1500).toLocaleString('fr-FR')} FCFA
+                    </span>
+                    <span className="block text-[11px] font-semibold text-emerald-700">
+                      ou Gratuit pendant {formation.dureeGratuiteJours || 7} jours
+                    </span>
+                  </div>
+                  <span className="text-xs font-bold text-slate-500 uppercase">
                     {formation.niveau}
                   </span>
                 </div>
 
-                {/* Progression ou info inscription */}
+                {/* Statut Plan Gratuit / Expiration / Pass Accès Libre */}
                 {isAuthenticated && progression?.estInscrit ? (
-                  <div className="p-3.5 rounded-xl bg-[#f4faf6] border border-emerald-200/70 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-bold">
-                      <span className="text-slate-700">Votre progression</span>
-                      <span className="text-[#08341d]">{progression.pourcentage || 0}%</span>
-                    </div>
-                    <div className="w-full h-2.5 bg-emerald-100 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-[#08341d] rounded-full transition-all duration-500"
-                        style={{ width: `${progression.pourcentage || 0}%` }}
-                      />
+                  <div className="space-y-3">
+                    <div className="p-3.5 rounded-xl bg-[#f4faf6] border border-emerald-200/70 space-y-2">
+                      <div className="flex items-center justify-between text-xs font-bold">
+                        <span className="text-slate-700">Votre progression</span>
+                        <span className="text-[#08341d]">{progression.pourcentage || 0}%</span>
+                      </div>
+                      <div className="w-full h-2.5 bg-emerald-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-[#08341d] rounded-full transition-all duration-500"
+                          style={{ width: `${progression.pourcentage || 0}%` }}
+                        />
+                      </div>
+                      <p className="text-[11px] font-semibold text-emerald-800">
+                        {progression.accesPayantDebloque
+                          ? `✓ Pass Accès Libre actif (${progression.moyenPaiement || 'Payé'})`
+                          : progression.delaiGratuitExpire
+                          ? '⚠ Délai gratuit expiré — activez le Pass pour continuer'
+                          : `Plan gratuit : ${progression.joursRestantsGratuits || 1} jour(s) restant(s)`}
+                      </p>
                     </div>
                   </div>
                 ) : (
                   <div className="p-3.5 rounded-xl bg-[#f4faf6] border border-emerald-200/70 text-xs text-emerald-900 font-medium">
-                    Cours complets + Fiches PDF + Quiz et Attestation inclus gratuitement après inscription.
+                    <strong>Plan gratuit ({formation.dureeGratuiteJours || 7} jours)</strong> : validez chaque quiz (≥ 90 %) pour débloquer la leçon suivante.
                   </div>
                 )}
 
-                {/* Bouton CTA principal */}
-                {!isAuthenticated || !progression?.estInscrit ? (
+                {/* Bouton Inscription Gratuite (si pas encore inscrit) */}
+                {(!isAuthenticated || !progression?.estInscrit) && (
                   <button
                     type="button"
                     disabled={enrolling}
                     onClick={handleEnroll}
-                    className="w-full py-3 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
+                    className="w-full py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#08341d] border border-emerald-300 text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
                   >
                     {enrolling
                       ? 'Inscription...'
                       : isAuthenticated
-                      ? "S'inscrire gratuitement"
-                      : 'Se connecter pour suivre le cours'}
+                      ? `Démarrer gratuitement (${formation.dureeGratuiteJours || 7} jours)`
+                      : 'Se connecter (Plan gratuit)'}
                   </button>
-                ) : isCompleted ? (
+                )}
+
+                {/* Encart Pass Accès Libre Payant (Wave / Orange Money — exactement comme FabLab) */}
+                {!progression?.accesPayantDebloque && !isCompleted && (
+                  <div className="pt-3 border-t border-slate-100 space-y-3">
+                    <label className="block text-xs font-bold text-slate-700">
+                      Pass Accès Libre (sans contrainte ni limite de jours)
+                    </label>
+                    <select
+                      value={moyenPaiement}
+                      onChange={(e) => setMoyenPaiement(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 bg-white"
+                    >
+                      <option value="Wave Sénégal">Wave Sénégal</option>
+                      <option value="Orange Money">Orange Money</option>
+                    </select>
+                    <button
+                      type="button"
+                      disabled={unlocking}
+                      onClick={handleUnlockPaidAccess}
+                      className="w-full py-3 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      {unlocking
+                        ? 'Activation...'
+                        : `Débloquer tout · ${(formation.prixFcfa || 1500).toLocaleString('fr-FR')} FCFA`}
+                    </button>
+                  </div>
+                )}
+
+                {/* Attestation PDF si formation validée par quiz */}
+                {isCompleted && (
                   <button
                     type="button"
                     onClick={() => setShowCertificate(true)}
@@ -564,24 +634,14 @@ export const FormationDetailPage: React.FC = () => {
                     <Award className="w-4 h-4 text-amber-300" />
                     <span>Télécharger mon Attestation PDF</span>
                   </button>
-                ) : (
-                  activeLecon?.quiz && (
-                    <Link
-                      to={`/quiz/${activeLecon.quiz.id}`}
-                      className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors"
-                    >
-                      <BookOpen className="w-4 h-4" />
-                      <span>Passer le quiz actif</span>
-                    </Link>
-                  )
                 )}
 
-                {/* Liste d'avantages exacte style FabLab */}
+                {/* Liste d'avantages */}
                 <ul className="space-y-2 pt-3 border-t border-slate-100 text-xs text-slate-600">
-                  <li>• {allLecons.length} chapitre{allLecons.length > 1 ? 's' : ''} pratiques détaillés</li>
-                  <li>• Fiches techniques PDF téléchargeables</li>
-                  <li>• Quiz chronométrés &amp; Attestation PDF</li>
-                  <li>• Accès illimité 24/7 hors-ligne (PWA)</li>
+                  <li>• {allLecons.length} chapitre{allLecons.length > 1 ? 's' : ''} + tutoriels vidéo &amp; PDF</li>
+                  <li>• Déblocage progressif dès 90 % au quiz</li>
+                  <li>• Pass Accès Libre disponible via Wave / OM</li>
+                  <li>• Attestation PDF délivrée après réussite des quiz</li>
                 </ul>
               </div>
             </div>

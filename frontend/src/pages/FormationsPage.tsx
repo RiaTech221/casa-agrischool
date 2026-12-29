@@ -18,10 +18,10 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 
 const JOURNEY_STEPS = [
-  { num: '01', title: 'Se former', desc: 'Modules pratiques & guidés' },
-  { num: '02', title: "S'inscrire", desc: 'Suivi personnalisé & points' },
-  { num: '03', title: 'Télécharger', desc: 'Fiches PDF & accès hors-ligne' },
-  { num: '04', title: 'Réussir', desc: 'Quiz validés & attestation PDF' },
+  { num: '01', title: 'Se former', desc: 'Essai gratuit 7 jours inclus' },
+  { num: '02', title: 'Valider 90%', desc: 'Quiz requis pour débloquer la suite' },
+  { num: '03', title: 'Pass Libre', desc: 'Wave · Orange Money pour tout ouvrir' },
+  { num: '04', title: 'Certifier', desc: 'Attestation PDF après réussite' },
 ];
 
 function getCultureIcon(name?: string) {
@@ -144,9 +144,9 @@ export const FormationsPage: React.FC = () => {
         }
         stats={[
           { value: `${formations.length}+`, label: 'Formations' },
-          { value: 'PDF', label: 'Guides inclus' },
-          { value: 'Quiz', label: 'Attestation ≥ 70%' },
-          { value: '24/7', label: 'Accès hors-ligne' },
+          { value: '7 j', label: 'Plan gratuit' },
+          { value: '90%', label: 'Quiz pour débloquer' },
+          { value: 'PDF', label: 'Guides & Attestation' },
         ]}
       />
 
@@ -334,8 +334,11 @@ export const FormationsPage: React.FC = () => {
                       <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2 group-hover:text-emerald-800 transition-colors">
                         {f.titre}
                       </h3>
-                      <span className="text-xs font-extrabold text-[#08341d] shrink-0">
-                        Gratuit
+                      <span className="text-xs font-extrabold text-[#08341d] shrink-0 text-right">
+                        {f.dureeGratuiteJours || 7}j gratuit
+                        <span className="block text-[10px] font-semibold text-slate-500">
+                          Pass {(f.prixFcfa || 1500).toLocaleString('fr-FR')} F
+                        </span>
                       </span>
                     </Link>
                   </article>

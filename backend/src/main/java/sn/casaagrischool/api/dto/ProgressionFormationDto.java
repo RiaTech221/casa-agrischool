@@ -21,6 +21,11 @@ public class ProgressionFormationDto {
     private StatutProgression statut;
     private LocalDateTime dateDebut;
     private LocalDateTime dateFin;
+    private LocalDateTime dateExpirationGratuite;
+    private boolean accesPayantDebloque;
+    private boolean delaiGratuitExpire;
+    private long joursRestantsGratuits;
+    private String moyenPaiement;
     private boolean estInscrit;
 
     @Builder.Default

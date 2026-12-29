@@ -205,7 +205,7 @@ public class DataInitializer implements CommandLineRunner {
         Quiz quizLec1 = quizRepository.save(Quiz.builder()
                 .titre("Quiz : Choix des semences et pépinière")
                 .dureeMinutes(5)
-                .scoreMinimum(70)
+                .scoreMinimum(90)
                 .lecon(lec1)
                 .build());
 
@@ -244,7 +244,7 @@ public class DataInitializer implements CommandLineRunner {
         Quiz quizTomate = quizRepository.save(Quiz.builder()
                 .titre("Quiz d'évaluation : Pépinière & Repiquage de la Tomate")
                 .dureeMinutes(5)
-                .scoreMinimum(70)
+                .scoreMinimum(90)
                 .lecon(lec2)
                 .build());
 
@@ -301,7 +301,7 @@ public class DataInitializer implements CommandLineRunner {
         Quiz quizPiment1 = quizRepository.save(Quiz.builder()
                 .titre("Quiz : Purin de neem et paillage organique")
                 .dureeMinutes(5)
-                .scoreMinimum(70)
+                .scoreMinimum(90)
                 .lecon(lecPiment1)
                 .build());
 

@@ -63,6 +63,8 @@ export interface Formation {
   niveau: 'DEBUTANT' | 'INTERMEDIAIRE' | 'AVANCE';
   imageUrl?: string;
   statut: 'BROUILLON' | 'PUBLIE' | 'ARCHIVE';
+  dureeGratuiteJours?: number;
+  prixFcfa?: number;
   culture?: Culture;
   modules?: Module[];
   createdAt: string;
@@ -85,6 +87,7 @@ export interface Lecon {
   dureeEstimee: number;
   fichierJointUrl?: string;
   fichierJointNom?: string;
+  tutorielVideoUrl?: string;
   quiz?: Quiz;
 }
 
@@ -118,6 +121,11 @@ export interface ProgressionFormation {
   statut: 'NON_COMMENCEE' | 'EN_COURS' | 'TERMINEE';
   dateDebut?: string;
   dateFin?: string;
+  dateExpirationGratuite?: string;
+  accesPayantDebloque?: boolean;
+  delaiGratuitExpire?: boolean;
+  joursRestantsGratuits?: number;
+  moyenPaiement?: string;
   estInscrit?: boolean;
   leconsValideesIds?: number[];
   leconsLuesIds?: number[];

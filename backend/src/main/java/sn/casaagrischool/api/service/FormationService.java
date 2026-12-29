@@ -66,6 +66,21 @@ public class FormationService {
         List<Long> validatedLessonIds = leconValidationRepository.findValidatedLeconIdsByUserIdAndFormationId(userDetails.getId(), formationId);
         List<Long> readLessonIds = leconValidationRepository.findReadLeconIdsByUserIdAndFormationId(userDetails.getId(), formationId);
 
+        LocalDateTime expDate = prog != null ? prog.getDateExpirationGratuite() : null;
+        if (prog != null && expDate == null && prog.getDateDebut() != null) {
+            int freeDays = (prog.getFormation() != null && prog.getFormation().getDureeGratuiteJours() != null)
+                    ? prog.getFormation().getDureeGratuiteJours()
+                    : 7;
+            expDate = prog.getDateDebut().plusDays(freeDays);
+        }
+        boolean accesPayant = prog != null && prog.isAccesPayantDebloque();
+        boolean terminee = prog != null && prog.getStatut() == StatutProgression.TERMINEE;
+        boolean expire = prog != null && !accesPayant && !terminee && expDate != null && LocalDateTime.now().isAfter(expDate);
+        long joursRestants = 0;
+        if (expDate != null && LocalDateTime.now().isBefore(expDate)) {
+            joursRestants = Math.max(1, java.time.temporal.ChronoUnit.DAYS.between(LocalDateTime.now(), expDate) + 1);
+        }
+
         return sn.casaagrischool.api.dto.ProgressionFormationDto.builder()
                 .id(prog != null ? prog.getId() : null)
                 .formationId(formationId)
@@ -73,6 +88,11 @@ public class FormationService {
                 .statut(prog != null ? prog.getStatut() : StatutProgression.NON_COMMENCEE)
                 .dateDebut(prog != null ? prog.getDateDebut() : null)
                 .dateFin(prog != null ? prog.getDateFin() : null)
+                .dateExpirationGratuite(expDate)
+                .accesPayantDebloque(accesPayant)
+                .delaiGratuitExpire(expire)
+                .joursRestantsGratuits(joursRestants)
+                .moyenPaiement(prog != null ? prog.getMoyenPaiement() : null)
                 .estInscrit(prog != null)
                 .leconsValideesIds(validatedLessonIds)
                 .leconsLuesIds(readLessonIds)
@@ -87,15 +107,49 @@ public class FormationService {
 
         ProgressionFormation prog = progressionRepository.findByUserIdAndFormationId(user.getId(), formationId)
                 .orElseGet(() -> {
+                    int freeDays = formation.getDureeGratuiteJours() != null ? formation.getDureeGratuiteJours() : 7;
+                    LocalDateTime now = LocalDateTime.now();
                     ProgressionFormation newProg = ProgressionFormation.builder()
                             .formation(formation)
                             .user(user)
                             .pourcentage(0)
                             .statut(StatutProgression.EN_COURS)
-                            .dateDebut(LocalDateTime.now())
+                            .dateDebut(now)
+                            .dateExpirationGratuite(now.plusDays(freeDays))
+                            .accesPayantDebloque(false)
                             .build();
                     return progressionRepository.save(newProg);
                 });
+
+        return getProgression(formationId, userDetails);
+    }
+
+    @Transactional
+    public sn.casaagrischool.api.dto.ProgressionFormationDto debloquerAccesPayant(
+            Long formationId,
+            String moyenPaiement,
+            UserDetailsImpl userDetails) {
+        Formation formation = getFormationById(formationId);
+        User user = userRepository.findById(userDetails.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur non trouvé"));
+
+        ProgressionFormation prog = progressionRepository.findByUserIdAndFormationId(user.getId(), formationId)
+                .orElseGet(() -> {
+                    int freeDays = formation.getDureeGratuiteJours() != null ? formation.getDureeGratuiteJours() : 7;
+                    LocalDateTime now = LocalDateTime.now();
+                    return ProgressionFormation.builder()
+                            .formation(formation)
+                            .user(user)
+                            .pourcentage(0)
+                            .statut(StatutProgression.EN_COURS)
+                            .dateDebut(now)
+                            .dateExpirationGratuite(now.plusDays(freeDays))
+                            .build();
+                });
+
+        prog.setAccesPayantDebloque(true);
+        prog.setMoyenPaiement(moyenPaiement != null && !moyenPaiement.isBlank() ? moyenPaiement.trim() : "Wave Sénégal");
+        progressionRepository.save(prog);
 
         return getProgression(formationId, userDetails);
     }

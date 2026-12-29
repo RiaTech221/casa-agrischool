@@ -31,6 +31,16 @@ public class ProgressionFormation {
 
     private LocalDateTime dateFin;
 
+    @Column(name = "date_expiration_gratuite")
+    private LocalDateTime dateExpirationGratuite;
+
+    @Column(name = "acces_payant_debloque", nullable = false)
+    @Builder.Default
+    private boolean accesPayantDebloque = false;
+
+    @Column(name = "moyen_paiement", length = 50)
+    private String moyenPaiement;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     @JsonIgnore

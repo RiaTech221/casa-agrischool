@@ -41,6 +41,9 @@ public class Lecon {
 
     private String fichierJointNom;
 
+    @Column(name = "tutoriel_video_url", length = 500)
+    private String tutorielVideoUrl;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "module_id", nullable = false)
     @JsonIgnore

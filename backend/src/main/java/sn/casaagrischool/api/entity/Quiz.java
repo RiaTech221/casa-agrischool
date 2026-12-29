@@ -29,7 +29,7 @@ public class Quiz {
     private Integer dureeMinutes = 10;
 
     @Builder.Default
-    private Integer scoreMinimum = 70; // 70% pour réussir
+    private Integer scoreMinimum = 90; // 90% pour valider et débloquer la leçon suivante
 
     @OneToOne
     @JoinColumn(name = "lecon_id", unique = true, nullable = false)

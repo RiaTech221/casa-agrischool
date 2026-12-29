@@ -36,11 +36,21 @@ public class FormationController {
     }
 
     @PostMapping("/{id}/inscrire")
-    @Operation(summary = "S'inscrire à une formation")
+    @Operation(summary = "S'inscrire à une formation (démarre le délai d'accès gratuit)")
     public ResponseEntity<sn.casaagrischool.api.dto.ProgressionFormationDto> inscrireFormation(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
         return ResponseEntity.ok(formationService.inscrireFormation(id, userDetails));
+    }
+
+    @PostMapping("/{id}/debloquer")
+    @Operation(summary = "Activer le Pass Accès Libre payant (Wave / Orange Money) pour débloquer toutes les leçons sans contrainte")
+    public ResponseEntity<sn.casaagrischool.api.dto.ProgressionFormationDto> debloquerFormation(
+            @PathVariable Long id,
+            @RequestBody(required = false) java.util.Map<String, String> payload,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        String moyen = payload != null ? payload.get("moyenPaiement") : "Wave Sénégal";
+        return ResponseEntity.ok(formationService.debloquerAccesPayant(id, moyen, userDetails));
     }
 
     @PostMapping("/lecons/{leconId}/terminer-lecture")

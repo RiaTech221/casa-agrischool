@@ -42,6 +42,14 @@ public class Formation {
     @Builder.Default
     private StatutContenu statut = StatutContenu.PUBLIE;
 
+    @Column(name = "duree_gratuite_jours", nullable = false)
+    @Builder.Default
+    private Integer dureeGratuiteJours = 7;
+
+    @Column(name = "prix_fcfa", nullable = false)
+    @Builder.Default
+    private Integer prixFcfa = 1500;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "culture_id")
     private Culture culture;
