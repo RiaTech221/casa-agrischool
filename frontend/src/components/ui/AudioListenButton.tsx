@@ -7,7 +7,7 @@ interface AudioListenButtonProps {
   lang?: 'fr' | 'wo';
 }
 
-const audioCache = new Map<string, string>();
+const audioCache = new Map<string, { base64: string; mimeType: string }>();
 
 export const AudioListenButton: React.FC<AudioListenButtonProps> = ({
   text,
@@ -39,9 +39,9 @@ export const AudioListenButton: React.FC<AudioListenButtonProps> = ({
     setPlaying(false);
   };
 
-  const playBase64 = (base64: string) => {
+  const playBase64 = (base64: string, mimeType = 'audio/mpeg') => {
     stop();
-    const audio = new Audio(`data:audio/wav;base64,${base64}`);
+    const audio = new Audio(`data:${mimeType};base64,${base64}`);
     audio.playbackRate = slow ? 0.82 : 1.0;
     audioRef.current = audio;
     audio.onplay = () => setPlaying(true);
@@ -58,19 +58,23 @@ export const AudioListenButton: React.FC<AudioListenButtonProps> = ({
     const cacheKey = `${lang}:${text.slice(0, 120)}`;
     const cached = audioCache.get(cacheKey);
     if (cached) {
-      playBase64(cached);
+      playBase64(cached.base64, cached.mimeType);
       return;
     }
 
     setLoading(true);
     try {
-      const res = await api.post<{ audioBase64?: string }>('/assistant/tts', {
+      const res = await api.post<{ audioBase64?: string; mimeType?: string }>('/assistant/tts', {
         texte: text,
         langue: lang,
       });
       if (res.data?.audioBase64) {
-        audioCache.set(cacheKey, res.data.audioBase64);
-        playBase64(res.data.audioBase64);
+        const entry = {
+          base64: res.data.audioBase64,
+          mimeType: res.data.mimeType || 'audio/mpeg',
+        };
+        audioCache.set(cacheKey, entry);
+        playBase64(entry.base64, entry.mimeType);
       }
     } finally {
       setLoading(false);

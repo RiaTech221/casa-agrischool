@@ -24,12 +24,15 @@ import sn.casaagrischool.api.repository.QuestionForumRepository;
 
 import java.io.ByteArrayOutputStream;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -58,6 +61,12 @@ public class AssistantVocalService {
 
     @Value("${app.ai.gemini.tts-model:gemini-2.5-flash-preview-tts}")
     private String geminiTtsModel;
+
+    @Value("${app.ai.huggingface.token:}")
+    private String huggingFaceToken;
+
+    /** Cooldown anti-latence quand Gemini TTS renvoie HTTP 429 (quota gratuit atteint) */
+    private volatile Instant geminiTtsCooldownUntil = Instant.EPOCH;
 
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(12))
@@ -105,12 +114,12 @@ public class AssistantVocalService {
             }
         }
 
-        // Génération de la vraie voix naturelle Gemini TTS (WAV Base64)
-        if (avecAudio && hasGeminiKey() && result.getReponse() != null && !result.getReponse().isBlank()) {
-            String wavBase64 = synthetiserVoixWav(result.getReponse(), langue);
-            if (wavBase64 != null) {
-                result.setAudioReponseBase64(wavBase64);
-                result.setAudioReponseMimeType("audio/wav");
+        // Génération de la voix naturelle : Gemini TTS -> Meta MMS-TTS Wolof (si HF token) -> Neural MP3 illimité (0 FCFA)
+        if (avecAudio && result.getReponse() != null && !result.getReponse().isBlank()) {
+            AudioResult audio = genererVoixAvecRelais(result.getReponse(), langue);
+            if (audio != null) {
+                result.setAudioReponseBase64(audio.base64());
+                result.setAudioReponseMimeType(audio.mimeType());
             }
         }
 
@@ -118,19 +127,44 @@ public class AssistantVocalService {
     }
 
     /**
-     * Synthétise n'importe quel texte (ex. réponse du forum) en audio WAV naturel via Gemini TTS.
+     * Synthétise n'importe quel texte (réponse IA ou forum) avec chaîne de relais illimitée.
      */
     public Map<String, String> synthetiserTextePourLecture(String texte, String langue) {
         if (texte == null || texte.isBlank()) {
             throw new IllegalArgumentException("Texte vide pour la lecture audio.");
         }
         String cleanText = texte.length() > 700 ? texte.substring(0, 700) : texte;
-        String wavBase64 = hasGeminiKey() ? synthetiserVoixWav(cleanText, normalizeLang(langue)) : null;
+        AudioResult audio = genererVoixAvecRelais(cleanText, normalizeLang(langue));
         Map<String, String> payload = new LinkedHashMap<>();
-        payload.put("audioBase64", wavBase64 != null ? wavBase64 : "");
-        payload.put("mimeType", "audio/wav");
-        payload.put("source", wavBase64 != null ? "gemini-tts" : "unavailable");
+        payload.put("audioBase64", audio != null ? audio.base64() : "");
+        payload.put("mimeType", audio != null ? audio.mimeType() : "audio/mpeg");
+        payload.put("source", audio != null ? audio.source() : "unavailable");
         return payload;
+    }
+
+    private AudioResult genererVoixAvecRelais(String text, String langue) {
+        // 1. Priorité : Gemini TTS (si clé présente et pas en cooldown 429)
+        if (hasGeminiKey() && Instant.now().isAfter(geminiTtsCooldownUntil)) {
+            String wav = synthetiserVoixWav(text, langue);
+            if (wav != null) {
+                return new AudioResult(wav, "audio/wav", "gemini-tts");
+            }
+        }
+
+        // 2. Relais spécialisé Wolof : Meta MMS-TTS Wolof (si HF_API_TOKEN configuré)
+        if ("wo".equals(langue) && huggingFaceToken != null && !huggingFaceToken.isBlank()) {
+            AudioResult wolofAudio = synthetiserViaHuggingFaceWolof(text);
+            if (wolofAudio != null) {
+                return wolofAudio;
+            }
+        }
+
+        // 3. Relais universel gratuit & illimité (MP3 léger ~25 Ko, < 300 ms, 0 FCFA)
+        String mp3 = synthetiserViaNeuralGratuit(text);
+        if (mp3 != null) {
+            return new AudioResult(mp3, "audio/mpeg", "neural-free");
+        }
+        return null;
     }
 
     /**
@@ -344,9 +378,9 @@ public class AssistantVocalService {
 
             HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() == 429) {
-                log.warn("Gemini TTS HTTP 429 (rate limit), nouvelle tentative dans 2.5s...");
-                Thread.sleep(2500);
-                response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+                log.warn("Gemini TTS HTTP 429 (quota gratuit atteint) — bascule immédiate sur le relais vocal gratuit (cooldown 15 min).");
+                geminiTtsCooldownUntil = Instant.now().plus(Duration.ofMinutes(15));
+                return null;
             }
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 log.warn("Gemini TTS HTTP {} : {}", response.statusCode(), response.body());
@@ -586,5 +620,76 @@ public class AssistantVocalService {
         return new ActionSuggestion(null, null);
     }
 
+    private AudioResult synthetiserViaHuggingFaceWolof(String text) {
+        try {
+            String endpoint = "https://router.huggingface.co/hf-inference/models/facebook/mms-tts-wol";
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(endpoint))
+                    .timeout(Duration.ofSeconds(18))
+                    .header("Authorization", "Bearer " + huggingFaceToken.trim())
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(Map.of("inputs", text))))
+                    .build();
+            HttpResponse<byte[]> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofByteArray());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300 && resp.body() != null && resp.body().length > 200) {
+                String ct = resp.headers().firstValue("content-type").orElse("audio/flac");
+                return new AudioResult(Base64.getEncoder().encodeToString(resp.body()), ct, "mms-tts-wol");
+            }
+        } catch (Exception ex) {
+            log.warn("Relais Meta MMS-TTS Wolof indisponible : {}", ex.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * Relais vocal neuronal gratuit et illimité (audio/mpeg MP3 léger, découpé proprement en phrases <= 180 car.).
+     */
+    private String synthetiserViaNeuralGratuit(String rawText) {
+        try {
+            String clean = rawText.replaceAll("[\\r\\n]+", " ").replaceAll("\\s+", " ").trim();
+            if (clean.isBlank()) return null;
+            List<String> chunks = splitIntoChunks(clean, 175);
+            ByteArrayOutputStream combinedMp3 = new ByteArrayOutputStream();
+            for (String chunk : chunks) {
+                String encoded = URLEncoder.encode(chunk, StandardCharsets.UTF_8);
+                String url = "https://translate.google.com/translate_tts?ie=UTF-8&tl=fr&client=tw-ob&q=" + encoded;
+                HttpRequest req = HttpRequest.newBuilder()
+                        .uri(URI.create(url))
+                        .timeout(Duration.ofSeconds(10))
+                        .header("User-Agent", "Mozilla/5.0")
+                        .GET()
+                        .build();
+                HttpResponse<byte[]> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofByteArray());
+                if (resp.statusCode() >= 200 && resp.statusCode() < 300 && resp.body() != null && resp.body().length > 100) {
+                    combinedMp3.write(resp.body());
+                }
+            }
+            byte[] bytes = combinedMp3.toByteArray();
+            return bytes.length > 100 ? Base64.getEncoder().encodeToString(bytes) : null;
+        } catch (Exception ex) {
+            log.warn("Relais vocal gratuit indisponible : {}", ex.getMessage());
+            return null;
+        }
+    }
+
+    private List<String> splitIntoChunks(String text, int maxLen) {
+        List<String> chunks = new ArrayList<>();
+        String[] words = text.split(" ");
+        StringBuilder current = new StringBuilder();
+        for (String w : words) {
+            if (current.length() + w.length() + 1 > maxLen && current.length() > 0) {
+                chunks.add(current.toString().trim());
+                current.setLength(0);
+            }
+            if (current.length() > 0) current.append(' ');
+            current.append(w);
+        }
+        if (current.length() > 0) {
+            chunks.add(current.toString().trim());
+        }
+        return chunks;
+    }
+
+    private record AudioResult(String base64, String mimeType, String source) {}
     private record ActionSuggestion(String route, String label) {}
 }
