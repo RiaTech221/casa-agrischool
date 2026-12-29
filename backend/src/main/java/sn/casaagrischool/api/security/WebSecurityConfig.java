@@ -103,6 +103,7 @@ public class WebSecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/lecons", "/api/lecons/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/alertes/public").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/public/stats").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/assistant/vocal").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/marche", "/api/marche/categories", "/api/marche/{id:[0-9]+}").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/marche/{id:[0-9]+}/contact").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/forum/categories", "/api/forum/categories/**").permitAll()

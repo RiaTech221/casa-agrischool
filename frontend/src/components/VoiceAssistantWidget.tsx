@@ -3,78 +3,32 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Mic,
   MicOff,
-  Volume2,
+  Play,
   Square,
   X,
-  BookOpen,
-  Store,
-  Bell,
-  MessageSquare,
+  Send,
+  ArrowRight,
+  Headphones,
+  Loader2,
 } from 'lucide-react';
+import api from '../services/api';
 
 type VoiceLang = 'fr' | 'wo';
 
-interface PageScript {
-  key: string;
-  fr: string;
-  woFallback: string;
+interface AssistantReply {
+  reponse: string;
+  langue: string;
+  actionRoute?: string | null;
+  actionLabel?: string | null;
+  source?: string;
 }
 
-function getPageScript(pathname: string): PageScript {
-  if (pathname.startsWith('/formations')) {
-    return {
-      key: 'formations',
-      fr: "Vous êtes sur les formations Casa AgriSchool. Choisissez une culture pour regarder les tutoriels vidéo, lire les fiches pratiques et valider vos quiz à quatre-vingt-dix pour cent afin d'obtenir votre attestation.",
-      woFallback:
-        "Dalal ak jamm ci jàngum Casa AgriSchool. Fi la ngay gis vidéo yi ak fiiš yi ngir jàng mbayum Casamance.",
-    };
-  }
-  if (pathname.startsWith('/marche')) {
-    return {
-      key: 'marche',
-      fr: "Bienvenue au Marché Local de Casamance. Parcourez les récoltes, semences et matériels des producteurs, débloquez le numéro du vendeur pour cinq cents francs avec Wave ou Orange Money, ou publiez vos propres produits.",
-      woFallback:
-        "Dalal ak jamm ci marse bu Casamance. Fi la ngay jënd walla jaay meññeef yi ak ndimbalu Wave walla Orange Money.",
-    };
-  }
-  if (pathname.startsWith('/alertes')) {
-    return {
-      key: 'alertes',
-      fr: "Voici les alertes agricoles de saison. Survolez une carte pour écouter ou lire les conseils sur l'arrosage, la météo et la protection de vos cultures.",
-      woFallback:
-        "Fi la ngay am xibaar yi ak kàddu yi jëm ci taw bi, ndox mi ak aar mbay mi ci Casamance.",
-    };
-  }
-  if (pathname.startsWith('/forum')) {
-    return {
-      key: 'forum',
-      fr: "Vous êtes sur le forum d'entraide. Vous pouvez poser librement une question aux agronomes et aux autres producteurs, même sans être connecté.",
-      woFallback:
-        "Fi moo di barabu waxtaan bi. Mën nga laaj sa laaj yi ci mbay mi, agronomes yi dinañu la tontu.",
-    };
-  }
-  if (pathname.startsWith('/exploitations')) {
-    return {
-      key: 'exploitations',
-      fr: "Ici vous gérez vos parcelles et vos cultures déclarées pour suivre la surface cultivée et recevoir des alertes adaptées.",
-      woFallback:
-        "Fi la ngay bind say tool ak sa mbay yi ngir topp say liggéey bu baax.",
-    };
-  }
-  if (pathname.startsWith('/dashboard')) {
-    return {
-      key: 'dashboard',
-      fr: "Bienvenue sur votre tableau de bord maraîcher. Retrouvez vos formations en cours, l'occupation de vos parcelles et l'accès rapide au marché local.",
-      woFallback:
-        "Nanga def ! Dalal ak jamm ci sa bër bu Casa AgriSchool. Fi la ngay gis say jàng ak say tool.",
-    };
-  }
-  return {
-    key: 'accueil',
-    fr: "Bienvenue sur Casa AgriSchool, la plateforme agricole de Casamance. Formez-vous gratuitement pendant sept jours avec nos vidéos pratiques, suivez les alertes de saison et vendez directement vos récoltes sur le marché local. Dites Formations, Marché, Alertes ou Forum pour naviguer.",
-    woFallback:
-      "Nanga def ! Dalal ak jamm ci Casa AgriSchool, barabu mbaykat yi ci Casamance. Waxal Formations, Marché, Alertes walla Forum ngir dem ci sa bër.",
-  };
+interface ChatEntry {
+  id: number;
+  role: 'user' | 'assistant';
+  text: string;
+  actionRoute?: string | null;
+  actionLabel?: string | null;
 }
 
 interface SpeechRecognitionEventLike {
@@ -98,156 +52,156 @@ interface SpeechRecognitionLike {
   onend: (() => void) | null;
 }
 
+function getPageAudioKey(pathname: string): { key: string; label: string } {
+  if (pathname.startsWith('/formations')) return { key: 'formations', label: 'Audio · Formations' };
+  if (pathname.startsWith('/marche')) return { key: 'marche', label: 'Audio · Marché Local' };
+  if (pathname.startsWith('/alertes')) return { key: 'alertes', label: 'Audio · Alertes' };
+  if (pathname.startsWith('/forum')) return { key: 'forum', label: 'Audio · Forum' };
+  return { key: 'accueil', label: 'Audio · Présentation' };
+}
+
+const QUICK_PROMPTS: Record<VoiceLang, string[]> = {
+  fr: ['Formations tomate', 'Prix du marché', 'Alertes saison'],
+  wo: ['Formations', 'Marché Local', 'Alertes'],
+};
+
 export const VoiceAssistantWidget: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState<VoiceLang>('fr');
-  const [speaking, setSpeaking] = useState(false);
+  const [playingAudio, setPlayingAudio] = useState(false);
+  const [audioStatus, setAudioStatus] = useState('');
   const [listening, setListening] = useState(false);
-  const [transcript, setTranscript] = useState('');
-  const [feedback, setFeedback] = useState('');
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [messages, setMessages] = useState<ChatEntry[]>([]);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  const stopAudio = () => {
+  const pageAudio = getPageAudioKey(location.pathname);
+
+  const stopHumanAudio = () => {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
       audioRef.current = null;
     }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    setSpeaking(false);
+    setPlayingAudio(false);
   };
 
   useEffect(() => {
+    stopHumanAudio();
+    setAudioStatus('');
+  }, [location.pathname, lang]);
+
+  useEffect(() => {
     return () => {
-      stopAudio();
+      stopHumanAudio();
       recognitionRef.current?.stop();
     };
   }, []);
 
-  const speakText = (text: string) => {
-    stopAudio();
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setFeedback('Synthèse vocale non disponible sur ce navigateur.');
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages, loading]);
+
+  /**
+   * Lit exclusivement une vraie capsule audio humaine (/audio/fr|wo/<page>.mp3).
+   * Aucune voix robotique du navigateur.
+   */
+  const toggleHumanAudio = () => {
+    if (playingAudio) {
+      stopHumanAudio();
       return;
     }
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'fr-FR';
-    utterance.rate = 0.96;
-    const voices = window.speechSynthesis.getVoices();
-    const frVoice = voices.find((v) => v.lang.toLowerCase().startsWith('fr'));
-    if (frVoice) utterance.voice = frVoice;
+    setAudioStatus('');
+    const audioPath = `/audio/${lang}/${pageAudio.key}.mp3`;
+    const audio = new Audio(audioPath);
+    audioRef.current = audio;
 
-    utterance.onstart = () => setSpeaking(true);
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
-
-    setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    audio.onplay = () => setPlayingAudio(true);
+    audio.onended = () => setPlayingAudio(false);
+    audio.onerror = () => {
+      audioRef.current = null;
+      setPlayingAudio(false);
+      setAudioStatus(
+        lang === 'wo'
+          ? 'Enregistrement wolof en préparation · Posez votre question ci-dessous.'
+          : 'Capsule audio en préparation · Posez votre question ci-dessous.'
+      );
+    };
+    audio.play().catch(() => {
+      audioRef.current = null;
+      setPlayingAudio(false);
+      setAudioStatus(
+        lang === 'wo'
+          ? 'Enregistrement wolof en préparation · Posez votre question ci-dessous.'
+          : 'Capsule audio en préparation · Posez votre question ci-dessous.'
+      );
+    });
   };
 
-  const handleNarratePage = () => {
-    if (speaking) {
-      stopAudio();
-      return;
-    }
-    setFeedback('');
-    const script = getPageScript(location.pathname);
+  const askAgent = async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || loading) return;
 
-    if (lang === 'wo') {
-      // Tente d'abord une capsule audio Wolof dédiée (/audio/wolof/<page>.mp3)
-      const audio = new Audio(`/audio/wolof/${script.key}.mp3`);
-      audioRef.current = audio;
-      audio.onplay = () => setSpeaking(true);
-      audio.onended = () => setSpeaking(false);
-      audio.onerror = () => {
-        audioRef.current = null;
-        speakText(script.woFallback);
-      };
-      audio.play().catch(() => {
-        audioRef.current = null;
-        speakText(script.woFallback);
+    const userMsg: ChatEntry = {
+      id: Date.now(),
+      role: 'user',
+      text: trimmed,
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    setInput('');
+    setLoading(true);
+
+    try {
+      const res = await api.post<AssistantReply>('/assistant/vocal', {
+        message: trimmed,
+        langue: lang,
+        page: location.pathname,
       });
-      return;
+      const data = res.data;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          role: 'assistant',
+          text: data.reponse,
+          actionRoute: data.actionRoute,
+          actionLabel: data.actionLabel,
+        },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          role: 'assistant',
+          text:
+            lang === 'wo'
+              ? 'Jéggalu, serveur bi dafay liggéey. Jéemaatal ci kanam tuuti.'
+              : 'Le conseiller IA est momentanément occupé. Réessayez dans quelques secondes.',
+        },
+      ]);
+    } finally {
+      setLoading(false);
     }
-
-    speakText(script.fr);
   };
 
-  const handleVoiceCommand = (spoken: string) => {
-    const clean = spoken.toLowerCase().trim();
-    setTranscript(spoken);
-
-    if (clean.includes('formation') || clean.includes('cours') || clean.includes('jàng') || clean.includes('apprend')) {
-      navigate('/formations');
-      speakText(lang === 'wo' ? 'Jàngum Casa AgriSchool ubbi na.' : 'Ouverture des formations.');
-      return;
-    }
-    if (clean.includes('marché') || clean.includes('marche') || clean.includes('vendre') || clean.includes('acheter') || clean.includes('marse')) {
-      navigate('/marche');
-      speakText(lang === 'wo' ? 'Marse bu Casamance ubbi na.' : 'Ouverture du Marché Local.');
-      return;
-    }
-    if (clean.includes('alerte') || clean.includes('météo') || clean.includes('meteo') || clean.includes('xibaar')) {
-      navigate('/alertes');
-      speakText(lang === 'wo' ? 'Xibaar yi ubbi nañu.' : 'Ouverture des alertes agricoles.');
-      return;
-    }
-    if (clean.includes('forum') || clean.includes('question') || clean.includes('waxtaan')) {
-      navigate('/forum');
-      speakText(lang === 'wo' ? 'Barabu waxtaan bi ubbi na.' : "Ouverture du forum d'entraide.");
-      return;
-    }
-    if (clean.includes('parcelle') || clean.includes('champ') || clean.includes('tool')) {
-      navigate('/exploitations');
-      speakText('Ouverture de vos parcelles.');
-      return;
-    }
-    if (clean.includes('accueil') || clean.includes('maison')) {
-      navigate('/');
-      speakText("Retour à l'accueil Casa AgriSchool.");
-      return;
-    }
-    if (clean.includes('connexion') || clean.includes('connecter')) {
-      navigate('/login');
-      speakText('Ouverture de la page de connexion.');
-      return;
-    }
-    if (clean.includes('contact')) {
-      navigate('/contact');
-      speakText('Ouverture de la page contact.');
-      return;
-    }
-
-    // Recherche directe sur le marché si le mot correspond à une culture / produit
-    const keywords = ['tomate', 'piment', 'oignon', 'gombo', 'mangue', 'compost', 'semence', 'irrigation'];
-    const matched = keywords.find((k) => clean.includes(k));
-    if (matched) {
-      navigate(`/marche?q=${encodeURIComponent(matched)}`);
-      speakText(`Voici les offres pour ${matched} sur le marché local.`);
-      return;
-    }
-
-    setFeedback('Dites « Formations », « Marché », « Alertes » ou « Forum ».');
-    speakText('Je peux ouvrir les formations, le marché local, les alertes ou le forum.');
-  };
-
-  const toggleListening = () => {
+  const toggleMic = () => {
     if (listening) {
       recognitionRef.current?.stop();
       setListening(false);
       return;
     }
 
-    stopAudio();
-    setFeedback('');
-    setTranscript('');
+    stopHumanAudio();
 
     const w = window as unknown as {
       SpeechRecognition?: new () => SpeechRecognitionLike;
@@ -256,7 +210,7 @@ export const VoiceAssistantWidget: React.FC = () => {
     const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
 
     if (!SpeechRec) {
-      setFeedback('Micro vocal non supporté par ce navigateur (utilisez Chrome ou Edge).');
+      setAudioStatus('Micro vocal disponible sur Chrome / Edge.');
       return;
     }
 
@@ -266,13 +220,13 @@ export const VoiceAssistantWidget: React.FC = () => {
     rec.maxAlternatives = 1;
 
     rec.onresult = (event) => {
-      const text = event.results?.[0]?.[0]?.transcript || '';
+      const spoken = event.results?.[0]?.[0]?.transcript || '';
       setListening(false);
-      if (text) handleVoiceCommand(text);
+      if (spoken) askAgent(spoken);
     };
     rec.onerror = () => {
       setListening(false);
-      setFeedback('Je ne vous ai pas entendu. Réessayez en parlant près du micro.');
+      setAudioStatus('Micro non détecté. Vous pouvez aussi écrire votre question.');
     };
     rec.onend = () => setListening(false);
 
@@ -281,175 +235,219 @@ export const VoiceAssistantWidget: React.FC = () => {
     rec.start();
   };
 
-  const quickNav = (path: string, spokenLabel: string) => {
-    navigate(path);
-    speakText(spokenLabel);
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    askAgent(input);
   };
 
   return (
     <div className="fixed bottom-20 md:bottom-6 right-5 z-40 flex flex-col items-end gap-3">
       {open && (
-        <div className="w-72 sm:w-80 bg-white rounded-3xl border border-emerald-200/80 shadow-2xl p-5 space-y-4 animate-fade-up">
+        <div className="w-80 sm:w-96 bg-white rounded-3xl border border-emerald-200/80 shadow-2xl overflow-hidden flex flex-col max-h-[75vh] animate-fade-up">
           {/* En-tête + Sélecteur FR / WO */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-sm font-extrabold text-[#08341d]">
-                Guide vocal
+          <div className="px-5 py-4 bg-[#08341d] text-white flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
+                <Headphones className="w-4 h-4 text-emerald-300" />
+              </div>
+              <span className="text-sm font-extrabold tracking-tight">
+                Conseiller Casa AgriSchool
               </span>
             </div>
 
             <div className="flex items-center gap-1.5">
-              <div className="inline-flex rounded-full bg-[#f4faf6] p-0.5 border border-emerald-200/70">
+              <div className="inline-flex rounded-full bg-white/10 p-0.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    stopAudio();
-                    setLang('fr');
-                  }}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer ${
+                  onClick={() => setLang('fr')}
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer ${
                     lang === 'fr'
-                      ? 'bg-[#08341d] text-white'
-                      : 'text-slate-600 hover:text-[#08341d]'
+                      ? 'bg-white text-[#08341d]'
+                      : 'text-emerald-100 hover:text-white'
                   }`}
                 >
                   FR
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    stopAudio();
-                    setLang('wo');
-                  }}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer ${
+                  onClick={() => setLang('wo')}
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer ${
                     lang === 'wo'
-                      ? 'bg-[#08341d] text-white'
-                      : 'text-slate-600 hover:text-[#08341d]'
+                      ? 'bg-white text-[#08341d]'
+                      : 'text-emerald-100 hover:text-white'
                   }`}
                 >
                   WO
                 </button>
               </div>
-
               <button
                 type="button"
                 onClick={() => {
-                  stopAudio();
+                  stopHumanAudio();
                   setOpen(false);
                 }}
-                aria-label="Fermer le guide vocal"
-                className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100 cursor-pointer"
+                aria-label="Fermer"
+                className="p-1.5 rounded-full text-emerald-200 hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* 2 gros boutons accessibles : Écouter + Parler */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={handleNarratePage}
-              className={`flex flex-col items-center justify-center gap-2 py-4 px-3 rounded-2xl font-bold text-xs transition-all cursor-pointer border ${
-                speaking
-                  ? 'bg-amber-50 text-amber-800 border-amber-300'
-                  : 'bg-[#f4faf6] hover:bg-emerald-100/70 text-[#08341d] border-emerald-200/70'
-              }`}
-            >
-              {speaking ? (
-                <Square className="w-6 h-6" />
-              ) : (
-                <Volume2 className="w-6 h-6" />
-              )}
-              <span>
-                {speaking
-                  ? 'Arrêter'
-                  : lang === 'wo'
-                  ? 'Déglu (WO)'
-                  : 'Écouter'}
-              </span>
-            </button>
+          {/* Lecteur de capsule audio humaine (vrais MP3 FR / WO uniquement) */}
+          <div className="px-4 py-3 bg-[#f4faf6] border-b border-emerald-100 space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={toggleHumanAudio}
+                className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-white border border-emerald-200/80 hover:border-emerald-500 text-[#08341d] text-xs font-bold shadow-2xs transition-colors cursor-pointer"
+              >
+                {playingAudio ? (
+                  <Square className="w-3.5 h-3.5 fill-current text-amber-600" />
+                ) : (
+                  <Play className="w-3.5 h-3.5 fill-current text-emerald-700" />
+                )}
+                <span>
+                  {playingAudio
+                    ? 'Arrêter'
+                    : `${pageAudio.label} (${lang.toUpperCase()})`}
+                </span>
+              </button>
 
-            <button
-              type="button"
-              onClick={toggleListening}
-              className={`flex flex-col items-center justify-center gap-2 py-4 px-3 rounded-2xl font-bold text-xs transition-all cursor-pointer ${
-                listening
-                  ? 'bg-rose-600 text-white shadow-md animate-pulse'
-                  : 'bg-[#08341d] hover:bg-emerald-800 text-white shadow-xs'
-              }`}
-            >
-              {listening ? (
-                <MicOff className="w-6 h-6" />
-              ) : (
-                <Mic className="w-6 h-6" />
+              {playingAudio && (
+                <div className="flex items-end gap-1 h-4 pr-1">
+                  <span className="w-1 h-2 bg-emerald-600 rounded-full animate-pulse" />
+                  <span className="w-1 h-4 bg-[#08341d] rounded-full animate-pulse" />
+                  <span className="w-1 h-3 bg-emerald-500 rounded-full animate-pulse" />
+                </div>
               )}
-              <span>
-                {listening
-                  ? 'J’écoute...'
-                  : lang === 'wo'
-                  ? 'Waxal (WO)'
-                  : 'Parler'}
-              </span>
-            </button>
-          </div>
-
-          {/* Retour vocal / transcription */}
-          {(transcript || feedback) && (
-            <div className="px-3.5 py-2.5 rounded-2xl bg-[#f4faf6] border border-emerald-100 text-xs text-slate-700 font-medium">
-              {transcript ? `« ${transcript} »` : feedback}
             </div>
-          )}
 
-          {/* 4 raccourcis visuels parlants (sans besoin de lire) */}
-          <div className="grid grid-cols-4 gap-2 pt-1 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => quickNav('/formations', 'Formations Casa AgriSchool')}
-              className="flex flex-col items-center gap-1 py-2 rounded-xl hover:bg-[#f4faf6] text-[#08341d] transition-colors cursor-pointer"
-              title="Formations"
-            >
-              <BookOpen className="w-4 h-4" />
-              <span className="text-[10px] font-bold">Cours</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => quickNav('/marche', 'Marché Local de Casamance')}
-              className="flex flex-col items-center gap-1 py-2 rounded-xl hover:bg-[#f4faf6] text-[#08341d] transition-colors cursor-pointer"
-              title="Marché Local"
-            >
-              <Store className="w-4 h-4" />
-              <span className="text-[10px] font-bold">Marché</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => quickNav('/alertes', 'Alertes agricoles')}
-              className="flex flex-col items-center gap-1 py-2 rounded-xl hover:bg-[#f4faf6] text-[#08341d] transition-colors cursor-pointer"
-              title="Alertes"
-            >
-              <Bell className="w-4 h-4" />
-              <span className="text-[10px] font-bold">Alertes</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => quickNav('/forum', "Forum d'entraide")}
-              className="flex flex-col items-center gap-1 py-2 rounded-xl hover:bg-[#f4faf6] text-[#08341d] transition-colors cursor-pointer"
-              title="Forum"
-            >
-              <MessageSquare className="w-4 h-4" />
-              <span className="text-[10px] font-bold">Forum</span>
-            </button>
+            {audioStatus && (
+              <p className="text-[11px] font-medium text-slate-500 px-1">
+                {audioStatus}
+              </p>
+            )}
           </div>
+
+          {/* Zone de discussion avec l'Agent IA Agronome */}
+          <div
+            ref={scrollRef}
+            className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[160px] max-h-64 bg-white"
+          >
+            {messages.length === 0 ? (
+              <div className="space-y-3 py-2">
+                <p className="text-xs font-semibold text-slate-500">
+                  {lang === 'wo'
+                    ? 'Nanga def ! Laaj ma ci mbay mi walla tànnal benn :'
+                    : 'Posez une question à l’oral ou choisissez un sujet :'}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {QUICK_PROMPTS[lang].map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => askAgent(q)}
+                      className="px-3 py-1.5 rounded-full bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d] border border-emerald-200/70 text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              messages.map((m) => (
+                <div
+                  key={m.id}
+                  className={`flex flex-col gap-1.5 ${
+                    m.role === 'user' ? 'items-end' : 'items-start'
+                  }`}
+                >
+                  <div
+                    className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed font-medium ${
+                      m.role === 'user'
+                        ? 'bg-[#08341d] text-white rounded-br-sm'
+                        : 'bg-[#f4faf6] text-slate-800 border border-emerald-100 rounded-bl-sm'
+                    }`}
+                  >
+                    {m.text}
+                  </div>
+                  {m.actionRoute && m.actionLabel && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigate(m.actionRoute!);
+                        setOpen(false);
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-[#08341d] text-[11px] font-bold transition-colors cursor-pointer"
+                    >
+                      <span>{m.actionLabel}</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+
+            {loading && (
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#f4faf6] text-xs font-semibold text-emerald-800">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Réflexion...</span>
+              </div>
+            )}
+          </div>
+
+          {/* Barre de saisie + Micro vocal */}
+          <form
+            onSubmit={handleSubmit}
+            className="p-3 border-t border-slate-100 bg-white flex items-center gap-2"
+          >
+            <button
+              type="button"
+              onClick={toggleMic}
+              aria-label="Dicter une question"
+              className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                listening
+                  ? 'bg-rose-600 text-white animate-pulse'
+                  : 'bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d]'
+              }`}
+            >
+              {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            </button>
+
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={
+                listening
+                  ? 'Je vous écoute...'
+                  : lang === 'wo'
+                  ? 'Bindal walla waxal...'
+                  : 'Votre question...'
+              }
+              className="flex-1 px-3.5 py-2 rounded-full border border-slate-200 text-xs focus:outline-none focus:border-emerald-700"
+            />
+
+            <button
+              type="submit"
+              disabled={!input.trim() || loading}
+              aria-label="Envoyer"
+              className="w-10 h-10 rounded-full bg-[#08341d] hover:bg-emerald-800 disabled:opacity-40 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
         </div>
       )}
 
-      {/* Bouton flottant discret vert forêt */}
+      {/* Bouton flottant sobre */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label="Ouvrir le guide vocal Casa AgriSchool"
+        aria-label="Ouvrir le conseiller Casa AgriSchool"
         className={`w-14 h-14 rounded-full shadow-xl flex items-center justify-center transition-all duration-300 cursor-pointer border-2 border-white ${
-          speaking || listening
+          playingAudio || listening
             ? 'bg-emerald-600 text-white scale-105'
             : 'bg-[#08341d] hover:bg-emerald-800 text-white hover:scale-105'
         }`}
@@ -457,7 +455,7 @@ export const VoiceAssistantWidget: React.FC = () => {
         {listening ? (
           <Mic className="w-6 h-6 animate-pulse" />
         ) : (
-          <Volume2 className="w-6 h-6" />
+          <Headphones className="w-6 h-6" />
         )}
       </button>
     </div>
