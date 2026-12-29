@@ -89,7 +89,6 @@ export const MarchePage: React.FC = () => {
   const [telephonePaiement, setTelephonePaiement] = useState('');
   const [guestPrenom, setGuestPrenom] = useState('');
   const [guestNom, setGuestNom] = useState('');
-  const [guestEmail, setGuestEmail] = useState('');
   const [unlocking, setUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState('');
 
@@ -183,7 +182,6 @@ export const MarchePage: React.FC = () => {
     setTelephonePaiement(user?.telephone || '');
     setGuestPrenom(user?.prenom || '');
     setGuestNom(user?.nom || '');
-    setGuestEmail(user?.email || '');
     setUnlockError('');
   };
 
@@ -211,7 +209,6 @@ export const MarchePage: React.FC = () => {
           : {
               prenom: guestPrenom,
               nom: guestNom,
-              email: guestEmail,
             }),
       });
 
@@ -702,142 +699,123 @@ export const MarchePage: React.FC = () => {
           </div>
         )}
 
-        {/* MODALE PAIEMENT DÉBLOCAGE CONTACT (500 FCFA — WAVE / ORANGE MONEY) */}
+        {/* MODALE PAIEMENT ÉPURÉE (500 FCFA — WAVE / ORANGE MONEY) */}
         {unlockTarget && (
           <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl space-y-6">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-lg font-extrabold text-slate-900">
-                    Débloquer le contact
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-1">
-                    {unlockTarget.titre} · {unlockTarget.localisation}
-                  </p>
-                </div>
+            <div className="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl animate-fade-up">
+              {/* Bandeau visuel produit + prix */}
+              <div className="relative h-28 bg-[#08341d] overflow-hidden">
+                {unlockTarget.imageUrl && (
+                  <img
+                    src={unlockTarget.imageUrl}
+                    alt={unlockTarget.titre}
+                    className="w-full h-full object-cover opacity-80"
+                  />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#08341d]/95 via-[#08341d]/40 to-transparent" />
+
                 <button
                   type="button"
                   onClick={() => setUnlockTarget(null)}
-                  className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"
+                  aria-label="Fermer"
+                  className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-xs text-white flex items-center justify-center cursor-pointer transition-colors"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
+
+                <div className="absolute bottom-3 left-5 right-5 flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-extrabold text-white truncate">
+                      {unlockTarget.producteurNom}
+                    </p>
+                    <p className="text-[11px] font-medium text-emerald-200 truncate">
+                      {unlockTarget.localisation}
+                    </p>
+                  </div>
+                  <span className="shrink-0 px-3 py-1 rounded-full bg-white text-[#08341d] text-sm font-black tabular-nums shadow-xs">
+                    {unlockTarget.prixDeblocageContactFcfa ?? 500} F
+                  </span>
+                </div>
               </div>
 
-              <div className="rounded-2xl bg-[#f4faf6] border border-emerald-200/70 p-4 flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-semibold text-emerald-800">Accès direct à vie</p>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Numéro + WhatsApp de {unlockTarget.producteurNom}
-                  </p>
-                </div>
-                <span className="text-xl font-extrabold text-[#08341d] tabular-nums">
-                  {unlockTarget.prixDeblocageContactFcfa ?? 500} F
-                </span>
-              </div>
+              <form onSubmit={handleConfirmUnlock} className="p-6 space-y-4">
+                {unlockError && (
+                  <div className="p-2.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">
+                    {unlockError}
+                  </div>
+                )}
 
-              {unlockError && (
-                <div className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">
-                  {unlockError}
-                </div>
-              )}
-
-              <form onSubmit={handleConfirmUnlock} className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  {(['Wave Sénégal', 'Orange Money'] as const).map((provider) => {
-                    const selected = moyenPaiement === provider;
+                {/* Sélecteur Wave / Orange Money */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  {(
+                    [
+                      { id: 'Wave Sénégal', label: 'Wave', dot: 'bg-sky-400' },
+                      { id: 'Orange Money', label: 'Orange Money', dot: 'bg-orange-500' },
+                    ] as const
+                  ).map((provider) => {
+                    const selected = moyenPaiement === provider.id;
                     return (
                       <button
-                        key={provider}
+                        key={provider.id}
                         type="button"
-                        onClick={() => setMoyenPaiement(provider)}
-                        className={`py-3 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                        onClick={() => setMoyenPaiement(provider.id)}
+                        className={`py-2.5 px-3 rounded-full border text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                           selected
-                            ? 'bg-[#08341d] text-white border-[#08341d]'
-                            : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
+                            ? 'bg-[#08341d] text-white border-[#08341d] shadow-xs'
+                            : 'bg-[#f4faf6] text-slate-700 border-emerald-200/70 hover:border-emerald-500'
                         }`}
                       >
-                        <Smartphone className="w-4 h-4" />
-                        <span>{provider}</span>
+                        <span className={`w-2.5 h-2.5 rounded-full ${provider.dot}`} />
+                        <span>{provider.label}</span>
                       </button>
                     );
                   })}
                 </div>
 
                 {!isAuthenticated && (
-                  <div className="space-y-3 pt-1">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                          Prénom *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={guestPrenom}
-                          onChange={(e) => setGuestPrenom(e.target.value)}
-                          placeholder="Awa"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-700"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                          Nom *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={guestNom}
-                          onChange={(e) => setGuestNom(e.target.value)}
-                          placeholder="Diop"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-700"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                        Email (optionnel)
-                      </label>
-                      <input
-                        type="email"
-                        value={guestEmail}
-                        onChange={(e) => setGuestEmail(e.target.value)}
-                        placeholder="awa@exemple.sn"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-700"
-                      />
-                    </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <input
+                      type="text"
+                      required
+                      value={guestPrenom}
+                      onChange={(e) => setGuestPrenom(e.target.value)}
+                      placeholder="Prénom"
+                      aria-label="Prénom"
+                      className="w-full px-4 py-2.5 rounded-full border border-slate-200 bg-[#f8fbf9] text-sm focus:bg-white focus:outline-none focus:border-emerald-700"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={guestNom}
+                      onChange={(e) => setGuestNom(e.target.value)}
+                      placeholder="Nom"
+                      aria-label="Nom"
+                      className="w-full px-4 py-2.5 rounded-full border border-slate-200 bg-[#f8fbf9] text-sm focus:bg-white focus:outline-none focus:border-emerald-700"
+                    />
                   </div>
                 )}
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Numéro {moyenPaiement} *
-                  </label>
+                <div className="relative">
+                  <Smartphone className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type="tel"
                     required
                     value={telephonePaiement}
                     onChange={(e) => setTelephonePaiement(e.target.value)}
-                    placeholder="+221 77 000 00 00"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-700"
+                    placeholder={`Numéro ${moyenPaiement === 'Wave Sénégal' ? 'Wave' : 'Orange Money'} (+221 77...)`}
+                    aria-label="Numéro de paiement"
+                    className="w-full pl-11 pr-4 py-2.5 rounded-full border border-slate-200 bg-[#f8fbf9] text-sm focus:bg-white focus:outline-none focus:border-emerald-700"
                   />
                 </div>
-
-                {!isAuthenticated && (
-                  <p className="text-[11px] text-slate-500 text-center">
-                    Votre espace acheteur est créé automatiquement pour retrouver ce contact à vie.
-                  </p>
-                )}
 
                 <button
                   type="submit"
                   disabled={unlocking}
-                  className="w-full py-3.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
+                  className="w-full py-3 rounded-full bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-extrabold shadow-sm transition-colors cursor-pointer disabled:opacity-60"
                 >
                   {unlocking
-                    ? 'Validation en cours...'
-                    : `Payer ${unlockTarget.prixDeblocageContactFcfa ?? 500} FCFA via ${moyenPaiement}`}
+                    ? 'Validation...'
+                    : `Payer ${unlockTarget.prixDeblocageContactFcfa ?? 500} F`}
                 </button>
               </form>
             </div>
