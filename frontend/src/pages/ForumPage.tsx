@@ -138,177 +138,158 @@ export const ForumPage: React.FC = () => {
         }
       />
 
-      <section className="py-14 sm:py-16 bg-[#f4faf6] min-h-[65vh]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* COLONNE GAUCHE (8 cols) : Discussions vivantes */}
-            <div className="lg:col-span-8 space-y-6">
-              {/* Barre recherche + tri */}
-              <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-                <div className="flex items-center gap-2">
-                  {(
-                    [
-                      { id: 'recent', label: 'Récents' },
-                      { id: 'popular', label: 'Populaires' },
-                      { id: 'unresolved', label: 'Sans réponse' },
-                    ] as const
-                  ).map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setSortFilter(tab.id)}
-                      className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer border ${
-                        sortFilter === tab.id
-                          ? 'bg-[#08341d] text-white border-[#08341d]'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
+      <section
+        className={`${
+          isAuthenticated ? 'py-6' : 'py-14 sm:py-16'
+        } bg-[#f4faf6] min-h-[65vh]`}
+      >
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-6">
+          {/* Barre horizontale unique : Tri + Sélecteur de thème + Recherche */}
+          <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  { id: 'recent', label: 'Récents' },
+                  { id: 'popular', label: 'Populaires' },
+                  { id: 'unresolved', label: 'Sans réponse' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSortFilter(tab.id)}
+                  className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer border ${
+                    sortFilter === tab.id
+                      ? 'bg-[#08341d] text-white border-[#08341d]'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
 
-                <form onSubmit={handleSearch} className="w-full sm:w-64 relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Rechercher..."
-                    className="w-full pl-11 pr-4 py-2 rounded-full border border-slate-200 text-sm bg-white focus:border-emerald-700 focus:outline-none"
-                  />
-                </form>
-              </div>
-
-              {/* Cartes de discussion */}
-              {loading ? (
-                <div className="space-y-4">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="h-40 rounded-3xl bg-white/80 animate-pulse" />
-                  ))}
-                </div>
-              ) : questions.length === 0 ? (
-                <div className="bg-white rounded-3xl p-14 text-center space-y-4 border border-slate-200/80">
-                  <MessageSquare className="w-10 h-10 text-emerald-700/50 mx-auto" />
-                  <h3 className="text-base font-bold text-slate-900">Aucune discussion ici</h3>
-                  <button
-                    type="button"
-                    onClick={() => setShowModal(true)}
-                    className="px-5 py-2.5 rounded-xl bg-[#08341d] text-white text-xs font-bold cursor-pointer"
-                  >
-                    Poser une question
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {questions.map((q, idx) => {
-                    const author = getAuthorDisplay(q);
-                    const replyCount = q.reponses?.length || 0;
-                    const isResolved =
-                      q.reponses?.some((r) => r.estMeilleureReponse) || q.statut === 'RESOLUE';
-
-                    return (
-                      <Link
-                        key={q.id}
-                        to={`/forum/questions/${q.id}`}
-                        style={{ animationDelay: `${idx * 50}ms` }}
-                        className="animate-fade-up group block bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 space-y-4"
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-9 h-9 rounded-full bg-[#08341d] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                              {author.initial}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-sm font-bold text-slate-900 truncate inline-flex items-center gap-1">
-                                {author.name}
-                                {author.isExpert && (
-                                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                )}
-                              </p>
-                              <p className="text-xs text-slate-400">
-                                {new Date(q.createdAt).toLocaleDateString('fr-FR')}
-                              </p>
-                            </div>
-                          </div>
-
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shrink-0 ${
-                              isResolved
-                                ? 'bg-[#08341d] text-white'
-                                : 'bg-[#f4faf6] text-[#08341d]'
-                            }`}
-                          >
-                            {isResolved && <CheckCircle2 className="w-3.5 h-3.5" />}
-                            <span>
-                              {replyCount} réponse{replyCount > 1 ? 's' : ''}
-                            </span>
-                          </span>
-                        </div>
-
-                        <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-emerald-800 transition-colors leading-snug">
-                          {q.titre}
-                        </h3>
-
-                        <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed">
-                          {q.contenu}
-                        </p>
-
-                        <div className="flex items-center justify-between pt-1">
-                          {q.culture ? (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold">
-                              <Sprout className="w-3.5 h-3.5" />
-                              <span>{q.culture.nom}</span>
-                            </span>
-                          ) : (
-                            <span />
-                          )}
-                          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#08341d] group-hover:translate-x-0.5 transition-transform">
-                            <span>Lire la discussion</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </span>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
+              <select
+                value={selectedCat ?? ''}
+                onChange={(e) =>
+                  setSelectedCat(e.target.value ? Number(e.target.value) : null)
+                }
+                aria-label="Filtrer par thème"
+                className="px-4 py-2 rounded-full border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 focus:border-emerald-700 focus:outline-none cursor-pointer"
+              >
+                <option value="">Tous les thèmes</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nom}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            {/* COLONNE DROITE STICKY (4 cols) : Thèmes uniquement (sobre et aéré) */}
-            <aside className="lg:col-span-4 lg:sticky lg:top-24">
-              <div className="bg-white rounded-3xl border border-slate-200/80 p-6 space-y-3">
-                <h4 className="text-sm font-extrabold text-slate-900">Thèmes</h4>
-                <div className="space-y-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCat(null)}
-                    className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                      selectedCat === null
-                        ? 'bg-[#08341d] text-white'
-                        : 'text-slate-700 hover:bg-[#f4faf6]'
-                    }`}
-                  >
-                    Toutes les discussions
-                  </button>
-                  {categories.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setSelectedCat(c.id)}
-                      className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                        selectedCat === c.id
-                          ? 'bg-[#08341d] text-white'
-                          : 'text-slate-700 hover:bg-[#f4faf6]'
-                      }`}
-                    >
-                      {c.nom}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </aside>
+            <form onSubmit={handleSearch} className="w-full lg:w-72 relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Rechercher..."
+                className="w-full pl-11 pr-4 py-2 rounded-full border border-slate-200 text-sm bg-white focus:border-emerald-700 focus:outline-none"
+              />
+            </form>
           </div>
+
+          {/* Grille 2 colonnes de discussions pleine largeur */}
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-44 rounded-3xl bg-white/80 animate-pulse" />
+              ))}
+            </div>
+          ) : questions.length === 0 ? (
+            <div className="bg-white rounded-3xl p-14 text-center space-y-4 border border-slate-200/80">
+              <MessageSquare className="w-10 h-10 text-emerald-700/50 mx-auto" />
+              <h3 className="text-base font-bold text-slate-900">Aucune discussion ici</h3>
+              <button
+                type="button"
+                onClick={() => setShowModal(true)}
+                className="px-5 py-2.5 rounded-xl bg-[#08341d] text-white text-xs font-bold cursor-pointer"
+              >
+                Poser une question
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {questions.map((q, idx) => {
+                const author = getAuthorDisplay(q);
+                const replyCount = q.reponses?.length || 0;
+                const isResolved =
+                  q.reponses?.some((r) => r.estMeilleureReponse) || q.statut === 'RESOLUE';
+
+                return (
+                  <Link
+                    key={q.id}
+                    to={`/forum/questions/${q.id}`}
+                    style={{ animationDelay: `${idx * 45}ms` }}
+                    className="animate-fade-up group bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 flex flex-col gap-4"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-9 h-9 rounded-full bg-[#08341d] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                          {author.initial}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900 truncate inline-flex items-center gap-1">
+                            {author.name}
+                            {author.isExpert && (
+                              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            )}
+                          </p>
+                          <p className="text-xs text-slate-400">
+                            {new Date(q.createdAt).toLocaleDateString('fr-FR')}
+                          </p>
+                        </div>
+                      </div>
+
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shrink-0 ${
+                          isResolved
+                            ? 'bg-[#08341d] text-white'
+                            : 'bg-[#f4faf6] text-[#08341d]'
+                        }`}
+                      >
+                        {isResolved && <CheckCircle2 className="w-3.5 h-3.5" />}
+                        <span>
+                          {replyCount} réponse{replyCount > 1 ? 's' : ''}
+                        </span>
+                      </span>
+                    </div>
+
+                    <h3 className="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-emerald-800 transition-colors leading-snug">
+                      {q.titre}
+                    </h3>
+
+                    <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed flex-1">
+                      {q.contenu}
+                    </p>
+
+                    <div className="flex items-center justify-between pt-1">
+                      {q.culture ? (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold">
+                          <Sprout className="w-3.5 h-3.5" />
+                          <span>{q.culture.nom}</span>
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#08341d] group-hover:translate-x-0.5 transition-transform">
+                        <span>Lire la discussion</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
