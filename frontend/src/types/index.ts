@@ -232,3 +232,34 @@ export interface AdminStats {
   totalQuestionsForum: number;
   totalQuestionsResolues: number;
 }
+
+export type StatutProduitMarche = 'DISPONIBLE' | 'PRECOMMANDE' | 'EPUISE';
+
+export interface ProduitMarche {
+  id: number;
+  titre: string;
+  description?: string;
+  prixUnitaire: number;
+  unite: string;
+  quantiteDisponible: number;
+  localisation: string;
+  telephoneContact: string;
+  whatsappContact?: string;
+  imageUrl?: string;
+  statut: StatutProduitMarche;
+  dateDisponibilite?: string;
+  nbContacts: number;
+  culture?: Culture;
+  producteurId: number;
+  producteurNom: string;
+  producteurForme: boolean;
+  createdAt: string;
+}
+
+export interface PublicStats {
+  cultures: number;
+  formations: number;
+  produitsMarche: number;
+  questionsForum: number;
+  expertsVerifies: number;
+}

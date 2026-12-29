@@ -1,28 +1,34 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Bell, AlertTriangle, Info, AlertOctagon, CheckCircle2, 
   Calendar, Sprout, Filter, Check 
 } from 'lucide-react';
 import api from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
 import { Alerte } from '../types';
 
 export const AlertesPage: React.FC = () => {
+  const { isAuthenticated } = useAuth();
   const [alertes, setAlertes] = useState<Alerte[]>([]);
   const [filterLevel, setFilterLevel] = useState<string>('TOUS');
   const [loading, setLoading] = useState(true);
 
   const loadAlertes = async () => {
     try {
-      const res = await api.get<Alerte[]>('/alertes');
-      setAlertes(res.data);
+      const endpoint = isAuthenticated ? '/alertes' : '/alertes/public';
+      const res = await api.get<Alerte[]>(endpoint);
+      setAlertes(res.data || []);
       
-      // Auto-mark unread as read
-      const unread = res.data.filter(a => !a.lu);
-      for (const alerte of unread) {
-        api.put(`/alertes/${alerte.id}/read`).catch(() => {});
-      }
-      if (unread.length > 0) {
-        setAlertes(prev => prev.map(a => (!a.lu ? { ...a, lu: true, dateLecture: new Date().toISOString() } : a)));
+      // Auto-mark unread as read uniquement pour les utilisateurs connectés
+      if (isAuthenticated) {
+        const unread = (res.data || []).filter(a => !a.lu);
+        for (const alerte of unread) {
+          api.put(`/alertes/${alerte.id}/read`).catch(() => {});
+        }
+        if (unread.length > 0) {
+          setAlertes(prev => prev.map(a => (!a.lu ? { ...a, lu: true, dateLecture: new Date().toISOString() } : a)));
+        }
       }
     } catch (err) {
       console.error(err);
@@ -33,7 +39,7 @@ export const AlertesPage: React.FC = () => {
 
   useEffect(() => {
     loadAlertes();
-  }, []);
+  }, [isAuthenticated]);
 
   const handleMarkAsRead = async (id: number) => {
     try {
@@ -99,6 +105,21 @@ export const AlertesPage: React.FC = () => {
           ))}
         </div>
       </div>
+
+      {/* Bannière personnalisation si visiteur non connecté */}
+      {!isAuthenticated && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-xs sm:text-sm text-emerald-900">
+            Vous consultez les <strong>alertes publiques de Casamance</strong>. Connectez-vous pour filtrer automatiquement selon vos parcelles déclarées.
+          </p>
+          <Link
+            to="/login"
+            className="px-4 py-2 rounded-xl bg-[#0b3d2e] text-white text-xs font-bold shrink-0 text-center"
+          >
+            Me connecter
+          </Link>
+        </div>
+      )}
 
       {/* Alert Cards List */}
       <div className="space-y-4">

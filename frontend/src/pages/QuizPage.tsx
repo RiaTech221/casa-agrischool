@@ -6,11 +6,13 @@ import {
 import api from '../services/api';
 import { Quiz, QuizSubmitResponse } from '../types';
 import { useAuth } from '../contexts/AuthContext';
+import { CertificateModal } from '../components/CertificateModal';
 
 export const QuizPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
+  const [showCertificate, setShowCertificate] = useState(false);
 
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
@@ -152,8 +154,30 @@ export const QuizPage: React.FC = () => {
               </div>
             )}
           </div>
+
+          {result.reussi && (
+            <div className="pt-3">
+              <button
+                type="button"
+                onClick={() => setShowCertificate(true)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0b3d2e] hover:bg-emerald-800 text-white text-sm font-bold shadow-sm transition-colors cursor-pointer"
+              >
+                <Award className="w-4 h-4 text-amber-300" />
+                <span>Télécharger mon Attestation PDF</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
+
+      <CertificateModal
+        open={showCertificate}
+        onClose={() => setShowCertificate(false)}
+        learnerName={user ? `${user.prenom} ${user.nom}` : 'Apprenant Casa AgriSchool'}
+        courseTitle={quiz.titre}
+        score={result?.score || 0}
+        date={result?.datePassage}
+      />
 
       {/* Questions list */}
       <div className="space-y-6">

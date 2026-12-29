@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { BookOpen, Sprout, ArrowRight, Layers, Clock, Award, CheckCircle2, PlusCircle, ShieldCheck } from 'lucide-react';
+import { BookOpen, Sprout, ArrowRight, Layers, Clock, Award, CheckCircle2, PlusCircle, ShieldCheck, Search, Wifi } from 'lucide-react';
 import api from '../services/api';
 import { Formation, Culture } from '../types';
 import { useAuth } from '../contexts/AuthContext';
@@ -10,6 +10,8 @@ export const FormationsPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const cultureFilter = searchParams.get('cultureId');
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
+  const [niveauFilter, setNiveauFilter] = useState<string>('');
 
   const [activeTab, setActiveTab] = useState<'mes-cours' | 'catalogue'>(isAuthenticated ? 'mes-cours' : 'catalogue');
   const [formations, setFormations] = useState<Formation[]>([]);
@@ -77,7 +79,16 @@ export const FormationsPage: React.FC = () => {
 
   const isEnrolled = (fId: number) => mesCours.some(m => m.id === fId);
 
-  const displayedFormations = activeTab === 'mes-cours' ? mesCours : formations;
+  const baseFormations = activeTab === 'mes-cours' ? mesCours : formations;
+  const displayedFormations = baseFormations.filter((f) => {
+    if (niveauFilter && f.niveau !== niveauFilter) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      const hay = `${f.titre} ${f.description || ''} ${f.culture?.nom || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -91,8 +102,12 @@ export const FormationsPage: React.FC = () => {
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900">Formations Agricoles de Casamance</h1>
           </div>
           <p className="text-xs sm:text-sm text-slate-500">
-            Formations pratiques conçues pour les conditions agroclimatiques locales avec supports PDF et quiz de validation.
+            Formations pratiques conçues pour les conditions agroclimatiques locales avec supports PDF, quiz et attestation.
           </p>
+          <span className="inline-flex items-center gap-1.5 mt-2 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold">
+            <Wifi className="w-3.5 h-3.5" />
+            Consultable hors-ligne (PWA)
+          </span>
         </div>
 
         {isExpert && (
@@ -104,6 +119,41 @@ export const FormationsPage: React.FC = () => {
             <span>Gérer mes formations (Espace Expert)</span>
           </Link>
         )}
+      </div>
+
+      {/* Recherche rapide & filtre niveau */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Rechercher une formation, une culture (Tomate, Piment, Oignon...)"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600"
+          />
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { value: '', label: 'Tous niveaux' },
+            { value: 'DEBUTANT', label: 'Débutant' },
+            { value: 'INTERMEDIAIRE', label: 'Intermédiaire' },
+            { value: 'AVANCE', label: 'Avancé' },
+          ].map((lvl) => (
+            <button
+              key={lvl.value}
+              type="button"
+              onClick={() => setNiveauFilter(lvl.value)}
+              className={`px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                niveauFilter === lvl.value
+                  ? 'bg-[#0b3d2e] text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-emerald-50'
+              }`}
+            >
+              {lvl.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Tabs : Mes cours inscrits vs Catalogue */}

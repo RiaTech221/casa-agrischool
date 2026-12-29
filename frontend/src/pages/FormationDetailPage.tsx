@@ -7,6 +7,7 @@ import {
 import api from '../services/api';
 import { Formation, Lecon, ProgressionFormation } from '../types';
 import { useAuth } from '../contexts/AuthContext';
+import { CertificateModal } from '../components/CertificateModal';
 
 export const FormationDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -22,6 +23,7 @@ export const FormationDetailPage: React.FC = () => {
   // PDF Modal State
   const [showPdfModal, setShowPdfModal] = useState(false);
   const [selectedPdf, setSelectedPdf] = useState<string>('');
+  const [showCertificate, setShowCertificate] = useState(false);
 
   const [completing, setCompleting] = useState(false);
   const [completeSuccess, setCompleteSuccess] = useState('');
@@ -198,9 +200,28 @@ export const FormationDetailPage: React.FC = () => {
             <span className="text-[10px] text-slate-400 block text-right font-medium">
               Statut : {progression?.statut || 'NON COMMENCÉE'}
             </span>
+            {(progression?.statut === 'TERMINEE' || (progression?.pourcentage || 0) >= 100) && (
+              <button
+                type="button"
+                onClick={() => setShowCertificate(true)}
+                className="w-full mt-2 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#0b3d2e] hover:bg-emerald-800 text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                <Award className="w-3.5 h-3.5 text-amber-300" />
+                <span>Mon Attestation PDF</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
+
+      <CertificateModal
+        open={showCertificate}
+        onClose={() => setShowCertificate(false)}
+        learnerName={user ? `${user.prenom} ${user.nom}` : 'Apprenant Casa AgriSchool'}
+        courseTitle={formation.titre}
+        score={progression?.pourcentage || 100}
+        date={progression?.dateFin}
+      />
 
       {/* Bandeau d'inscription si non inscrit */}
       {!progression?.estInscrit && !canManageQuiz && (

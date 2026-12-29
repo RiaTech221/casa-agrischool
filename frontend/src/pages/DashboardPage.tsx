@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { 
-  Sprout, Award, Bell, BookOpen, MessageSquare, Tractor, 
+  Sprout, Award, Bell, BookOpen, MessageSquare, Tractor, Store,
   ArrowRight, CheckCircle2, AlertTriangle, ShieldCheck, Plus, Sparkles 
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -113,6 +113,30 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Action rapide Volet Commercial (Marché Local) */}
+      <div className="bg-[#f2fbf6] border border-emerald-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-[#0b3d2e] text-white flex items-center justify-center shrink-0">
+            <Store className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="font-extrabold text-slate-900 text-base">
+              Marché Local Casamance — Vendez vos récoltes sans intermédiaire
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+              Exposez vos lots disponibles ou en pré-récolte directement aux consommateurs et commerçants locaux.
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/marche"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0b3d2e] hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold shrink-0 transition-colors"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Accéder au Marché</span>
+        </Link>
+      </div>
 
       {/* 4 Stats Cards Accusoft */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">

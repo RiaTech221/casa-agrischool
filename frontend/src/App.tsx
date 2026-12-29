@@ -5,6 +5,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { PwaStatusBar } from './components/PwaStatusBar';
+import { MobileBottomNav } from './components/MobileBottomNav';
 
 // Pages
 import { HomePage } from './pages/HomePage';
@@ -16,6 +17,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { ExploitationsPage } from './pages/ExploitationsPage';
 import { FormationsPage } from './pages/FormationsPage';
 import { FormationDetailPage } from './pages/FormationDetailPage';
+import { MarchePage } from './pages/MarchePage';
 import { QuizPage } from './pages/QuizPage';
 import { AlertesPage } from './pages/AlertesPage';
 import { ForumPage } from './pages/ForumPage';
@@ -38,7 +40,7 @@ const AppContent: React.FC = () => {
       <PwaStatusBar />
       <Navbar />
       
-      <main className="flex-1">
+      <main className="flex-1 pb-16 md:pb-0">
         <Routes>
           {/* Public landing, presentation & auth routes */}
           <Route path="/" element={<HomePage />} />
@@ -54,6 +56,7 @@ const AppContent: React.FC = () => {
               <Route path="/exploitations" element={<ExploitationsPage />} />
               <Route path="/formations" element={<FormationsPage />} />
               <Route path="/formations/:id" element={<FormationDetailPage />} />
+              <Route path="/marche" element={<MarchePage />} />
               <Route path="/quiz/:id" element={<QuizPage />} />
               <Route path="/alertes" element={<AlertesPage />} />
               <Route path="/forum" element={<ForumPage />} />
@@ -67,6 +70,9 @@ const AppContent: React.FC = () => {
           {!isAuthenticated && (
             <>
               <Route path="/formations" element={<FormationsPage />} />
+              <Route path="/formations/:id" element={<FormationDetailPage />} />
+              <Route path="/marche" element={<MarchePage />} />
+              <Route path="/alertes" element={<AlertesPage />} />
               <Route path="/forum" element={<ForumPage />} />
               <Route path="/forum/questions/:id" element={<QuestionDetailPage />} />
             </>
@@ -108,6 +114,7 @@ const AppContent: React.FC = () => {
       </main>
 
       <Footer />
+      <MobileBottomNav />
     </div>
   );
 };

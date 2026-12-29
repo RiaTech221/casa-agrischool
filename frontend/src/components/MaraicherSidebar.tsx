@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
-  LayoutDashboard, Tractor, BookOpen, Bell, MessageSquare, 
+  LayoutDashboard, Tractor, BookOpen, Bell, MessageSquare, Store,
   LogOut, Sprout, ChevronRight, X, Award 
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -43,6 +43,11 @@ export const MaraicherSidebar: React.FC<MaraicherSidebarProps> = ({
       label: 'Formations & Cours',
       path: '/formations',
       icon: BookOpen
+    },
+    {
+      label: 'Marché Local',
+      path: '/marche',
+      icon: Store
     },
     {
       label: 'Alertes Agricoles',
