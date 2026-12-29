@@ -8,7 +8,7 @@ export interface HeroStatTile {
 interface ObliqueHeroProps {
   eyebrow: string;
   title: React.ReactNode;
-  subtitle: string;
+  subtitle?: string;
   actions?: React.ReactNode;
   stats?: HeroStatTile[];
   compact?: boolean;
@@ -61,9 +61,11 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
               {title}
             </h1>
 
-            <p className="text-sm sm:text-base text-emerald-100/90 max-w-2xl leading-relaxed">
-              {subtitle}
-            </p>
+            {subtitle && (
+              <p className="text-sm sm:text-base text-emerald-100/90 max-w-2xl leading-relaxed">
+                {subtitle}
+              </p>
+            )}
 
             {actions && <div className="flex flex-wrap items-center gap-3 pt-2">{actions}</div>}
           </div>

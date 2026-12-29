@@ -23,6 +23,19 @@ import { useAuth } from '../contexts/AuthContext';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 import { CertificateModal } from '../components/CertificateModal';
 
+function getCourseVisual(f: Formation): string {
+  if (f.imageUrl) return f.imageUrl;
+  const text = `${f.titre} ${f.culture?.nom || ''}`.toLowerCase();
+  if (text.includes('irrigation') || text.includes('goutte')) {
+    return 'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=700&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('compost') || text.includes('bio')) {
+    return 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=700&auto=format&fit=crop&q=80';
+  }
+  if (f.culture?.imageUrl) return f.culture.imageUrl;
+  return 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=700&auto=format&fit=crop&q=80';
+}
+
 function getCultureIcon(name?: string) {
   const lower = (name || '').toLowerCase();
   if (lower.includes('piment')) return Flame;
@@ -290,13 +303,12 @@ export const FormationDetailPage: React.FC = () => {
     : false;
 
   return (
-    <div className="bg-white pb-16">
-      {/* BANDEAU OBLIQUE COMPACT */}
+    <div className="bg-white pb-20">
+      {/* BANDEAU OBLIQUE COMPACT — sans texte résiduel */}
       <ObliqueHero
         compact
         eyebrow={`${formation.culture?.nom || 'MARAÎCHAGE'} · ${formation.niveau}`}
         title={formation.titre}
-        subtitle="Formateur : Expert certifié ISRA / DRDR · Casa AgriSchool"
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <Link
@@ -319,41 +331,36 @@ export const FormationDetailPage: React.FC = () => {
         }
       />
 
-      {/* CONTENU 2 COLONNES (exact rendu FabLab Images 1 & 2) */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      {/* CONTENU 2 COLONNES AÉRÉ */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
         {feedback && (
-          <div className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold flex items-center gap-2">
+          <div className="mb-8 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
             <span>{feedback}</span>
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* COLONNE GAUCHE (8 cols) : Chapitre actif + Programme du cours */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="lg:col-span-8 space-y-8">
             {/* Carte Chapitre actif */}
             {activeLecon && (
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 text-xs font-bold">
+              <div className="bg-white border border-slate-200/80 rounded-3xl p-7 sm:p-10 shadow-xs space-y-6">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold">
                     Chapitre {activeIndex + 1}
                   </span>
-                  {activeIndex === 0 && !progression?.estInscrit && (
-                    <span className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs font-semibold">
-                      Aperçu gratuit
-                    </span>
-                  )}
                   {activeIsValidated && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-900 text-xs font-bold">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-bold">
                       <CheckCircle2 className="w-3.5 h-3.5" /> Validé
                     </span>
                   )}
-                  <span className="ml-auto inline-flex items-center gap-1 text-xs text-slate-500 font-medium">
+                  <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-slate-400 font-semibold">
                     <Clock className="w-3.5 h-3.5" /> {activeLecon.dureeEstimee || 10} min
                   </span>
                 </div>
 
-                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                   {activeLecon.titre}
                 </h2>
 
@@ -456,13 +463,13 @@ export const FormationDetailPage: React.FC = () => {
               </div>
             )}
 
-            {/* Programme du cours (exact rendu FabLab Image 2) */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
-              <h3 className="text-lg font-extrabold text-slate-900">
-                Programme du cours ({allLecons.length} chapitre{allLecons.length > 1 ? 's' : ''})
+            {/* Programme du cours — aéré */}
+            <div className="bg-white border border-slate-200/80 rounded-3xl p-7 sm:p-8 shadow-xs space-y-5">
+              <h3 className="text-xl font-extrabold text-slate-900">
+                Programme ({allLecons.length})
               </h3>
 
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 {allLecons.map((lecon, idx) => {
                   const unlocked = isLeconUnlocked(idx);
                   const isCurrent = activeLecon?.id === lecon.id;
@@ -474,7 +481,7 @@ export const FormationDetailPage: React.FC = () => {
                       type="button"
                       disabled={!unlocked}
                       onClick={() => unlocked && setActiveLecon(lecon)}
-                      className={`w-full text-left p-4 rounded-xl border transition-all flex items-center justify-between gap-4 ${
+                      className={`w-full text-left px-5 py-4 rounded-2xl border transition-all flex items-center justify-between gap-4 ${
                         isCurrent
                           ? 'bg-[#f4faf6] border-[#08341d] ring-1 ring-[#08341d]/20'
                           : unlocked
@@ -482,9 +489,9 @@ export const FormationDetailPage: React.FC = () => {
                           : 'bg-slate-50/70 border-slate-200/70 opacity-75 cursor-not-allowed'
                       }`}
                     >
-                      <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="flex items-center gap-4 min-w-0">
                         <span
-                          className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 ${
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-extrabold shrink-0 ${
                             isCurrent || validated
                               ? 'bg-[#08341d] text-white'
                               : 'bg-slate-100 text-slate-500'
@@ -492,15 +499,13 @@ export const FormationDetailPage: React.FC = () => {
                         >
                           {String(idx + 1).padStart(2, '0')}
                         </span>
-                        <div className="min-w-0">
-                          <p className="font-bold text-slate-900 text-sm truncate">
-                            {lecon.titre}
-                          </p>
-                        </div>
+                        <p className="font-bold text-slate-900 text-sm sm:text-base truncate">
+                          {lecon.titre}
+                        </p>
                       </div>
 
                       <span
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold shrink-0 ${
+                        className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 ${
                           isCurrent
                             ? 'bg-emerald-100 text-emerald-900'
                             : validated
@@ -529,54 +534,50 @@ export const FormationDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* COLONNE DROITE STICKY (4 cols — exact rendu carte verte + CTA FabLab) */}
+          {/* COLONNE DROITE STICKY (4 cols — photo + CTA ultra-épuré) */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24">
-            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-              {/* Visuel vert forêt en haut */}
-              <div className="relative h-40 bg-gradient-to-br from-[#08341d] via-[#0d542e] to-[#1a8a4c] flex items-center justify-center">
-                <span className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/15 text-white text-[11px] font-bold">
+            <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm">
+              {/* Photo de couverture harmonisée avec le catalogue */}
+              <div className="relative h-44 bg-[#08341d] overflow-hidden">
+                <img
+                  src={getCourseVisual(formation)}
+                  alt={formation.titre}
+                  className="w-full h-full object-cover opacity-80"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#08341d]/85 via-[#08341d]/25 to-transparent" />
+                <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-bold">
+                  <CultureIcon className="w-3.5 h-3.5" />
                   {formation.culture?.nom || 'Maraîchage'}
                 </span>
-                <CultureIcon className="w-12 h-12 text-white/90 stroke-[1.5]" />
               </div>
 
-              <div className="p-6 space-y-5">
+              <div className="p-7 space-y-6">
                 <div className="flex items-baseline justify-between">
                   <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
                     {(formation.prixFcfa || 1500).toLocaleString('fr-FR')} FCFA
                   </span>
-                  <span className="text-xs font-bold text-emerald-700">
-                    {formation.dureeGratuiteJours || 7} jours gratuits
+                  <span className="px-3 py-1 rounded-full bg-emerald-50 text-xs font-bold text-emerald-800">
+                    {formation.dureeGratuiteJours || 7}j gratuits
                   </span>
                 </div>
 
-                {/* État épuré : zéro pavé de texte */}
+                {/* CTA direct, sans boîte texte redondante */}
                 {!isAuthenticated ? (
-                  <>
-                    <div className="p-3 rounded-xl bg-[#f4faf6] border border-emerald-200/70 text-xs text-emerald-900 font-semibold text-center">
-                      {formation.dureeGratuiteJours || 7} jours gratuits · Vidéos &amp; PDF inclus
-                    </div>
-                    <Link
-                      to="/login"
-                      className="w-full block text-center py-3 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors"
-                    >
-                      Se connecter pour s&apos;inscrire
-                    </Link>
-                  </>
+                  <Link
+                    to="/login"
+                    className="w-full block text-center py-3.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors shadow-xs"
+                  >
+                    Se connecter pour s&apos;inscrire
+                  </Link>
                 ) : !progression?.estInscrit ? (
-                  <>
-                    <div className="p-3 rounded-xl bg-[#f4faf6] border border-emerald-200/70 text-xs text-emerald-900 font-semibold text-center">
-                      {formation.dureeGratuiteJours || 7} jours gratuits · Quiz 90 %
-                    </div>
-                    <button
-                      type="button"
-                      disabled={enrolling}
-                      onClick={handleEnroll}
-                      className="w-full py-3 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
-                    >
-                      {enrolling ? 'Inscription...' : `S'inscrire (${formation.dureeGratuiteJours || 7}j gratuits)`}
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    disabled={enrolling}
+                    onClick={handleEnroll}
+                    className="w-full py-3.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-60 shadow-xs"
+                  >
+                    {enrolling ? 'Inscription...' : `S'inscrire (${formation.dureeGratuiteJours || 7}j gratuits)`}
+                  </button>
                 ) : (
                   <div className="space-y-4">
                     <div className="p-3.5 rounded-xl bg-[#f4faf6] border border-emerald-200/70 space-y-2">

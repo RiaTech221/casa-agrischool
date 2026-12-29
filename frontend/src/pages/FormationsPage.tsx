@@ -18,10 +18,10 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 
 const JOURNEY_STEPS = [
-  { num: '01', title: 'Se former', desc: 'Essai gratuit 7 jours inclus' },
-  { num: '02', title: 'Valider 90%', desc: 'Quiz requis pour débloquer la suite' },
-  { num: '03', title: 'Pass Libre', desc: 'Wave · Orange Money pour tout ouvrir' },
-  { num: '04', title: 'Certifier', desc: 'Attestation PDF après réussite' },
+  { num: '01', title: '7 jours gratuits' },
+  { num: '02', title: 'Quiz 90 %' },
+  { num: '03', title: 'Wave · Orange Money' },
+  { num: '04', title: 'Attestation PDF' },
 ];
 
 function getCourseVisual(f: Formation): string {
@@ -122,22 +122,13 @@ export const FormationsPage: React.FC = () => {
     });
   }, [activeTab, mesCours, formations, searchQuery]);
 
-  const getCourseStats = (f: Formation) => {
-    const leconsCount = (f.modules || []).reduce((acc, m) => acc + (m.lecons?.length || 0), 0);
-    const totalMinutes = (f.modules || []).reduce(
-      (acc, m) => acc + (m.lecons || []).reduce((lAcc, l) => lAcc + (l.dureeEstimee || 10), 0),
-      0
-    );
-    return { leconsCount, totalMinutes };
-  };
-
   return (
     <div className="bg-white">
       {/* HERO OBLIQUE — exact rendu #/catalog du FabLab */}
       <ObliqueHero
         eyebrow="CASA AGRISCHOOL · CASAMANCE"
         title="Apprenez. Cultivez. Réussissez."
-        subtitle="Formations pratiques, fiches PDF et quiz certifiants pour maîtriser les cultures maraîchères de Casamance."
+        subtitle="Vidéos pratiques, fiches PDF et attestations pour les cultures de Casamance."
         actions={
           <>
             <a
@@ -171,20 +162,19 @@ export const FormationsPage: React.FC = () => {
         ]}
       />
 
-      {/* BANDE 4 ÉTAPES (01 à 04 — exact rendu FabLab) */}
-      <section className="py-10 bg-white">
+      {/* BANDE 4 ÉTAPES — ultra-aérée, zéro texte superflu */}
+      <section className="py-14 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {JOURNEY_STEPS.map((s) => (
               <div
                 key={s.num}
-                className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-2"
+                className="bg-white border border-slate-200/80 rounded-2xl px-6 py-5 flex items-center gap-4 hover:border-emerald-300 transition-colors"
               >
-                <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-extrabold">
+                <span className="w-10 h-10 rounded-xl bg-emerald-50 text-[#08341d] text-xs font-extrabold flex items-center justify-center shrink-0">
                   {s.num}
                 </span>
-                <h3 className="font-extrabold text-slate-900 text-base">{s.title}</h3>
-                <p className="text-xs text-slate-500">{s.desc}</p>
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base">{s.title}</h3>
               </div>
             ))}
           </div>
@@ -192,8 +182,8 @@ export const FormationsPage: React.FC = () => {
       </section>
 
       {/* SECTION CATALOGUE SUR BANDE MENTHE PÂLE (#f4faf6) */}
-      <section id="courses-section" className="py-12 sm:py-16 bg-[#f4faf6]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <section id="courses-section" className="py-16 sm:py-20 bg-[#f4faf6]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           {/* Header + Recherche (exact alignement FabLab) */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -238,15 +228,15 @@ export const FormationsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Pilules catégories rectangulaires (exact style FabLab) */}
-          <div className="flex flex-wrap gap-2">
+          {/* Pilules catégories aérées */}
+          <div className="flex flex-wrap gap-2.5">
             <button
               type="button"
               onClick={() => setSearchParams({})}
-              className={`px-3 py-1 rounded text-xs font-semibold cursor-pointer transition-colors border ${
+              className={`px-4 py-2 rounded-full text-xs font-bold cursor-pointer transition-colors border ${
                 !cultureFilter
                   ? 'bg-[#08341d] text-white border-[#08341d]'
-                  : 'bg-white text-slate-700 border-slate-300 hover:border-emerald-600'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
               }`}
             >
               Toutes
@@ -256,10 +246,10 @@ export const FormationsPage: React.FC = () => {
                 key={c.id}
                 type="button"
                 onClick={() => setSearchParams({ cultureId: String(c.id) })}
-                className={`px-3 py-1 rounded text-xs font-semibold cursor-pointer transition-colors border ${
+                className={`px-4 py-2 rounded-full text-xs font-bold cursor-pointer transition-colors border ${
                   cultureFilter === String(c.id)
                     ? 'bg-[#08341d] text-white border-[#08341d]'
-                    : 'bg-white text-slate-700 border-slate-300 hover:border-emerald-600'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
                 }`}
               >
                 {c.nom}
@@ -294,9 +284,8 @@ export const FormationsPage: React.FC = () => {
               }
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 pt-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 pt-2">
               {displayedFormations.map((f, idx) => {
-                const { leconsCount } = getCourseStats(f);
                 const enrolled = isEnrolled(f.id);
                 const CultureIcon = getCultureIcon(f.culture?.nom);
                 const coverImg = getCourseVisual(f);
@@ -308,43 +297,38 @@ export const FormationsPage: React.FC = () => {
                     style={{ animationDelay: `${idx * 60}ms` }}
                     className="animate-fade-up group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
                   >
-                    {/* Zone média visuelle riche (photo réelle + voile émeraude + icône + zoom fluide) */}
-                    <div className="relative h-48 bg-[#08341d] overflow-hidden">
+                    {/* Zone média visuelle riche (photo réelle + voile émeraude + zoom fluide) */}
+                    <div className="relative h-52 bg-[#08341d] overflow-hidden">
                       <img
                         src={coverImg}
                         alt={f.titre}
                         loading="lazy"
-                        className="w-full h-full object-cover opacity-75 group-hover:scale-110 transition-transform duration-500"
+                        className="w-full h-full object-cover opacity-80 group-hover:scale-110 transition-transform duration-500"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#08341d]/90 via-[#08341d]/35 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#08341d]/85 via-[#08341d]/25 to-transparent" />
 
-                      <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold">
+                      <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-bold">
                         <CultureIcon className="w-3.5 h-3.5" />
                         {tag}
                       </span>
 
                       {enrolled && (
-                        <span className="absolute top-4 right-4 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-400/25 backdrop-blur-md text-white text-[11px] font-bold">
-                          <CheckCircle2 className="w-3 h-3" /> Inscrit
+                        <span className="absolute top-4 right-4 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-400/25 backdrop-blur-md text-white text-xs font-bold">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Inscrit
                         </span>
                       )}
 
                       {/* Overlay verre dépoli au survol uniquement */}
-                      <div className="absolute inset-0 bg-[#08341d]/92 backdrop-blur-xs p-6 flex flex-col justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-250">
-                        <div>
-                          <p className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-300">
-                            {f.niveau} · {f.dureeGratuiteJours || 7}J GRATUIT · {leconsCount || 2} CHAPITRES
-                          </p>
-                          <p className="text-xs text-emerald-50 mt-2.5 line-clamp-3 leading-relaxed">
-                            {f.description}
-                          </p>
-                        </div>
+                      <div className="absolute inset-0 bg-[#08341d]/90 backdrop-blur-xs p-6 flex flex-col justify-end gap-4 opacity-0 group-hover:opacity-100 transition-opacity duration-250">
+                        <p className="text-sm text-emerald-50 line-clamp-2 leading-relaxed">
+                          {f.description}
+                        </p>
 
                         <button
                           type="button"
                           disabled={enrollingId === f.id}
                           onClick={() => handleEnroll(f)}
-                          className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-[#08341d] text-xs font-extrabold transition-colors cursor-pointer shadow-sm"
+                          className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-white hover:bg-emerald-50 text-[#08341d] text-xs font-extrabold transition-colors cursor-pointer shadow-sm"
                         >
                           <span>
                             {enrolled
@@ -358,12 +342,12 @@ export const FormationsPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Pied de carte ultra-épuré : Titre + Prix uniquement */}
+                    {/* Pied de carte ultra-aéré : Titre + Prix uniquement */}
                     <Link
                       to={`/formations/${f.codePublic || f.id}`}
-                      className="px-5 py-4 bg-white flex items-center justify-between gap-4 flex-1"
+                      className="px-6 py-5 bg-white flex items-center justify-between gap-4 flex-1"
                     >
-                      <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2 group-hover:text-emerald-800 transition-colors">
+                      <h3 className="font-bold text-slate-900 text-base leading-snug line-clamp-2 group-hover:text-emerald-800 transition-colors">
                         {f.titre}
                       </h3>
                       <span className="text-sm font-extrabold text-[#08341d] shrink-0 tabular-nums">
@@ -378,20 +362,15 @@ export const FormationsPage: React.FC = () => {
         </div>
       </section>
 
-      {/* BANDE CTA BAS DE PAGE (exact rendu FabLab Image 5) */}
-      <section className="py-12 bg-[#e8f5ee]">
+      {/* BANDE CTA BAS DE PAGE */}
+      <section className="py-16 bg-[#e8f5ee]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-              Prêt à vendre vos récoltes ?
-            </h2>
-            <p className="text-sm text-slate-600 mt-1">
-              Exposez directement vos produits maraîchers aux consommateurs de Casamance.
-            </p>
-          </div>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+            Prêt à vendre vos récoltes ?
+          </h2>
           <Link
             to="/marche"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors shrink-0"
+            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors shrink-0"
           >
             <span>Accéder au Marché Local</span>
             <ArrowRight className="w-4 h-4" />
