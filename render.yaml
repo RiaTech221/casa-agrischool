@@ -1,0 +1,39 @@
+# ==================================================================
+# Casa AgriSchool — Render Blueprint (Backend API + TiDB Cloud MySQL)
+# ==================================================================
+# Déploiement automatique depuis la branche `deploy` via backend/Dockerfile.
+# Les variables marquées `sync: false` sont à renseigner dans le dashboard Render.
+
+services:
+  - type: web
+    name: casa-agrischool-api
+    runtime: docker
+    repo: https://github.com/RiaTech221/casa-agrischool
+    branch: deploy
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    autoDeploy: true
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DB_DDL_AUTO
+        value: none
+      - key: APP_SEED_DEMO_DATA
+        value: "false"
+      - key: SWAGGER_ENABLED
+        value: "false"
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRATION_MS
+        value: "900000"
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
