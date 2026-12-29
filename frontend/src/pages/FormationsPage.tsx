@@ -20,6 +20,13 @@ import { Reveal } from '../components/ui/Reveal';
 import { SplitHeading } from '../components/ui/SplitHeading';
 import { TiltCard } from '../components/ui/TiltCard';
 
+const JOURNEY_STEPS = [
+  { num: '01', title: '7 jours gratuits' },
+  { num: '02', title: 'Quiz 90 %' },
+  { num: '03', title: 'Wave · Orange Money' },
+  { num: '04', title: 'Attestation PDF' },
+];
+
 function getCourseVisual(f: Formation): string {
   if (f.imageUrl) return f.imageUrl;
   const text = `${f.titre} ${f.culture?.nom || ''}`.toLowerCase();
@@ -168,6 +175,42 @@ export const FormationsPage: React.FC = () => {
           { value: 'PDF', label: 'Guides & Attestation' },
         ]}
       />
+
+      {/* BANDE 4 ÉTAPES — Frise horizontale à faisceau lumineux continu (animation unique) */}
+      {!isAuthenticated && (
+        <section className="py-14 bg-white overflow-hidden">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+            {/* Rail lumineux avec faisceau émeraude voyageant de 01 à 04 */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden lg:block absolute top-1/2 left-12 right-12 -translate-y-1/2 h-[3px] rounded-full bg-emerald-100 overflow-hidden"
+            >
+              <div className="w-1/4 h-full rounded-full bg-gradient-to-r from-transparent via-emerald-500 to-transparent animate-beam-slide" />
+            </div>
+
+            <div className="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-5">
+              {JOURNEY_STEPS.map((s, idx) => (
+                <Reveal key={s.num} variant="up" delay={idx * 110}>
+                  <div className="group bg-white hover:bg-[#f4faf6] border border-emerald-100 hover:border-emerald-400 rounded-2xl px-6 py-5 flex items-center gap-4 shadow-2xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-default">
+                    <div className="relative w-11 h-11 flex items-center justify-center shrink-0">
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-xl border border-dashed border-emerald-400/70 opacity-0 group-hover:opacity-100 group-hover:rotate-45 transition-all duration-500"
+                      />
+                      <span className="w-10 h-10 rounded-xl bg-[#edfbf3] group-hover:bg-[#08341d] text-[#08341d] group-hover:text-emerald-300 text-xs font-extrabold flex items-center justify-center transition-all duration-300 group-hover:scale-105">
+                        {s.num}
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-slate-900 group-hover:text-[#08341d] text-sm sm:text-base transition-colors">
+                      {s.title}
+                    </h3>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* SECTION CATALOGUE SUR BANDE MENTHE PÂLE (#f4faf6) */}
       <section

@@ -15,6 +15,7 @@ import { QuestionForum, CategorieForum, Culture } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 import { Reveal } from '../components/ui/Reveal';
+import { TiltCard } from '../components/ui/TiltCard';
 
 function getForumVisual(q: QuestionForum): string {
   if (q.culture?.imageUrl) return q.culture.imageUrl;
@@ -273,9 +274,10 @@ export const ForumPage: React.FC = () => {
                     variant={idx % 2 === 0 ? 'tilt-left' : 'tilt-right'}
                     delay={(idx % 6) * 70}
                   >
+                  <TiltCard waveIndex={idx}>
                   <Link
                     to={`/forum/questions/${q.id}`}
-                    className="h-full group bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
+                    className="h-full group bg-white rounded-3xl overflow-hidden border border-slate-200/80 hover:border-emerald-400 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col"
                   >
                     {/* Visuel thématique parlant */}
                     <div className="relative h-44 bg-[#08341d] overflow-hidden">
@@ -283,7 +285,7 @@ export const ForumPage: React.FC = () => {
                         src={getForumVisual(q)}
                         alt={q.titre}
                         loading="lazy"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
 
@@ -335,11 +337,12 @@ export const ForumPage: React.FC = () => {
                       <h3 className="text-[15px] font-extrabold text-slate-900 group-hover:text-emerald-800 transition-colors leading-snug line-clamp-2">
                         {q.titre}
                       </h3>
-                      <span className="w-8 h-8 rounded-full bg-[#f4faf6] group-hover:bg-[#08341d] text-[#08341d] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                      <span className="w-8 h-8 rounded-full bg-[#f4faf6] group-hover:bg-[#08341d] text-[#08341d] group-hover:text-white flex items-center justify-center shrink-0 transition-all duration-300 group-hover:translate-x-0.5">
                         <ArrowRight className="w-4 h-4" />
                       </span>
                     </div>
                   </Link>
+                  </TiltCard>
                   </Reveal>
                 );
               })}

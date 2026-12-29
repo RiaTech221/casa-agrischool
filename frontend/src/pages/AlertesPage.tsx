@@ -12,6 +12,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { Alerte } from '../types';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 import { Reveal } from '../components/ui/Reveal';
+import { TiltCard } from '../components/ui/TiltCard';
 
 const FILTERS = [
   { id: 'TOUS', label: 'Toutes' },
@@ -153,8 +154,9 @@ export const AlertesPage: React.FC = () => {
                     variant={idx % 2 === 0 ? 'tilt-left' : 'tilt-right'}
                     delay={(idx % 6) * 75}
                   >
+                  <TiltCard waveIndex={idx}>
                   <article
-                    className="h-full group bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
+                    className="h-full group bg-white rounded-3xl overflow-hidden border border-slate-200/80 hover:border-emerald-400 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col"
                   >
                     {/* Visuel photo thématique + badge niveau */}
                     <div className="relative h-44 bg-[#08341d] overflow-hidden">
@@ -162,13 +164,19 @@ export const AlertesPage: React.FC = () => {
                         src={getAlertImage(alerte)}
                         alt={alerte.titre}
                         loading="lazy"
-                        className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-500"
+                        className="w-full h-full object-cover opacity-90 group-hover:scale-110 transition-transform duration-700 ease-out"
                       />
                       <div className={`absolute inset-0 bg-gradient-to-t ${gradientTint}`} />
 
                       <span
                         className={`absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold shadow-xs ${badgeStyle}`}
                       >
+                        {isUrgence && (
+                          <span className="relative flex h-2 w-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-80" />
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                          </span>
+                        )}
                         <IconComp className="w-3.5 h-3.5" />
                         <span>
                           {isUrgence ? 'Urgence' : isAttention ? 'Attention' : 'Conseil'}
@@ -209,6 +217,7 @@ export const AlertesPage: React.FC = () => {
                       )}
                     </div>
                   </article>
+                  </TiltCard>
                   </Reveal>
                 );
               })}

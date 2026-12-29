@@ -389,6 +389,28 @@
   animation-play-state: paused;
 }
 
+/* Faisceau lumineux horizontal glissant sur la frise des 4 étapes */
+@keyframes beamSlideHorizontal {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(420%);
+    opacity: 0;
+  }
+}
+
+.animate-beam-slide {
+  animation: beamSlideHorizontal 3.4s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-kenburns,
   .animate-fade-up,
@@ -415,7 +437,8 @@
   .animate-glass-sheen,
   .animate-hero-pan,
   .animate-tile-bar,
-  .animate-card-wave {
+  .animate-card-wave,
+  .animate-beam-slide {
     animation: none !important;
   }
 }

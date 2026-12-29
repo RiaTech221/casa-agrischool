@@ -3,6 +3,7 @@ import { Mail, MapPin, Send, CheckCircle2, Clock } from 'lucide-react';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 import { Reveal } from '../components/ui/Reveal';
 import { SplitHeading } from '../components/ui/SplitHeading';
+import { TiltCard } from '../components/ui/TiltCard';
 
 export const ContactPage: React.FC = () => {
   const [nom, setNom] = useState('');
@@ -26,47 +27,53 @@ export const ContactPage: React.FC = () => {
 
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* 3 tuiles claires et épurées animées en cascade */}
+          {/* 3 tuiles claires et épurées animées en 3D + cascade */}
           <div className="lg:col-span-4 space-y-4">
             <Reveal variant="tilt-left" delay={40}>
-              <div className="rounded-3xl bg-[#f4faf6] border border-emerald-100 p-6 flex items-center gap-4 hover:-translate-y-1 hover:shadow-md transition-all duration-300">
-                <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shrink-0">
-                  <MapPin className="w-5 h-5" />
+              <TiltCard waveIndex={0}>
+                <div className="group rounded-3xl bg-[#f4faf6] border border-emerald-100 hover:border-emerald-300 p-6 flex items-center gap-4 hover:shadow-lg transition-all duration-300">
+                  <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shrink-0 group-hover:rotate-12 group-hover:scale-110 transition-transform duration-300">
+                    <MapPin className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-emerald-800">Localisation</p>
+                    <p className="text-sm font-bold text-slate-900 mt-0.5">Ziguinchor, Casamance</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-xs font-semibold text-emerald-800">Localisation</p>
-                  <p className="text-sm font-bold text-slate-900 mt-0.5">Ziguinchor, Casamance</p>
-                </div>
-              </div>
+              </TiltCard>
             </Reveal>
 
             <Reveal variant="tilt-right" delay={120}>
-              <a
-                href="mailto:contact@agrischool.sn"
-                className="rounded-3xl bg-[#f4faf6] hover:bg-emerald-50 border border-emerald-100 p-6 flex items-center gap-4 hover:-translate-y-1 hover:shadow-md transition-all duration-300"
-              >
-                <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shrink-0">
-                  <Mail className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-emerald-800">Email</p>
-                  <p className="text-sm font-bold text-slate-900 mt-0.5 truncate">
-                    contact@agrischool.sn
-                  </p>
-                </div>
-              </a>
+              <TiltCard waveIndex={1}>
+                <a
+                  href="mailto:contact@agrischool.sn"
+                  className="group rounded-3xl bg-[#f4faf6] hover:bg-emerald-50 border border-emerald-100 hover:border-emerald-300 p-6 flex items-center gap-4 hover:shadow-lg transition-all duration-300"
+                >
+                  <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shrink-0 group-hover:rotate-12 group-hover:scale-110 transition-transform duration-300">
+                    <Mail className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-emerald-800">Email</p>
+                    <p className="text-sm font-bold text-slate-900 mt-0.5 truncate">
+                      contact@agrischool.sn
+                    </p>
+                  </div>
+                </a>
+              </TiltCard>
             </Reveal>
 
             <Reveal variant="tilt-left" delay={200}>
-              <div className="rounded-3xl bg-[#f4faf6] border border-emerald-100 p-6 flex items-center gap-4 hover:-translate-y-1 hover:shadow-md transition-all duration-300">
-                <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shrink-0">
-                  <Clock className="w-5 h-5" />
+              <TiltCard waveIndex={2}>
+                <div className="group rounded-3xl bg-[#f4faf6] border border-emerald-100 hover:border-emerald-300 p-6 flex items-center gap-4 hover:shadow-lg transition-all duration-300">
+                  <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shrink-0 group-hover:rotate-12 group-hover:scale-110 transition-transform duration-300">
+                    <Clock className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-emerald-800">Horaires</p>
+                    <p className="text-sm font-bold text-slate-900 mt-0.5">Lun – Sam · 8h30 – 18h30</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-xs font-semibold text-emerald-800">Horaires</p>
-                  <p className="text-sm font-bold text-slate-900 mt-0.5">Lun – Sam · 8h30 – 18h30</p>
-                </div>
-              </div>
+              </TiltCard>
             </Reveal>
           </div>
 

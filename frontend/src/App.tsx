@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -35,13 +35,14 @@ import { AdminLayout } from './layouts/AdminLayout';
 
 const AppContent: React.FC = () => {
   const { isAuthenticated } = useAuth();
+  const { pathname } = useLocation();
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <PwaStatusBar />
       <Navbar />
 
-      <main className="flex-1 pb-16 md:pb-0">
+      <main key={pathname} className="flex-1 pb-16 md:pb-0 animate-fade-up">
         <Routes>
           {/* Routes publiques accessibles à tous */}
           <Route path="/" element={<HomePage />} />
