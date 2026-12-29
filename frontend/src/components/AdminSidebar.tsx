@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   LayoutGrid,
   Users,
@@ -8,10 +8,8 @@ import {
   Bell,
   Tractor,
   Home,
-  LogOut,
   X,
 } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
 import { CasaLogo } from './ui/CasaLogo';
 
 interface AdminSidebarProps {
@@ -27,13 +25,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   isCollapsed,
 }) => {
   const location = useLocation();
-  const navigate = useNavigate();
-  const { logout } = useAuth();
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
 
   const navItems = [
     { label: "Vue d'ensemble", path: '/admin', icon: LayoutGrid },
@@ -122,8 +113,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           })}
         </nav>
 
-        {/* Pied de sidebar — Retour à la vitrine + déconnexion discrète */}
-        <div className="p-4 space-y-2 border-t border-white/10">
+        {/* Pied de sidebar — uniquement Retour à la vitrine (exact style FabLab) */}
+        <div className="p-4 border-t border-white/10">
           <Link
             to="/"
             className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold transition-colors ${
@@ -134,18 +125,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             <Home className="w-4 h-4 shrink-0" />
             {!isCollapsed && <span>Retour à la vitrine</span>}
           </Link>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className={`w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-emerald-200/70 hover:text-white hover:bg-white/8 text-xs font-semibold transition-colors cursor-pointer ${
-              isCollapsed ? 'px-0' : ''
-            }`}
-            title="Déconnexion"
-          >
-            <LogOut className="w-3.5 h-3.5 shrink-0" />
-            {!isCollapsed && <span>Déconnexion</span>}
-          </button>
         </div>
       </aside>
     </>

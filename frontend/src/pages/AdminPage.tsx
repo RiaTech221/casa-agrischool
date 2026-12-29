@@ -318,8 +318,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ defaultTab = 'dashboard' }
     return formations.slice(0, 6).map((f) => {
       const price = f.prixFcfa || 1500;
       const pct = Math.max(18, Math.round((price / maxPrice) * 100));
-      const shortLabel =
-        f.culture?.nom || f.titre.split(' ').slice(0, 2).join(' ');
+      const lower = f.titre.toLowerCase();
+      const shortLabel = lower.includes('irrigation')
+        ? 'Irrigation'
+        : lower.includes('compost')
+        ? 'Compostage'
+        : f.culture?.nom || f.titre.split(' ').slice(0, 2).join(' ');
       return { id: f.id, label: shortLabel, value: price, pct };
     });
   }, [formations]);
