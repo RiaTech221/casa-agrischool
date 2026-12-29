@@ -120,21 +120,19 @@ export const ForumPage: React.FC = () => {
         eyebrow="CASA AGRISCHOOL · COMMUNAUTÉ"
         title="Forum d'Entraide"
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              if (selectedCat) setCatId(String(selectedCat));
-              setShowModal(true);
-            }}
-            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer ${
-              isAuthenticated
-                ? 'bg-[#08341d] text-white hover:bg-emerald-800'
-                : 'bg-white text-[#08341d] hover:bg-emerald-50'
-            }`}
-          >
-            <Plus className="w-4 h-4" />
-            <span>Poser une question</span>
-          </button>
+          !isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedCat) setCatId(String(selectedCat));
+                setShowModal(true);
+              }}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer bg-white text-[#08341d] hover:bg-emerald-50"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Poser une question</span>
+            </button>
+          ) : undefined
         }
       />
 
@@ -144,9 +142,9 @@ export const ForumPage: React.FC = () => {
         } bg-[#f4faf6] min-h-[65vh]`}
       >
         <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-6">
-          {/* Barre horizontale unique : Tri + Sélecteur de thème + Recherche */}
-          <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
-            <div className="flex flex-wrap items-center gap-2">
+          {/* Barre horizontale unique : Tri + Thèmes + Recherche (+ Action en mode connecté) */}
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2.5">
+            <div className="flex items-center gap-2 shrink-0">
               {(
                 [
                   { id: 'recent', label: 'Récents' },
@@ -158,7 +156,7 @@ export const ForumPage: React.FC = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setSortFilter(tab.id)}
-                  className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer border ${
+                  className={`px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer border whitespace-nowrap ${
                     sortFilter === tab.id
                       ? 'bg-[#08341d] text-white border-[#08341d]'
                       : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
@@ -167,34 +165,51 @@ export const ForumPage: React.FC = () => {
                   {tab.label}
                 </button>
               ))}
-
-              <select
-                value={selectedCat ?? ''}
-                onChange={(e) =>
-                  setSelectedCat(e.target.value ? Number(e.target.value) : null)
-                }
-                aria-label="Filtrer par thème"
-                className="px-4 py-2 rounded-full border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 focus:border-emerald-700 focus:outline-none cursor-pointer"
-              >
-                <option value="">Tous les thèmes</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nom}
-                  </option>
-                ))}
-              </select>
             </div>
 
-            <form onSubmit={handleSearch} className="w-full lg:w-72 relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <select
+              value={selectedCat ?? ''}
+              onChange={(e) =>
+                setSelectedCat(e.target.value ? Number(e.target.value) : null)
+              }
+              aria-label="Filtrer par thème"
+              className="w-44 xl:w-52 shrink-0 px-3.5 py-2 rounded-full border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 focus:border-emerald-700 focus:outline-none cursor-pointer truncate"
+            >
+              <option value="">Tous les thèmes</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nom}
+                </option>
+              ))}
+            </select>
+
+            <form
+              onSubmit={handleSearch}
+              className="flex-1 min-w-[170px] relative"
+            >
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Rechercher..."
-                className="w-full pl-11 pr-4 py-2 rounded-full border border-slate-200 text-sm bg-white focus:border-emerald-700 focus:outline-none"
+                className="w-full pl-10 pr-4 py-2 rounded-full border border-slate-200 text-xs sm:text-sm bg-white focus:border-emerald-700 focus:outline-none"
               />
             </form>
+
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectedCat) setCatId(String(selectedCat));
+                  setShowModal(true);
+                }}
+                className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#08341d] text-white hover:bg-emerald-800 font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Poser une question</span>
+              </button>
+            )}
           </div>
 
           {/* Grille 2 colonnes de discussions pleine largeur */}
