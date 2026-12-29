@@ -31,6 +31,7 @@ import {
 import { Badge } from '../components/ui/Badge';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
+import { Reveal } from '../components/ui/Reveal';
 
 const COMMUNES = ['Ziguinchor', 'Nyassia', 'Bignona', 'Oussouye', 'Sédhiou'];
 const UNITES = [
@@ -600,10 +601,9 @@ export const MarchePage: React.FC = () => {
               );
 
               return (
+                <Reveal key={p.id} variant="up" delay={(idx % 6) * 55}>
                 <article
-                  key={p.id}
-                  style={{ animationDelay: `${idx * 45}ms` }}
-                  className="animate-fade-up group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
+                  className="h-full group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
                 >
                   {/* Visuel photo avec prix & localisation incrustés */}
                   <div className="relative h-52 bg-emerald-950/10 overflow-hidden">
@@ -707,6 +707,7 @@ export const MarchePage: React.FC = () => {
                     </div>
                   </div>
                 </article>
+                </Reveal>
               );
             })}
           </div>

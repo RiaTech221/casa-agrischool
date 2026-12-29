@@ -16,6 +16,7 @@ import { Formation, Culture } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
+import { Reveal } from '../components/ui/Reveal';
 
 const JOURNEY_STEPS = [
   { num: '01', title: '7 jours gratuits' },
@@ -168,16 +169,15 @@ export const FormationsPage: React.FC = () => {
         <section className="py-14 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-              {JOURNEY_STEPS.map((s) => (
-                <div
-                  key={s.num}
-                  className="bg-white border border-slate-200/80 rounded-2xl px-6 py-5 flex items-center gap-4 hover:border-emerald-300 transition-colors"
-                >
-                  <span className="w-10 h-10 rounded-xl bg-emerald-50 text-[#08341d] text-xs font-extrabold flex items-center justify-center shrink-0">
-                    {s.num}
-                  </span>
-                  <h3 className="font-bold text-slate-900 text-sm sm:text-base">{s.title}</h3>
-                </div>
+              {JOURNEY_STEPS.map((s, idx) => (
+                <Reveal key={s.num} variant="up" delay={idx * 70}>
+                  <div className="bg-white border border-slate-200/80 rounded-2xl px-6 py-5 flex items-center gap-4 hover:border-emerald-300 hover:shadow-sm hover:-translate-y-0.5 transition-all duration-300">
+                    <span className="w-10 h-10 rounded-xl bg-emerald-50 text-[#08341d] text-xs font-extrabold flex items-center justify-center shrink-0">
+                      {s.num}
+                    </span>
+                    <h3 className="font-bold text-slate-900 text-sm sm:text-base">{s.title}</h3>
+                  </div>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -298,10 +298,9 @@ export const FormationsPage: React.FC = () => {
                 const tag = getCourseThemeTag(f);
 
                 return (
+                  <Reveal key={f.id} variant="zoom" delay={(idx % 6) * 65}>
                   <article
-                    key={f.id}
-                    style={{ animationDelay: `${idx * 60}ms` }}
-                    className="animate-fade-up group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
+                    className="h-full group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
                   >
                     {/* Zone média visuelle riche (photo réelle + voile émeraude + zoom fluide) */}
                     <div className="relative h-52 bg-[#08341d] overflow-hidden">
@@ -361,6 +360,7 @@ export const FormationsPage: React.FC = () => {
                       </span>
                     </Link>
                   </article>
+                  </Reveal>
                 );
               })}
             </div>

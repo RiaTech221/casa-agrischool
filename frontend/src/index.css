@@ -69,7 +69,35 @@
 }
 
 .animate-fade-up {
-  animation: casaFadeUp 0.4s ease-out both;
+  animation: casaFadeUp 0.5s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+/* Ken Burns lent et organique sur les photos de couverture Hero */
+@keyframes heroKenBurns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.07) translate3d(-1%, -1%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.animate-hero-kenburns {
+  animation: heroKenBurns 22s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-kenburns,
+  .animate-fade-up,
+  .animate-wave-slow,
+  .animate-wave-fast,
+  .animate-orb-breath,
+  .animate-orb-breath-delayed {
+    animation: none !important;
+  }
 }
 
 /* Animation fluide de la vague organique ("serpent") sur l'écran Auth */
