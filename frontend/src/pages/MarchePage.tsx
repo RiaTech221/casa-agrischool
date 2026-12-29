@@ -14,14 +14,10 @@ import {
   Upload,
   CheckCircle2,
   ShoppingBag,
-  Wrench,
-  Leaf,
-  Apple,
-  Flame,
-  Package,
   Lock,
   Unlock,
   Smartphone,
+  SlidersHorizontal,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
@@ -50,25 +46,6 @@ const UNITES = [
   'unité',
 ];
 
-function getCategoryIcon(id: string) {
-  switch (id) {
-    case 'LEGUMES':
-      return Sprout;
-    case 'PIMENTS':
-      return Flame;
-    case 'FRUITS':
-      return Apple;
-    case 'SEMENCES':
-      return Leaf;
-    case 'INTRANTS':
-      return Package;
-    case 'MATERIEL':
-      return Wrench;
-    default:
-      return ShoppingBag;
-  }
-}
-
 function cleanPhoneForWhatsApp(phone?: string | null): string {
   if (!phone) return '';
   return phone.replace(/[^0-9]/g, '');
@@ -92,6 +69,12 @@ export const MarchePage: React.FC = () => {
   );
   const [sortBy, setSortBy] = useState<'recent' | 'price-asc' | 'price-desc'>('recent');
   const [filterMode, setFilterMode] = useState<'all' | 'mine' | 'unlocked'>('all');
+  const [showFilters, setShowFilters] = useState(false);
+
+  const activeExtraFilters =
+    (selectedZone ? 1 : 0) +
+    (sortBy !== 'recent' ? 1 : 0) +
+    (filterMode !== 'all' ? 1 : 0);
 
   // Modale publication / édition
   const [modalOpen, setModalOpen] = useState(false);
@@ -383,121 +366,142 @@ export const MarchePage: React.FC = () => {
       <div
         className={`max-w-7xl mx-auto px-5 sm:px-8 ${
           isAuthenticated ? 'py-6' : 'py-12'
-        } space-y-5`}
+        } space-y-7`}
       >
-        {/* RAYONS 100 % DYNAMIQUES SUR UNE LIGNE FLUIDE (sans barre de scroll visible) */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-          {categories.map((cat) => {
-            const Icon = getCategoryIcon(cat.id);
-            const active = selectedCategory === cat.id && filterMode !== 'unlocked';
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  setFilterMode('all');
-                  setSelectedCategory(cat.id);
-                }}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border whitespace-nowrap ${
-                  active
-                    ? 'bg-[#08341d] text-white border-[#08341d] shadow-xs'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500 hover:text-emerald-900'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span>{cat.label}</span>
-                <span
-                  className={`text-[11px] font-extrabold ${
-                    active ? 'text-emerald-200' : 'text-slate-400'
-                  }`}
-                >
-                  {cat.count}
+        {/* BARRE UNIQUE ÉPURÉE : Recherche + Rayons + Filtres (tiroir) + Vendre */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Rechercher un produit..."
+                className="w-full pl-11 pr-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm focus:outline-none focus:border-emerald-700 shadow-2xs"
+              />
+            </div>
+
+            <select
+              value={selectedCategory}
+              onChange={(e) => {
+                setFilterMode('all');
+                setSelectedCategory(e.target.value);
+              }}
+              aria-label="Filtrer par rayon"
+              className="shrink-0 w-48 px-4 py-2.5 rounded-full border border-slate-200 bg-white text-xs sm:text-sm font-bold text-slate-700 focus:outline-none focus:border-emerald-700 cursor-pointer shadow-2xs truncate"
+            >
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.label} ({cat.count})
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setShowFilters((v) => !v)}
+              className={`shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold border transition-colors cursor-pointer whitespace-nowrap shadow-2xs ${
+                showFilters || activeExtraFilters > 0
+                  ? 'bg-emerald-50 text-[#08341d] border-emerald-300'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
+              }`}
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              <span>Filtres</span>
+              {activeExtraFilters > 0 && (
+                <span className="w-5 h-5 rounded-full bg-[#08341d] text-white text-[11px] font-extrabold inline-flex items-center justify-center">
+                  {activeExtraFilters}
                 </span>
-              </button>
-            );
-          })}
-        </div>
+              )}
+            </button>
 
-        {/* BARRE HORIZONTALE UNIQUE : RECHERCHE + ZONE + TRI + MES CONTACTS + VENDRE */}
-        <div className="flex flex-wrap lg:flex-nowrap gap-2.5 items-center">
-          <div className="relative flex-1 min-w-[180px]">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher un produit..."
-              className="w-full pl-10 pr-4 py-2 rounded-full border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:border-emerald-700"
-            />
-          </div>
-
-          <select
-            value={selectedZone}
-            onChange={(e) => setSelectedZone(e.target.value)}
-            className="shrink-0 px-3.5 py-2 rounded-full border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 bg-white cursor-pointer"
-          >
-            <option value="">Toute la Casamance</option>
-            {COMMUNES.map((z) => (
-              <option key={z} value={z}>
-                {z}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as 'recent' | 'price-asc' | 'price-desc')}
-            className="shrink-0 px-3.5 py-2 rounded-full border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 bg-white cursor-pointer"
-          >
-            <option value="recent">Plus récents</option>
-            <option value="price-asc">Prix croissant</option>
-            <option value="price-desc">Prix décroissant</option>
-          </select>
-
-          {isAuthenticated && (
-            <>
-              <button
-                type="button"
-                onClick={() => setFilterMode(filterMode === 'unlocked' ? 'all' : 'unlocked')}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold border transition-colors cursor-pointer whitespace-nowrap ${
-                  filterMode === 'unlocked'
-                    ? 'bg-[#08341d] text-white border-[#08341d]'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
-                }`}
-              >
-                <Unlock className="w-3.5 h-3.5" />
-                <span>Contacts</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterMode(filterMode === 'mine' ? 'all' : 'mine')}
-                className={`shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold border transition-colors cursor-pointer whitespace-nowrap ${
-                  filterMode === 'mine'
-                    ? 'bg-[#08341d] text-white border-[#08341d]'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
-                }`}
-              >
-                Mes annonces
-              </button>
+            {isAuthenticated && (
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#08341d] text-white hover:bg-emerald-800 font-bold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                className="shrink-0 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#08341d] text-white hover:bg-emerald-800 font-bold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 <span>Vendre</span>
               </button>
-            </>
-          )}
+            )}
+          </div>
 
-          {(query || selectedCategory !== 'TOUT' || selectedZone || filterMode !== 'all') && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="shrink-0 px-2.5 py-2 text-xs font-bold text-emerald-800 hover:underline cursor-pointer whitespace-nowrap"
-            >
-              Réinitialiser
-            </button>
+          {/* Tiroir de filtres secondaires (ouvert uniquement à la demande) */}
+          {showFilters && (
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-xs flex flex-wrap items-center gap-2.5 animate-fade-up">
+              <select
+                value={selectedZone}
+                onChange={(e) => setSelectedZone(e.target.value)}
+                className="px-3.5 py-2 rounded-full border border-slate-200 text-xs font-semibold text-slate-700 bg-white cursor-pointer"
+              >
+                <option value="">Toute la Casamance</option>
+                {COMMUNES.map((z) => (
+                  <option key={z} value={z}>
+                    {z}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={sortBy}
+                onChange={(e) =>
+                  setSortBy(e.target.value as 'recent' | 'price-asc' | 'price-desc')
+                }
+                className="px-3.5 py-2 rounded-full border border-slate-200 text-xs font-semibold text-slate-700 bg-white cursor-pointer"
+              >
+                <option value="recent">Plus récents</option>
+                <option value="price-asc">Prix croissant</option>
+                <option value="price-desc">Prix décroissant</option>
+              </select>
+
+              {isAuthenticated && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFilterMode(filterMode === 'unlocked' ? 'all' : 'unlocked')
+                    }
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                      filterMode === 'unlocked'
+                        ? 'bg-[#08341d] text-white border-[#08341d]'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
+                    }`}
+                  >
+                    <Unlock className="w-3.5 h-3.5" />
+                    <span>Contacts débloqués</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFilterMode(filterMode === 'mine' ? 'all' : 'mine')
+                    }
+                    className={`px-3.5 py-2 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                      filterMode === 'mine'
+                        ? 'bg-[#08341d] text-white border-[#08341d]'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
+                    }`}
+                  >
+                    Mes annonces
+                  </button>
+                </>
+              )}
+
+              {(query ||
+                selectedCategory !== 'TOUT' ||
+                selectedZone ||
+                filterMode !== 'all' ||
+                sortBy !== 'recent') && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="ml-auto px-3 py-1.5 text-xs font-bold text-emerald-800 hover:underline cursor-pointer"
+                >
+                  Réinitialiser
+                </button>
+              )}
+            </div>
           )}
         </div>
 
