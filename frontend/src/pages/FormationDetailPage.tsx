@@ -31,39 +31,53 @@ function getCultureIcon(name?: string) {
   return Sprout;
 }
 
-function getTutorialVideo(cultureName?: string, chapterIndex = 0) {
+function extractYouTubeEmbed(url?: string): { embedUrl: string; watchUrl: string } | null {
+  if (!url) return null;
+  const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/);
+  if (!match) return null;
+  return {
+    embedUrl: `https://www.youtube.com/embed/${match[1]}?rel=0`,
+    watchUrl: `https://www.youtube.com/watch?v=${match[1]}`,
+  };
+}
+
+function getTutorialVideo(cultureName?: string, chapterIndex = 0, customUrl?: string) {
+  const custom = extractYouTubeEmbed(customUrl);
+  if (custom) return custom;
+
   const lower = (cultureName || '').toLowerCase();
   if (lower.includes('piment')) {
     return {
-      embedUrl: 'https://www.youtube.com/embed/6qL4G7T6G9E',
-      watchUrl: 'https://www.youtube.com/results?search_query=culture+piment+maraichage+senegal+agroecologie',
-      label: 'Tutoriel pratique — Conduite agroécologique du piment',
+      embedUrl: 'https://www.youtube.com/embed/fGMA7ysURQI?rel=0',
+      watchUrl: 'https://www.youtube.com/watch?v=fGMA7ysURQI',
     };
   }
   if (lower.includes('oignon')) {
     return {
-      embedUrl: 'https://www.youtube.com/embed/4v9kP2zS3hQ',
-      watchUrl: 'https://www.youtube.com/results?search_query=culture+oignon+senegal+maraichage',
-      label: "Tutoriel pratique — Itinéraire technique de l'oignon",
+      embedUrl: 'https://www.youtube.com/embed/p1Kj9zPIM3k?rel=0',
+      watchUrl: 'https://www.youtube.com/watch?v=p1Kj9zPIM3k',
+    };
+  }
+  if (lower.includes('irrigation') || lower.includes('goutte')) {
+    return {
+      embedUrl: 'https://www.youtube.com/embed/JdfawADJGes?rel=0',
+      watchUrl: 'https://www.youtube.com/watch?v=JdfawADJGes',
     };
   }
   if (lower.includes('gombo')) {
     return {
-      embedUrl: 'https://www.youtube.com/embed/9tP7kL2mN8A',
-      watchUrl: 'https://www.youtube.com/results?search_query=culture+gombo+maraichage+afrique',
-      label: 'Tutoriel pratique — Culture du gombo en Casamance',
+      embedUrl: 'https://www.youtube.com/embed/JnnhIvj_Wso?rel=0',
+      watchUrl: 'https://www.youtube.com/watch?v=JnnhIvj_Wso',
     };
   }
   return chapterIndex === 0
     ? {
-        embedUrl: 'https://www.youtube.com/embed/p3l4f1R3G2k',
-        watchUrl: 'https://www.youtube.com/results?search_query=pepiniere+tomate+maraichage+senegal',
-        label: 'Tutoriel pratique — Réussir la pépinière de tomate',
+        embedUrl: 'https://www.youtube.com/embed/ipmAQ6jK0Tc?rel=0',
+        watchUrl: 'https://www.youtube.com/watch?v=ipmAQ6jK0Tc',
       }
     : {
-        embedUrl: 'https://www.youtube.com/embed/m7Q2xK8vN4c',
-        watchUrl: 'https://www.youtube.com/results?search_query=repiquage+tuteurage+tomate+maraichage',
-        label: 'Tutoriel pratique — Repiquage et tuteurage de la tomate',
+        embedUrl: 'https://www.youtube.com/embed/JnnhIvj_Wso?rel=0',
+        watchUrl: 'https://www.youtube.com/watch?v=JnnhIvj_Wso',
       };
 }
 
@@ -84,6 +98,7 @@ export const FormationDetailPage: React.FC = () => {
   const [markingRead, setMarkingRead] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [showCertificate, setShowCertificate] = useState(false);
+  const [showNotes, setShowNotes] = useState(false);
 
   const allLecons = useMemo(() => {
     if (!formation?.modules) return [];
@@ -342,30 +357,33 @@ export const FormationDetailPage: React.FC = () => {
                   {activeLecon.titre}
                 </h2>
 
-                {/* Encart Tutoriel vidéo pratique (style FabLab) */}
+                {/* Lecteur vidéo YouTube intégré (16:9, exact style FabLab) */}
                 {(() => {
-                  const tuto = getTutorialVideo(formation.culture?.nom, activeIndex);
+                  const tuto = getTutorialVideo(
+                    formation.titre + ' ' + (formation.culture?.nom || ''),
+                    activeIndex,
+                    activeLecon.tutorielVideoUrl
+                  );
                   return (
-                    <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-900">
-                      <div className="relative bg-gradient-to-br from-[#08341d] via-[#0d542e] to-[#127b43] p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-white">
-                        <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-                            <Play className="w-6 h-6 text-white fill-white" />
-                          </div>
-                          <div>
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-200">
-                              Tutoriel vidéo terrain
-                            </p>
-                            <p className="text-sm sm:text-base font-extrabold">{tuto.label}</p>
-                          </div>
-                        </div>
+                    <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                      <div className="aspect-video w-full bg-slate-900">
+                        <iframe
+                          src={tuto.embedUrl}
+                          title={activeLecon.titre}
+                          className="w-full h-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      </div>
+                      <div className="px-4 py-2.5 flex items-center justify-between text-xs bg-white border-t border-slate-100">
+                        <span className="font-medium text-slate-500">Tutoriel vidéo</span>
                         <a
                           href={tuto.watchUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-[#08341d] hover:bg-emerald-50 text-xs font-extrabold shrink-0 transition-colors"
+                          className="inline-flex items-center gap-1 font-bold text-[#08341d] hover:underline"
                         >
-                          <span>Regarder sur YouTube</span>
+                          <span>Ouvrir sur YouTube</span>
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>
                       </div>
@@ -373,76 +391,68 @@ export const FormationDetailPage: React.FC = () => {
                   );
                 })()}
 
-                {/* Contenu pédagogique lisible */}
-                <div className="bg-[#f8fbf9] border border-emerald-100 rounded-2xl p-5 sm:p-6 space-y-2">
-                  {renderMarkdownContent(activeLecon.contenu)}
-                </div>
-
-                {/* Support PDF attaché */}
-                {activeLecon.fichierJointUrl && (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-[#f4faf6] border border-emerald-200/70">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-[#08341d] text-white flex items-center justify-center shrink-0">
-                        <FileText className="w-5 h-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold uppercase text-emerald-800">
-                          Fiche technique PDF incluse
-                        </p>
-                        <p className="text-sm font-semibold text-slate-800 truncate">
-                          {activeLecon.fichierJointNom || 'Support_de_cours.pdf'}
-                        </p>
-                      </div>
-                    </div>
+                {/* Actions ressources épurées (PDF + Fiche texte repliable pour zéro surcharge) */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {activeLecon.fichierJointUrl && (
                     <a
                       href={activeLecon.fichierJointUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-emerald-300 text-[#08341d] hover:bg-emerald-50 text-xs font-bold shrink-0 transition-colors"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#f4faf6] hover:bg-emerald-100 border border-emerald-200 text-[#08341d] text-xs font-bold transition-colors"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>Ouvrir le PDF</span>
-                      <ExternalLink className="w-3 h-3" />
+                      <span>Support PDF ({activeLecon.fichierJointNom || 'Télécharger'})</span>
                     </a>
+                  )}
+                  {activeLecon.contenu && (
+                    <button
+                      type="button"
+                      onClick={() => setShowNotes((v) => !v)}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>{showNotes ? 'Masquer les notes du cours' : 'Lire la fiche résumée'}</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Fiche texte affichée uniquement à la demande */}
+                {showNotes && activeLecon.contenu && (
+                  <div className="bg-[#f8fbf9] border border-emerald-100 rounded-2xl p-5 space-y-2">
+                    {renderMarkdownContent(activeLecon.contenu)}
                   </div>
                 )}
 
-                {/* Actions chapitre (Marquer comme lu + Passer le quiz) */}
-                <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
-                  {isAuthenticated && progression?.estInscrit ? (
-                    <>
-                      {!activeIsRead && !activeIsValidated ? (
-                        <button
-                          type="button"
-                          disabled={markingRead}
-                          onClick={() => handleMarkAsRead(activeLecon.id)}
-                          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold cursor-pointer"
-                        >
-                          <CheckCircle2 className="w-4 h-4" />
-                          <span>{markingRead ? 'Enregistrement...' : 'Marquer le chapitre comme lu'}</span>
-                        </button>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                          <CheckCircle2 className="w-4 h-4" /> Lecture enregistrée
-                        </span>
-                      )}
+                {/* Actions chapitre (uniquement pour apprenant inscrit) */}
+                {isAuthenticated && progression?.estInscrit && (
+                  <div className="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
+                    {!activeIsRead && !activeIsValidated ? (
+                      <button
+                        type="button"
+                        disabled={markingRead}
+                        onClick={() => handleMarkAsRead(activeLecon.id)}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>{markingRead ? 'Enregistrement...' : 'Marquer le chapitre comme lu'}</span>
+                      </button>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                        <CheckCircle2 className="w-4 h-4" /> Lecture enregistrée
+                      </span>
+                    )}
 
-                      {activeLecon.quiz && (
-                        <Link
-                          to={`/quiz/${activeLecon.quiz.id}`}
-                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
-                        >
-                          <Play className="w-3.5 h-3.5" />
-                          <span>Passer le quiz du chapitre</span>
-                        </Link>
-                      )}
-                    </>
-                  ) : (
-                    <p className="text-xs text-slate-500">
-                      Inscrivez-vous gratuitement à droite pour débloquer tous les chapitres, quiz et l&apos;attestation PDF.
-                    </p>
-                  )}
-                </div>
+                    {activeLecon.quiz && (
+                      <Link
+                        to={`/quiz/${activeLecon.quiz.id}`}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>Passer le quiz (90 % requis)</span>
+                      </Link>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
