@@ -276,6 +276,52 @@
   animation: msgSlideAi 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* === Rotations & entremêlages (Carte Casamance + Simulateur Récolte) === */
+@keyframes pdSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pdSpinReverseSlow {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.animate-spin-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pdSpinSlow 16s linear infinite;
+}
+
+.animate-spin-reverse-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pdSpinReverseSlow 22s linear infinite;
+}
+
+@keyframes pdCardFlipIn {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateX(-10deg) translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+.animate-card-flip-in {
+  animation: pdCardFlipIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-kenburns,
   .animate-fade-up,
@@ -295,7 +341,10 @@
   .animate-voice-ripple-fast,
   .animate-eq-bar,
   .animate-msg-user,
-  .animate-msg-ai {
+  .animate-msg-ai,
+  .animate-spin-slow,
+  .animate-spin-reverse-slow,
+  .animate-card-flip-in {
     animation: none !important;
   }
 }

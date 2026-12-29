@@ -23,7 +23,16 @@ const ZONES: ZoneInfo[] = [
   { name: 'Sédhiou', x: 352, y: 114, specialite: 'Paniers mixtes · Oignon' },
 ];
 
-const HUB = { x: 196, y: 148 }; // Ziguinchor
+// Courbes entremêlées (Bézier) reliant les bassins maraîchers entre eux
+const INTERTWINED_ROUTES = [
+  { id: 'r-big-zig', d: 'M 158,76 Q 140,120 196,148', zone: 'Bignona', dur: '3.2s' },
+  { id: 'r-ous-zig', d: 'M 96,186 Q 142,140 196,148', zone: 'Oussouye', dur: '3.6s' },
+  { id: 'r-nya-zig', d: 'M 222,204 Q 240,174 196,148', zone: 'Nyassia', dur: '2.9s' },
+  { id: 'r-sed-zig', d: 'M 352,114 Q 275,92 196,148', zone: 'Sédhiou', dur: '4.1s' },
+  { id: 'r-big-sed', d: 'M 158,76 Q 260,42 352,114', zone: 'Bignona', dur: '4.8s' },
+  { id: 'r-ous-nya', d: 'M 96,186 Q 160,224 222,204', zone: 'Oussouye', dur: '4.4s' },
+  { id: 'r-nya-sed', d: 'M 222,204 Q 310,192 352,114', zone: 'Sédhiou', dur: '4.6s' },
+];
 
 export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
   const [selectedIdx, setSelectedIdx] = useState<number>(2);
@@ -63,7 +72,7 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
       />
 
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        {/* Carte interactive vert menthe clair (palette Casa AgriSchool) + animations PayDunya */}
+        {/* Carte interactive vert menthe clair avec anneaux rotatifs + courbes entremêlées + flux vivants */}
         <div className="lg:col-span-7 bg-[#edfbf3] rounded-2xl border border-emerald-200/80 p-4 sm:p-5">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#0b4f32] flex items-center gap-1.5">
@@ -98,10 +107,38 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
             <path
               d="M 42,60 C 120,30 280,35 420,65 L 432,195 C 320,235 160,240 55,210 Z"
               fill="#d1fae5"
-              fillOpacity="0.85"
+              fillOpacity="0.82"
               stroke="#34d399"
               strokeWidth="2"
             />
+
+            {/* Anneaux orbitaux contre-rotatifs autour du carrefour central (Ziguinchor) */}
+            <g className="animate-spin-slow">
+              <circle
+                cx="196"
+                cy="148"
+                r="56"
+                fill="none"
+                stroke="#10b981"
+                strokeWidth="1.2"
+                strokeOpacity="0.3"
+                strokeDasharray="6 10"
+              />
+              <circle cx="252" cy="148" r="2.8" fill="#10b981" opacity="0.7" />
+            </g>
+            <g className="animate-spin-reverse-slow">
+              <circle
+                cx="196"
+                cy="148"
+                r="82"
+                fill="none"
+                stroke="#0ea5e9"
+                strokeWidth="1.1"
+                strokeOpacity="0.24"
+                strokeDasharray="4 12"
+              />
+              <circle cx="196" cy="66" r="2.5" fill="#0ea5e9" opacity="0.65" />
+            </g>
 
             {/* Fleuve Casamance bleu ciel + courant animé */}
             <path
@@ -121,7 +158,7 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
             />
             <text
               x="275"
-              y="162"
+              y="164"
               fontSize="11"
               fontWeight="700"
               fill="#0284c7"
@@ -130,25 +167,33 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
               Fleuve Casamance
             </text>
 
-            {/* Liaisons animées vers le marché central (Ziguinchor) */}
-            {ZONES.filter((z) => z.name !== 'Ziguinchor').map((z) => {
-              const isActive = z.name === activeZone.name;
+            {/* Courbes entremêlées animées + particules lumineuses circulant en continu */}
+            {INTERTWINED_ROUTES.map((route) => {
+              const isHighlighted =
+                route.zone === activeZone.name || activeZone.name === 'Ziguinchor';
               return (
-                <line
-                  key={`link-${z.name}`}
-                  x1={z.x}
-                  y1={z.y}
-                  x2={HUB.x}
-                  y2={HUB.y}
-                  stroke={isActive ? '#059669' : '#34d399'}
-                  strokeWidth={isActive ? 2.6 : 1.4}
-                  strokeOpacity={isActive ? 0.95 : 0.45}
-                  className="animate-dash-flow transition-all duration-300"
-                />
+                <g key={route.id}>
+                  <path
+                    d={route.d}
+                    fill="none"
+                    stroke={isHighlighted ? '#059669' : '#34d399'}
+                    strokeWidth={isHighlighted ? 2.2 : 1.3}
+                    strokeOpacity={isHighlighted ? 0.8 : 0.35}
+                    className="animate-dash-flow transition-all duration-300"
+                  />
+                  {/* Particule voyageant le long de la courbe entremêlée */}
+                  <circle
+                    r={isHighlighted ? 3.5 : 2.2}
+                    fill={isHighlighted ? '#08341d' : '#10b981'}
+                    opacity={isHighlighted ? 0.95 : 0.55}
+                  >
+                    <animateMotion dur={route.dur} repeatCount="indefinite" path={route.d} />
+                  </circle>
+                </g>
               );
             })}
 
-            {/* Points interactifs avec ondes radar émeraude */}
+            {/* Points interactifs avec doubles anneaux rotatifs + ondes radar émeraude */}
             {ZONES.map((zone, idx) => {
               const isSelected = idx === selectedIdx;
               const count = countForZone(zone.name);
@@ -159,13 +204,25 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
                   className="cursor-pointer"
                 >
                   {isSelected && (
-                    <circle
-                      cx={zone.x}
-                      cy={zone.y}
-                      r="15"
-                      fill="#10b981"
-                      className="animate-radar-ping"
-                    />
+                    <>
+                      <circle
+                        cx={zone.x}
+                        cy={zone.y}
+                        r="16"
+                        fill="#10b981"
+                        className="animate-radar-ping"
+                      />
+                      <circle
+                        cx={zone.x}
+                        cy={zone.y}
+                        r="21"
+                        fill="none"
+                        stroke="#059669"
+                        strokeWidth="1.6"
+                        strokeDasharray="5 5"
+                        className="animate-spin-slow"
+                      />
+                    </>
                   )}
                   <circle
                     cx={zone.x}
@@ -178,7 +235,7 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
                   />
                   <text
                     x={zone.x}
-                    y={zone.y - 18}
+                    y={zone.y - 20}
                     textAnchor="middle"
                     fontSize={isSelected ? '13.5' : '12'}
                     fontWeight={isSelected ? '800' : '700'}
@@ -221,7 +278,7 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
 
           <div
             key={activeZone.name}
-            className="animate-card-enter bg-[#f4faf6] rounded-2xl border border-emerald-200/80 p-5 space-y-4 shadow-xs"
+            className="animate-card-flip-in bg-[#f4faf6] rounded-2xl border border-emerald-200/80 p-5 space-y-4 shadow-xs"
           >
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xl font-extrabold text-[#08341d]">{activeZone.name}</h3>
@@ -231,9 +288,17 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
               </span>
             </div>
 
-            <p className="text-sm font-semibold text-slate-600">
-              {activeZone.specialite}
-            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {activeZone.specialite.split('·').map((tag, idx) => (
+                <span
+                  key={tag}
+                  style={{ animationDelay: `${idx * 70}ms` }}
+                  className="animate-fade-up px-2.5 py-1 rounded-full bg-white border border-emerald-200/70 text-xs font-bold text-emerald-900"
+                >
+                  {tag.trim()}
+                </span>
+              ))}
+            </div>
 
             {/* Barre de progression cyclique fluide */}
             <div className="h-1 w-full rounded-full bg-emerald-200/60 overflow-hidden">
