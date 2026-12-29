@@ -41,6 +41,8 @@ interface TurnItem {
   id: number;
   userText?: string;
   userImage?: string;
+  userAudioUrl?: string;
+  userAudioDuration?: number;
   hadAudio?: boolean;
   reply: AssistantReply;
   escalated?: { ticketId: number; route: string };
@@ -124,8 +126,9 @@ export const VoiceAssistantWidget: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [turns, setTurns] = useState<TurnItem[]>([]);
 
-  // Lecteur audio réponse IA (vitesse 1× / 0.8×)
+  // Lecteur audio réponse IA (vitesse 1× / 0.8×) + lecture des vocaux envoyés par l'utilisateur
   const [playingTurnId, setPlayingTurnId] = useState<number | null>(null);
+  const [playingUserTurnId, setPlayingUserTurnId] = useState<number | null>(null);
   const [loadingAudioTurnId, setLoadingAudioTurnId] = useState<number | null>(null);
   const [slowSpeed, setSlowSpeed] = useState(false);
   const [escalatingId, setEscalatingId] = useState<number | null>(null);
@@ -173,6 +176,22 @@ export const VoiceAssistantWidget: React.FC = () => {
       replyAudioRef.current = null;
     }
     setPlayingTurnId(null);
+    setPlayingUserTurnId(null);
+  };
+
+  const playUserTurnAudio = (turnId: number, url?: string) => {
+    if (!url) return;
+    if (playingUserTurnId === turnId && replyAudioRef.current) {
+      stopReplyAudio();
+      return;
+    }
+    stopReplyAudio();
+    const audio = new Audio(url);
+    replyAudioRef.current = audio;
+    audio.onplay = () => setPlayingUserTurnId(turnId);
+    audio.onended = () => setPlayingUserTurnId(null);
+    audio.onerror = () => setPlayingUserTurnId(null);
+    audio.play().catch(() => setPlayingUserTurnId(null));
   };
 
   const playTurnAudio = (turnId: number, base64?: string | null, mime?: string | null) => {
@@ -296,9 +315,12 @@ export const VoiceAssistantWidget: React.FC = () => {
     try {
       let audioBase64: string | undefined;
       let audioMimeType: string | undefined;
+      let sentUserAudioUrl: string | undefined;
+      const sentDuration = recordSeconds;
       if (hasAudio && recordedBlob) {
         audioBase64 = await blobToBase64(recordedBlob);
         audioMimeType = recordedBlob.type || 'audio/webm';
+        sentUserAudioUrl = URL.createObjectURL(recordedBlob);
       }
 
       const res = await api.post<AssistantReply>('/assistant/vocal', {
@@ -319,6 +341,8 @@ export const VoiceAssistantWidget: React.FC = () => {
         id: turnId,
         userText: textToSend || res.data.transcription || undefined,
         userImage: hasPhoto ? photoDataUrl || undefined : undefined,
+        userAudioUrl: sentUserAudioUrl,
+        userAudioDuration: hasAudio ? sentDuration : undefined,
         hadAudio: hasAudio,
         reply: res.data,
       };
@@ -549,7 +573,7 @@ export const VoiceAssistantWidget: React.FC = () => {
 
                 return (
                   <div key={turn.id} className="space-y-2.5">
-                    {/* Bulle utilisateur (photo / vocal / texte) */}
+                    {/* Bulle utilisateur (photo / vocal réécoutable / texte) */}
                     <div className="flex flex-col items-end gap-1.5">
                       {turn.userImage && (
                         <img
@@ -558,9 +582,47 @@ export const VoiceAssistantWidget: React.FC = () => {
                           className="w-36 h-28 object-cover rounded-2xl border border-emerald-200 shadow-2xs"
                         />
                       )}
+                      {turn.userAudioUrl && (
+                        <div className="flex items-center gap-2.5 px-3 py-2 rounded-2xl rounded-br-sm bg-[#08341d] text-white min-w-[180px] max-w-[85%] shadow-2xs">
+                          <button
+                            type="button"
+                            onClick={() => playUserTurnAudio(turn.id, turn.userAudioUrl)}
+                            className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center shrink-0 cursor-pointer"
+                            aria-label="Réécouter mon vocal"
+                          >
+                            {playingUserTurnId === turn.id ? (
+                              <Pause className="w-3.5 h-3.5 fill-current" />
+                            ) : (
+                              <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                            )}
+                          </button>
+                          <div className="flex-1 flex items-center gap-0.5 h-4">
+                            {[45, 80, 55, 95, 65, 85, 45, 70].map((h, i) => (
+                              <span
+                                key={i}
+                                style={{ height: `${h}%` }}
+                                className={`w-1 rounded-full ${
+                                  playingUserTurnId === turn.id
+                                    ? 'bg-emerald-300 animate-pulse'
+                                    : 'bg-white/55'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                          <span className="text-[10px] font-bold text-emerald-200 tabular-nums shrink-0">
+                            {formatTimer(turn.userAudioDuration || 0)}
+                          </span>
+                        </div>
+                      )}
                       {turn.userText && (
-                        <div className="max-w-[85%] px-3.5 py-2 rounded-2xl rounded-br-sm bg-[#08341d] text-white text-xs font-semibold">
-                          {turn.hadAudio ? `🎙️ ${turn.userText}` : turn.userText}
+                        <div
+                          className={`max-w-[85%] px-3 py-1.5 rounded-2xl rounded-br-sm text-xs font-medium ${
+                            turn.userAudioUrl
+                              ? 'bg-emerald-50 text-slate-600 border border-emerald-200/70'
+                              : 'bg-[#08341d] text-white font-semibold'
+                          }`}
+                        >
+                          {turn.userText}
                         </div>
                       )}
                     </div>

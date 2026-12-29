@@ -227,7 +227,7 @@ public class AssistantVocalService {
 
         Map<String, Object> generationConfig = new LinkedHashMap<>();
         generationConfig.put("temperature", 0.35);
-        generationConfig.put("maxOutputTokens", 1024);
+        generationConfig.put("maxOutputTokens", 1536);
 
         Map<String, Object> body = Map.of(
                 "contents", List.of(Map.of("parts", parts)),
@@ -279,7 +279,7 @@ public class AssistantVocalService {
         }
         String transcription = extractField(rawText, "TRANSCRIPTION:");
         String confiance = extractField(rawText, "CONFIANCE:");
-        String reponse = extractField(rawText, "REPONSE:");
+        String reponse = extractMultiLineField(rawText, "REPONSE:");
 
         if (reponse == null || reponse.isBlank()) {
             reponse = rawText.replace("REPONSE:", "").trim();
@@ -555,6 +555,12 @@ public class AssistantVocalService {
             }
         }
         return null;
+    }
+
+    private String extractMultiLineField(String raw, String prefix) {
+        int idx = raw.toUpperCase().indexOf(prefix);
+        if (idx < 0) return null;
+        return raw.substring(idx + prefix.length()).trim();
     }
 
     private boolean isPhytosanitarySensitive(String text) {
