@@ -20,7 +20,7 @@ export const Navbar: React.FC = () => {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -58,14 +58,18 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    /* Exact PayDunya pattern: sticky h-0 wrapper + fixed-height compact floating glass pill (zero jump on scroll) */
+    /* PayDunya pattern: pleine largeur avant scroll, puis pilule flottante fluide au scroll */
     <header className="sticky top-0 z-50 h-0">
-      <div className="pointer-events-none absolute inset-x-0 top-3 px-3 sm:px-6">
+      <div
+        className={`pointer-events-none absolute inset-x-0 transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+          scrolled ? 'top-3 px-3 sm:px-6' : 'top-0 px-0'
+        }`}
+      >
         <div
-          className={`pointer-events-auto mx-auto max-w-6xl h-14 px-4 sm:px-5 rounded-full flex items-center justify-between gap-4 backdrop-blur-xl ring-1 transition-[background-color,box-shadow] duration-200 ease-out ${
+          className={`pointer-events-auto mx-auto h-14 flex items-center justify-between gap-4 backdrop-blur-xl transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] ${
             scrolled
-              ? 'bg-white/90 ring-emerald-900/12 shadow-[0_12px_32px_-16px_rgba(8,52,29,0.38)]'
-              : 'bg-white/82 ring-white/40 shadow-[0_4px_16px_-10px_rgba(8,52,29,0.18)]'
+              ? 'max-w-5xl px-4 sm:px-5 rounded-full bg-white/92 ring-1 ring-emerald-900/12 shadow-[0_12px_32px_-16px_rgba(8,52,29,0.32)]'
+              : 'max-w-full px-4 sm:px-8 lg:px-12 rounded-none bg-white/95 border-b border-emerald-100/80 shadow-none'
           }`}
         >
           <Link to="/" className="flex items-center gap-2.5 group shrink-0">

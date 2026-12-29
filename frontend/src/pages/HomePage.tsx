@@ -160,7 +160,7 @@ export const HomePage: React.FC = () => {
               </div>
             </Reveal>
 
-            {/* 4 Valeurs interactives avec halo animé cyclique (style PayDunya) */}
+            {/* 4 Valeurs interactives avec halo menthe frais animé cyclique (style PayDunya, palette légère) */}
             <div className="lg:col-span-7 grid grid-cols-2 gap-4">
               {VALUES.map((val, idx) => {
                 const Icon = val.icon;
@@ -171,15 +171,15 @@ export const HomePage: React.FC = () => {
                       onMouseEnter={() => setActiveValueIdx(idx)}
                       className={`h-full rounded-3xl p-6 border transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-default space-y-3 ${
                         isActive
-                          ? 'bg-[#08341d] text-white border-[#08341d] shadow-xl -translate-y-1.5 scale-[1.02]'
+                          ? 'bg-[#e3f9ec] text-[#08341d] border-emerald-400 shadow-lg -translate-y-1.5 scale-[1.02] ring-2 ring-emerald-300/60'
                           : 'bg-[#f4faf6] text-slate-900 border-emerald-100 hover:border-emerald-300'
                       }`}
                     >
                       <div
                         className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all duration-300 ${
                           isActive
-                            ? 'bg-emerald-400/20 text-emerald-300 scale-110'
-                            : 'bg-[#08341d] text-white'
+                            ? 'bg-emerald-600 text-white scale-110 shadow-sm'
+                            : 'bg-white text-emerald-700 border border-emerald-200'
                         }`}
                       >
                         <Icon className="w-5 h-5" />
@@ -187,7 +187,7 @@ export const HomePage: React.FC = () => {
                       <h3 className="text-base font-extrabold">{val.title}</h3>
                       <p
                         className={`text-xs font-medium transition-opacity duration-300 ${
-                          isActive ? 'text-emerald-100/95 opacity-100' : 'text-slate-500 opacity-80'
+                          isActive ? 'text-emerald-900 opacity-100' : 'text-slate-500 opacity-80'
                         }`}
                       >
                         {val.caption}
@@ -247,10 +247,10 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* SECTION 1 — Marché Local (Entrée échelonnée PayDunya + photos vives) */}
-      <section className="py-16 sm:py-20 bg-white">
+      {/* SECTION 1 — Marché Local (Flux live PayDunya + entrée échelonnée + photos vives) */}
+      <section className="py-16 sm:py-20 bg-white overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-4 mb-10">
+          <div className="flex items-center justify-between gap-4 mb-6">
             <Reveal variant="up">
               <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d]">
                 Marché Local
@@ -264,20 +264,44 @@ export const HomePage: React.FC = () => {
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
+        </div>
 
+        {/* Bandeau flux en direct des prix du marché (style badges flux PayDunya) */}
+        {produits.length > 0 && (
+          <div className="mb-8 py-2">
+            <div className="animate-marquee-left gap-3 px-3">
+              {[...produits, ...produits].map((p, i) => (
+                <Link
+                  key={`ticker-${p.id}-${i}`}
+                  to={`/marche?q=${encodeURIComponent(p.titre)}`}
+                  className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#edfbf3] hover:bg-emerald-100 border border-emerald-200/80 text-xs font-bold text-[#08341d] transition-colors shrink-0"
+                >
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <span className="max-w-[160px] truncate">{p.titre}</span>
+                  <span className="text-emerald-700 font-extrabold tabular-nums">
+                    {p.prixUnitaire.toLocaleString('fr-FR')} F
+                  </span>
+                  <span className="text-slate-500 font-medium">· {p.localisation}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {produits.slice(0, 4).map((p, idx) => (
-              <Reveal key={p.id} variant="zoom" delay={idx * 75}>
+              <Reveal key={p.id} variant="zoom" delay={idx * 80}>
                 <Link
                   to={`/marche?q=${encodeURIComponent(p.titre)}`}
-                  className="h-full group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1.5 active:scale-[0.98] transition-all duration-300 flex flex-col"
+                  className="h-full group bg-white border border-emerald-100 hover:border-emerald-300 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1.5 active:scale-[0.98] transition-all duration-300 flex flex-col"
                 >
                   <div className="relative h-52 bg-emerald-50 overflow-hidden">
                     {p.imageUrl ? (
                       <img
                         src={p.imageUrl}
                         alt={p.titre}
-                        className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-500 ease-out"
+                        className="w-full h-full object-cover group-hover:scale-[1.07] transition-transform duration-500 ease-out"
                         loading="lazy"
                       />
                     ) : (
@@ -285,8 +309,9 @@ export const HomePage: React.FC = () => {
                         <Sprout className="w-10 h-10" />
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                    <span className="absolute bottom-3 left-3.5 px-3 py-1 rounded-full bg-white/95 text-[#08341d] text-xs font-extrabold tabular-nums shadow-xs">
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+                    <span className="absolute bottom-3 left-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 text-[#08341d] text-xs font-extrabold tabular-nums shadow-xs">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                       {p.prixUnitaire.toLocaleString('fr-FR')} F
                     </span>
                     <span className="absolute bottom-3 right-3.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-xs text-white text-[11px] font-semibold">
@@ -294,10 +319,11 @@ export const HomePage: React.FC = () => {
                       {p.localisation}
                     </span>
                   </div>
-                  <div className="p-4 flex-1 flex items-center">
+                  <div className="p-4 flex-1 flex items-center justify-between gap-2">
                     <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2 group-hover:text-emerald-800 transition-colors">
                       {p.titre}
                     </h3>
+                    <ArrowRight className="w-4 h-4 text-emerald-700 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all shrink-0" />
                   </div>
                 </Link>
               </Reveal>
@@ -333,25 +359,28 @@ export const HomePage: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
             {formations.slice(0, 2).map((f, idx) => (
-              <Reveal key={f.id} variant="up" delay={idx * 90}>
+              <Reveal key={f.id} variant={idx % 2 === 0 ? 'left' : 'right'} delay={idx * 100}>
                 <Link
                   to={`/formations/${f.codePublic || f.id}`}
-                  className="h-full group bg-white border border-slate-200/80 rounded-3xl overflow-hidden hover:border-emerald-400 hover:shadow-xl hover:-translate-y-1 active:scale-[0.98] transition-all duration-300 flex flex-col sm:flex-row"
+                  className="h-full group bg-[#f4faf6] hover:bg-white border border-emerald-200/70 hover:border-emerald-400 rounded-3xl overflow-hidden hover:shadow-xl hover:-translate-y-1.5 active:scale-[0.98] transition-all duration-300 flex flex-col sm:flex-row"
                 >
-                  <div className="sm:w-52 h-48 sm:h-auto bg-emerald-50 shrink-0 overflow-hidden">
+                  <div className="relative sm:w-56 h-52 sm:h-auto bg-emerald-100 shrink-0 overflow-hidden">
                     {f.imageUrl && (
                       <img
                         src={f.imageUrl}
                         alt={f.titre}
-                        className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-500 ease-out"
+                        className="w-full h-full object-cover group-hover:scale-[1.08] transition-transform duration-500 ease-out"
                         loading="lazy"
                       />
                     )}
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 text-[#08341d] text-[11px] font-extrabold shadow-xs">
+                      7 j gratuits
+                    </span>
                   </div>
                   <div className="p-6 flex-1 flex flex-col justify-between gap-4">
-                    <div className="space-y-2">
+                    <div className="space-y-2.5">
                       {f.culture && (
-                        <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold">
+                        <span className="inline-block px-3 py-1 rounded-full bg-white border border-emerald-200 text-emerald-800 text-xs font-bold">
                           {f.culture.nom}
                         </span>
                       )}
@@ -359,10 +388,15 @@ export const HomePage: React.FC = () => {
                         {f.titre}
                       </h3>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#08341d]">
-                      Ouvrir le cours{' '}
-                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-200" />
-                    </span>
+                    <div className="flex items-center justify-between pt-2 border-t border-emerald-100">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#08341d]">
+                        Ouvrir le cours{' '}
+                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1.5 transition-transform duration-200" />
+                      </span>
+                      <span className="text-xs font-extrabold text-emerald-700 tabular-nums">
+                        {(f.prixFcfa || 1500).toLocaleString('fr-FR')} F
+                      </span>
+                    </div>
                   </div>
                 </Link>
               </Reveal>

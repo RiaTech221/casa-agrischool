@@ -66,6 +66,14 @@ export const FormationsPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
   const [loading, setLoading] = useState(true);
   const [enrollingId, setEnrollingId] = useState<number | null>(null);
+  const [activeStepIdx, setActiveStepIdx] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setActiveStepIdx((prev) => (prev + 1) % JOURNEY_STEPS.length);
+    }, 2400);
+    return () => window.clearInterval(id);
+  }, []);
 
   const fetchData = async () => {
     try {
@@ -125,25 +133,24 @@ export const FormationsPage: React.FC = () => {
 
   return (
     <div className="bg-white">
-      {/* HERO OBLIQUE — exact rendu #/catalog du FabLab */}
+      {/* HERO OBLIQUE ILLUSTRÉ — Zéro texte résiduel */}
       <ObliqueHero
         eyebrow="CASA AGRISCHOOL · CASAMANCE"
         title="Apprenez. Cultivez. Réussissez."
-        subtitle="Vidéos pratiques, fiches PDF et attestations pour les cultures de Casamance."
         actions={
           !isAuthenticated ? (
             <>
               <a
                 href="#courses-section"
-                className="px-5 py-3 rounded-lg bg-white text-[#08341d] hover:bg-emerald-50 font-bold text-sm transition-colors shadow-sm"
+                className="px-5 py-3 rounded-full bg-white text-[#08341d] hover:bg-emerald-50 active:scale-[0.97] font-bold text-sm transition-all shadow-md"
               >
                 Explorer les formations
               </a>
               <Link
                 to="/marche"
-                className="px-5 py-3 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/25 font-bold text-sm transition-colors"
+                className="px-5 py-3 rounded-full bg-black/30 hover:bg-black/45 backdrop-blur-md text-white border border-white/30 active:scale-[0.97] font-bold text-sm transition-all"
               >
-                Visiter le Marché Local
+                Marché Local
               </Link>
             </>
           ) : isExpert ? (
@@ -164,21 +171,37 @@ export const FormationsPage: React.FC = () => {
         ]}
       />
 
-      {/* BANDE 4 ÉTAPES — uniquement sur la vitrine publique */}
+      {/* BANDE 4 ÉTAPES — Animation cyclique douce style PayDunya */}
       {!isAuthenticated && (
         <section className="py-14 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-              {JOURNEY_STEPS.map((s, idx) => (
-                <Reveal key={s.num} variant="up" delay={idx * 70}>
-                  <div className="bg-white border border-slate-200/80 rounded-2xl px-6 py-5 flex items-center gap-4 hover:border-emerald-300 hover:shadow-sm hover:-translate-y-0.5 transition-all duration-300">
-                    <span className="w-10 h-10 rounded-xl bg-emerald-50 text-[#08341d] text-xs font-extrabold flex items-center justify-center shrink-0">
-                      {s.num}
-                    </span>
-                    <h3 className="font-bold text-slate-900 text-sm sm:text-base">{s.title}</h3>
-                  </div>
-                </Reveal>
-              ))}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+              {JOURNEY_STEPS.map((s, idx) => {
+                const isActive = activeStepIdx === idx;
+                return (
+                  <Reveal key={s.num} variant="up" delay={idx * 70}>
+                    <div
+                      onMouseEnter={() => setActiveStepIdx(idx)}
+                      className={`rounded-2xl px-6 py-5 flex items-center gap-4 border transition-all duration-400 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                        isActive
+                          ? 'bg-[#edfbf3] border-emerald-400 shadow-md -translate-y-1'
+                          : 'bg-white border-slate-200/80 hover:border-emerald-300'
+                      }`}
+                    >
+                      <span
+                        className={`w-10 h-10 rounded-xl text-xs font-extrabold flex items-center justify-center shrink-0 transition-all duration-300 ${
+                          isActive
+                            ? 'bg-emerald-600 text-white scale-110 shadow-xs'
+                            : 'bg-emerald-50 text-[#08341d]'
+                        }`}
+                      >
+                        {s.num}
+                      </span>
+                      <h3 className="font-bold text-slate-900 text-sm sm:text-base">{s.title}</h3>
+                    </div>
+                  </Reveal>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -290,7 +313,10 @@ export const FormationsPage: React.FC = () => {
               }
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 pt-2">
+            <div
+              key={`${activeTab}-${cultureFilter || 'all'}`}
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 pt-2"
+            >
               {displayedFormations.map((f, idx) => {
                 const enrolled = isEnrolled(f.id);
                 const CultureIcon = getCultureIcon(f.culture?.nom);
@@ -298,19 +324,20 @@ export const FormationsPage: React.FC = () => {
                 const tag = getCourseThemeTag(f);
 
                 return (
-                  <Reveal key={f.id} variant="zoom" delay={(idx % 6) * 65}>
                   <article
-                    className="h-full group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
+                    key={f.id}
+                    style={{ animationDelay: `${(idx % 6) * 75}ms` }}
+                    className="animate-card-enter h-full group bg-white border border-emerald-100 hover:border-emerald-300 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
                   >
-                    {/* Zone média visuelle riche (photo réelle + voile émeraude + zoom fluide) */}
-                    <div className="relative h-52 bg-[#08341d] overflow-hidden">
+                    {/* Zone média visuelle riche (photo réelle lumineuse + zoom fluide) */}
+                    <div className="relative h-52 bg-emerald-50 overflow-hidden">
                       <img
                         src={coverImg}
                         alt={f.titre}
                         loading="lazy"
-                        className="w-full h-full object-cover opacity-80 group-hover:scale-110 transition-transform duration-500"
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#08341d]/85 via-[#08341d]/25 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#06251c]/70 via-transparent to-transparent" />
 
                       <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-bold">
                         <CultureIcon className="w-3.5 h-3.5" />
@@ -360,7 +387,6 @@ export const FormationsPage: React.FC = () => {
                       </span>
                     </Link>
                   </article>
-                  </Reveal>
                 );
               })}
             </div>

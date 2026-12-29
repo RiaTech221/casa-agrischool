@@ -23,27 +23,27 @@ interface ObliqueHeroProps {
  */
 function getSectionHeroImage(pathname: string): string {
   if (pathname.startsWith('/formations')) {
-    // Mains d'agriculteur plantant de jeunes pousses vertes en plein champ
-    return 'https://images.unsplash.com/photo-1592419044706-39796d40f98b?w=1800&auto=format&fit=crop&q=85';
+    // Mains d'agriculteur plantant de jeunes pousses vertes en plein champ (vérifié chargé)
+    return 'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=1600&auto=format&fit=crop&q=85';
   }
   if (pathname.startsWith('/marche')) {
     // Étal coloré de tomates fraîches, piments, légumes du marché local
-    return 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=1800&auto=format&fit=crop&q=85';
+    return 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=1600&auto=format&fit=crop&q=85';
   }
   if (pathname.startsWith('/alertes')) {
-    // Irrigation et gouttelettes sur jeunes cultures maraîchères
-    return 'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=1800&auto=format&fit=crop&q=85';
+    // Jeunes plants en pépinière maraîchère
+    return 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1600&auto=format&fit=crop&q=85';
   }
   if (pathname.startsWith('/forum')) {
-    // Producteurs échangeant ensemble dans une parcelle verte
-    return 'https://images.unsplash.com/photo-1595855759920-86582396756a?w=1800&auto=format&fit=crop&q=85';
+    // Récolte et échange communautaire sur la parcelle
+    return 'https://images.unsplash.com/photo-1595855759920-86582396756a?w=1600&auto=format&fit=crop&q=85';
   }
   if (pathname.startsWith('/contact')) {
     // Champ maraîcher ensoleillé et verdoyant
-    return 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1800&auto=format&fit=crop&q=85';
+    return 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1600&auto=format&fit=crop&q=85';
   }
   // Accueil : parcelle maraîchère luxuriante sous le soleil
-  return 'https://images.unsplash.com/photo-1523741543316-beb7fc7023d8?w=1800&auto=format&fit=crop&q=85';
+  return 'https://images.unsplash.com/photo-1523741543316-beb7fc7023d8?w=1600&auto=format&fit=crop&q=85';
 }
 
 export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
@@ -81,15 +81,15 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
 
   return (
     <section className="relative overflow-hidden bg-[#06251c] text-white">
-      {/* Photo parlante lumineuse (opacity-95) + léger dégradé directionnel gauche pour garder l'image bien visible */}
+      {/* Photo parlante lumineuse + léger voile directionnel à gauche uniquement pour préserver les couleurs de la photo */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <img
           src={heroBg}
           alt=""
-          className="w-full h-full object-cover opacity-95 animate-hero-kenburns"
+          className="w-full h-full object-cover opacity-100 animate-hero-kenburns"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#052116]/85 via-[#072b1c]/55 to-[#052116]/25" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#052116]/60 via-transparent to-[#052116]/30" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#06251c]/75 via-[#08341d]/38 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#06251c]/45 via-transparent to-black/15" />
       </div>
 
       <div

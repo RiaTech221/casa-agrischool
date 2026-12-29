@@ -15,7 +15,7 @@ interface ZoneInfo {
 }
 
 const ZONES: ZoneInfo[] = [
-  { name: 'Bignona', x: 158, y: 74, specialite: 'Piment · Tomate · Mangue' },
+  { name: 'Bignona', x: 158, y: 76, specialite: 'Piment · Tomate · Mangue' },
   { name: 'Oussouye', x: 96, y: 186, specialite: 'Gombo · Maraîchage côtier' },
   { name: 'Ziguinchor', x: 196, y: 148, specialite: 'Oignon · Marché central' },
   { name: 'Nyassia', x: 222, y: 204, specialite: 'Tomate Mongal F1 · Piment' },
@@ -28,7 +28,7 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
   const [selectedIdx, setSelectedIdx] = useState<number>(2);
   const [paused, setPaused] = useState<boolean>(false);
 
-  // Rotation automatique vivante entre les 5 bassins (style PayDunya carte 7 pays, pause au survol)
+  // Rotation automatique vivante entre les 5 bassins (pause au survol)
   useEffect(() => {
     if (paused) return;
     const id = window.setInterval(() => {
@@ -49,28 +49,31 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
     <section
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="relative overflow-hidden bg-gradient-to-br from-[#06251c] via-[#08341d] to-[#0d4d2c] text-white rounded-3xl p-6 sm:p-10 shadow-2xl border border-emerald-800/60"
+      className="relative overflow-hidden bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-emerald-200/80"
     >
-      {/* Orbes ambiants animés (style PayDunya dark map) */}
+      {/* Halo menthe très doux en arrière-plan */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-emerald-400/15 blur-3xl animate-orb-breath"
+        className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-emerald-100/70 blur-3xl animate-orb-breath"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-lime-300/12 blur-3xl animate-orb-breath-delayed"
+        className="pointer-events-none absolute -bottom-24 -left-20 w-72 h-72 rounded-full bg-sky-100/60 blur-3xl animate-orb-breath-delayed"
       />
 
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        {/* Carte interactive sombre avec flux animés & ondes radar */}
-        <div className="lg:col-span-7 bg-[#041b14]/80 backdrop-blur-md rounded-2xl border border-white/10 p-4 sm:p-5 shadow-inner">
+        {/* Carte interactive vert menthe clair (palette Casa AgriSchool) + animations PayDunya */}
+        <div className="lg:col-span-7 bg-[#edfbf3] rounded-2xl border border-emerald-200/80 p-4 sm:p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-extrabold uppercase tracking-[0.14em] text-emerald-300 flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5" />
-              Bassin maraîcher · Casamance
+            <span className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#0b4f32] flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+              Bassins maraîchers de Casamance
             </span>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-200/80">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-emerald-200 text-[11px] font-bold text-emerald-800">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              </span>
               En direct
             </span>
           </div>
@@ -82,37 +85,49 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
             aria-label="Carte interactive animée des bassins maraîchers de Casamance"
           >
             <defs>
-              <pattern id="casaDots" width="18" height="18" patternUnits="userSpaceOnUse">
-                <circle cx="2" cy="2" r="1" fill="#34d399" opacity="0.16" />
+              <pattern id="casaMintDots" width="18" height="18" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="1" fill="#10b981" opacity="0.16" />
               </pattern>
-              <linearGradient id="riverGlow" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.25" />
-                <stop offset="50%" stopColor="#34d399" stopOpacity="0.85" />
-                <stop offset="100%" stopColor="#a3e635" stopOpacity="0.4" />
-              </linearGradient>
             </defs>
 
-            {/* Trame pointillée façon carte PayDunya */}
-            <rect x="0" y="0" width="460" height="260" rx="16" fill="url(#casaDots)" />
+            {/* Trame pointillée légère */}
+            <rect x="0" y="0" width="460" height="260" rx="16" fill="url(#casaMintDots)" />
 
-            {/* Silhouette organique de la Casamance */}
+            {/* Silhouette organique de la Casamance en vert menthe frais */}
             <path
               d="M 42,60 C 120,30 280,35 420,65 L 432,195 C 320,235 160,240 55,210 Z"
-              fill="#0d4d2c"
-              fillOpacity="0.38"
+              fill="#d1fae5"
+              fillOpacity="0.85"
               stroke="#34d399"
-              strokeOpacity="0.35"
-              strokeWidth="1.5"
+              strokeWidth="2"
             />
 
-            {/* Fleuve Casamance lumineux */}
+            {/* Fleuve Casamance bleu ciel + courant animé */}
             <path
               d="M 48,170 C 130,155 215,155 290,132 C 345,115 390,105 425,98"
               fill="none"
-              stroke="url(#riverGlow)"
-              strokeWidth="5"
+              stroke="#7dd3fc"
+              strokeWidth="7"
               strokeLinecap="round"
             />
+            <path
+              d="M 48,170 C 130,155 215,155 290,132 C 345,115 390,105 425,98"
+              fill="none"
+              stroke="#e0f2fe"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              className="animate-river-flow"
+            />
+            <text
+              x="275"
+              y="162"
+              fontSize="11"
+              fontWeight="700"
+              fill="#0284c7"
+              opacity="0.85"
+            >
+              Fleuve Casamance
+            </text>
 
             {/* Liaisons animées vers le marché central (Ziguinchor) */}
             {ZONES.filter((z) => z.name !== 'Ziguinchor').map((z) => {
@@ -124,15 +139,15 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
                   y1={z.y}
                   x2={HUB.x}
                   y2={HUB.y}
-                  stroke={isActive ? '#a3e635' : '#34d399'}
-                  strokeWidth={isActive ? 2.4 : 1.3}
-                  strokeOpacity={isActive ? 0.95 : 0.35}
+                  stroke={isActive ? '#059669' : '#34d399'}
+                  strokeWidth={isActive ? 2.6 : 1.4}
+                  strokeOpacity={isActive ? 0.95 : 0.45}
                   className="animate-dash-flow transition-all duration-300"
                 />
               );
             })}
 
-            {/* Points interactifs avec ondes radar */}
+            {/* Points interactifs avec ondes radar émeraude */}
             {ZONES.map((zone, idx) => {
               const isSelected = idx === selectedIdx;
               const count = countForZone(zone.name);
@@ -146,27 +161,27 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
                     <circle
                       cx={zone.x}
                       cy={zone.y}
-                      r="14"
-                      fill="#a3e635"
+                      r="15"
+                      fill="#10b981"
                       className="animate-radar-ping"
                     />
                   )}
                   <circle
                     cx={zone.x}
                     cy={zone.y}
-                    r={isSelected ? 12 : 8}
-                    fill={isSelected ? '#a3e635' : '#10b981'}
-                    stroke="#06251c"
-                    strokeWidth="2.5"
+                    r={isSelected ? 13 : 9.5}
+                    fill={isSelected ? '#08341d' : '#0f7644'}
+                    stroke="#ffffff"
+                    strokeWidth="3"
                     className="transition-all duration-300"
                   />
                   <text
                     x={zone.x}
-                    y={zone.y - 16}
+                    y={zone.y - 18}
                     textAnchor="middle"
-                    fontSize={isSelected ? '13' : '11'}
-                    fontWeight={isSelected ? '800' : '600'}
-                    fill={isSelected ? '#ffffff' : '#a7f3d0'}
+                    fontSize={isSelected ? '13.5' : '12'}
+                    fontWeight={isSelected ? '800' : '700'}
+                    fill="#06251c"
                   >
                     {zone.name}
                   </text>
@@ -175,9 +190,9 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
                       x={zone.x}
                       y={zone.y + 3.5}
                       textAnchor="middle"
-                      fontSize="9"
-                      fontWeight="900"
-                      fill="#06251c"
+                      fontSize="9.5"
+                      fontWeight="800"
+                      fill="#ffffff"
                     >
                       {count}
                     </text>
@@ -188,31 +203,46 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
           </svg>
         </div>
 
-        {/* Panneau dynamique synchronisé avec la zone active */}
+        {/* Panneau dynamique synchronisé "Au plus près des parcelles" */}
         <div className="lg:col-span-5 space-y-5">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">
-            Au plus près des parcelles
-          </h2>
+          <div className="space-y-1.5">
+            <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-extrabold uppercase tracking-wider">
+              5 zones actives
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d] leading-tight">
+              Au plus près des parcelles
+            </h2>
+          </div>
 
           <div
             key={activeZone.name}
-            className="animate-fade-up bg-white/10 backdrop-blur-md rounded-2xl border border-white/15 p-5 space-y-4 shadow-lg"
+            className="animate-card-enter bg-[#f4faf6] rounded-2xl border border-emerald-200/80 p-5 space-y-4 shadow-xs"
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xl font-extrabold text-white">{activeZone.name}</h3>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-xs font-extrabold">
-                <Store className="w-3.5 h-3.5" />
+              <h3 className="text-xl font-extrabold text-[#08341d]">{activeZone.name}</h3>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-emerald-200 text-emerald-800 text-xs font-extrabold shadow-2xs">
+                <Store className="w-3.5 h-3.5 text-emerald-600" />
                 {activeCount} offre{activeCount > 1 ? 's' : ''}
               </span>
             </div>
 
-            <p className="text-sm font-semibold text-emerald-100/90">
+            <p className="text-sm font-semibold text-slate-600">
               {activeZone.specialite}
             </p>
 
+            {/* Barre de progression cyclique fluide */}
+            <div className="h-1 w-full rounded-full bg-emerald-200/60 overflow-hidden">
+              <div
+                key={`bar-${activeZone.name}-${paused ? 'p' : 'r'}`}
+                className={`h-full bg-emerald-600 rounded-full ${
+                  paused ? 'w-full' : 'animate-progress-fill'
+                }`}
+              />
+            </div>
+
             <Link
               to={`/marche?localisation=${encodeURIComponent(activeZone.name)}`}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-white text-[#08341d] text-xs sm:text-sm font-extrabold hover:bg-emerald-50 active:scale-[0.97] transition-all shadow-sm group"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-[#08341d] hover:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold active:scale-[0.97] transition-all shadow-sm group"
             >
               <span>Voir le marché à {activeZone.name}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -225,10 +255,10 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
                 key={z.name}
                 type="button"
                 onClick={() => setSelectedIdx(idx)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer border ${
                   idx === selectedIdx
-                    ? 'bg-[#a3e635] text-[#06251c] shadow-xs scale-105'
-                    : 'bg-white/10 text-emerald-100 hover:bg-white/20'
+                    ? 'bg-[#08341d] text-white border-[#08341d] shadow-xs scale-105'
+                    : 'bg-white text-slate-700 border-emerald-200 hover:border-emerald-500 hover:bg-emerald-50'
                 }`}
               >
                 {z.name}

@@ -153,6 +153,49 @@
   animation: pdRadarPing 2.2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
 }
 
+/* Entrée fluide de cartes lors d'un filtrage ou changement d'onglet */
+@keyframes pdCardEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-card-enter {
+  animation: pdCardEnter 0.45s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+/* Barre de progression cyclique (ex: carte Casamance) */
+@keyframes pdProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-progress-fill {
+  transform-origin: left center;
+  animation: pdProgressFill 3.6s linear forwards;
+}
+
+/* Flux doux sur le fleuve Casamance */
+@keyframes pdRiverFlow {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+.animate-river-flow {
+  stroke-dasharray: 12 12;
+  animation: pdRiverFlow 2.6s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-kenburns,
   .animate-fade-up,
@@ -163,7 +206,10 @@
   .animate-marquee-left,
   .animate-float-gentle,
   .animate-dash-flow,
-  .animate-radar-ping {
+  .animate-radar-ping,
+  .animate-card-enter,
+  .animate-progress-fill,
+  .animate-river-flow {
     animation: none !important;
   }
 }
