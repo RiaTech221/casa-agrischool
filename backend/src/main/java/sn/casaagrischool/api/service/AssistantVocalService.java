@@ -234,19 +234,25 @@ public class AssistantVocalService {
                 "generationConfig", generationConfig
         );
 
-        String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/"
-                + geminiModel + ":generateContent?key=" + geminiApiKey.trim();
-
-        HttpRequest httpRequest = HttpRequest.newBuilder()
-                .uri(URI.create(endpoint))
-                .timeout(Duration.ofSeconds(25))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)))
-                .build();
-
-        HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            log.warn("Gemini multimodal HTTP {} : {}", response.statusCode(), response.body());
+        String payloadJson = objectMapper.writeValueAsString(body);
+        List<String> candidateModels = List.of(geminiModel, "gemini-2.0-flash");
+        HttpResponse<String> response = null;
+        for (String model : candidateModels) {
+            String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/"
+                    + model + ":generateContent?key=" + geminiApiKey.trim();
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(endpoint))
+                    .timeout(Duration.ofSeconds(25))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(payloadJson))
+                    .build();
+            response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                break;
+            }
+            log.warn("Gemini model {} HTTP {} : {}", model, response.statusCode(), response.body());
+        }
+        if (response == null || response.statusCode() < 200 || response.statusCode() >= 300) {
             return null;
         }
 
@@ -330,6 +336,11 @@ public class AssistantVocalService {
                     .build();
 
             HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 429) {
+                log.warn("Gemini TTS HTTP 429 (rate limit), nouvelle tentative dans 2.5s...");
+                Thread.sleep(2500);
+                response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+            }
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 log.warn("Gemini TTS HTTP {} : {}", response.statusCode(), response.body());
                 return null;

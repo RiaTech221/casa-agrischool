@@ -126,6 +126,7 @@ export const VoiceAssistantWidget: React.FC = () => {
 
   // Lecteur audio réponse IA (vitesse 1× / 0.8×)
   const [playingTurnId, setPlayingTurnId] = useState<number | null>(null);
+  const [loadingAudioTurnId, setLoadingAudioTurnId] = useState<number | null>(null);
   const [slowSpeed, setSlowSpeed] = useState(false);
   const [escalatingId, setEscalatingId] = useState<number | null>(null);
 
@@ -334,6 +335,44 @@ export const VoiceAssistantWidget: React.FC = () => {
       setErrorMsg('Connexion instable. Réessayez dans un instant.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const playOrFetchTurnAudio = async (turn: TurnItem) => {
+    if (turn.reply.audioReponseBase64) {
+      playTurnAudio(turn.id, turn.reply.audioReponseBase64, turn.reply.audioReponseMimeType);
+      return;
+    }
+    if (loadingAudioTurnId === turn.id) return;
+    setLoadingAudioTurnId(turn.id);
+    try {
+      const res = await api.post<{ audioBase64?: string; mimeType?: string }>('/assistant/tts', {
+        texte: turn.reply.reponse,
+        langue: turn.reply.langue || lang,
+      });
+      if (res.data?.audioBase64) {
+        const b64 = res.data.audioBase64;
+        const mime = res.data.mimeType || 'audio/wav';
+        setTurns((prev) =>
+          prev.map((t) =>
+            t.id === turn.id
+              ? {
+                  ...t,
+                  reply: {
+                    ...t.reply,
+                    audioReponseBase64: b64,
+                    audioReponseMimeType: mime,
+                  },
+                }
+              : t
+          )
+        );
+        playTurnAudio(turn.id, b64, mime);
+      }
+    } catch {
+      setErrorMsg("L'audio IA est momentanément saturé, réessayez dans 5 secondes.");
+    } finally {
+      setLoadingAudioTurnId(null);
     }
   };
 
@@ -571,18 +610,16 @@ export const VoiceAssistantWidget: React.FC = () => {
                       <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-emerald-200/60">
                         <button
                           type="button"
-                          disabled={!hasWav}
-                          onClick={() =>
-                            playTurnAudio(
-                              turn.id,
-                              turn.reply.audioReponseBase64,
-                              turn.reply.audioReponseMimeType
-                            )
-                          }
-                          className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl bg-white hover:bg-emerald-50 disabled:opacity-40 text-slate-700 border border-slate-200 text-[11px] font-bold cursor-pointer"
+                          disabled={loadingAudioTurnId === turn.id}
+                          onClick={() => playOrFetchTurnAudio(turn)}
+                          className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl bg-white hover:bg-emerald-50 disabled:opacity-50 text-slate-700 border border-slate-200 text-[11px] font-bold cursor-pointer"
                         >
-                          <RotateCcw className="w-3 h-3" />
-                          <span>Réécouter</span>
+                          {loadingAudioTurnId === turn.id ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <RotateCcw className="w-3 h-3" />
+                          )}
+                          <span>{hasWav ? 'Réécouter' : 'Écouter'}</span>
                         </button>
 
                         <button
