@@ -28,11 +28,19 @@ public class FormationService {
 
     private final LeconValidationRepository leconValidationRepository;
 
+    @Transactional
     public List<Formation> getAllPublishedFormations(Long cultureId) {
-        if (cultureId != null) {
-            return formationRepository.findByCultureIdAndStatut(cultureId, StatutContenu.PUBLIE);
+        List<Formation> list = (cultureId != null)
+                ? formationRepository.findByCultureIdAndStatut(cultureId, StatutContenu.PUBLIE)
+                : formationRepository.findByStatut(StatutContenu.PUBLIE);
+        // Garantir que chaque formation possède un codePublic non devinable
+        for (Formation f : list) {
+            if (f.getCodePublic() == null || f.getCodePublic().isBlank()) {
+                f.ensureCodePublic();
+                formationRepository.save(f);
+            }
         }
-        return formationRepository.findByStatut(StatutContenu.PUBLIE);
+        return list;
     }
 
     public Formation getFormationById(Long id) {
@@ -42,14 +50,7 @@ public class FormationService {
 
     public Formation getFormationByRef(String ref) {
         return formationRepository.findByCodePublic(ref)
-                .orElseGet(() -> {
-                    try {
-                        Long id = Long.parseLong(ref);
-                        return getFormationById(id);
-                    } catch (NumberFormatException ex) {
-                        throw new ResourceNotFoundException("Formation introuvable : " + ref);
-                    }
-                });
+                .orElseThrow(() -> new ResourceNotFoundException("Formation introuvable : " + ref));
     }
 
     public Module getModuleById(Long id) {
