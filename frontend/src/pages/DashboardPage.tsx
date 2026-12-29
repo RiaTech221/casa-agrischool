@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  Sprout, Award, Bell, BookOpen, MessageSquare, Tractor, Store,
-  ArrowRight, CheckCircle2, AlertTriangle, ShieldCheck, Plus, Sparkles 
-} from 'lucide-react';
+import { Tractor, Store, MessageSquare, ArrowRight } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
 import { Exploitation, Alerte, Formation, QuestionForum } from '../types';
+
+function getShortCourseLabel(f: Formation): string {
+  const lower = f.titre.toLowerCase();
+  if (lower.includes('irrigation')) return 'Irrigation';
+  if (lower.includes('compost')) return 'Compostage';
+  return f.culture?.nom || f.titre.split(' ').slice(0, 2).join(' ');
+}
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
@@ -21,302 +25,313 @@ export const DashboardPage: React.FC = () => {
     const fetchData = async () => {
       try {
         const [expRes, altRes, formRes, mesCoursRes, forumRes] = await Promise.all([
-          api.get<Exploitation[]>('/exploitations'),
-          api.get<Alerte[]>('/alertes'),
-          api.get<Formation[]>('/formations'),
+          api.get<Exploitation[]>('/exploitations').catch(() => ({ data: [] })),
+          api.get<Alerte[]>('/alertes').catch(() => ({ data: [] })),
+          api.get<Formation[]>('/formations').catch(() => ({ data: [] })),
           api.get<Formation[]>('/formations/mes-cours').catch(() => ({ data: [] })),
-          api.get<QuestionForum[]>('/forum/questions')
+          api.get<QuestionForum[]>('/forum/questions').catch(() => ({ data: [] })),
         ]);
-        setExploitations(expRes.data);
-        setAlertes(altRes.data);
-        setFormations(formRes.data);
-        setMesCours(mesCoursRes.data);
-        setRecentQuestions(forumRes.data.slice(0, 3));
-      } catch (err) {
-        console.error('Erreur chargement dashboard', err);
+        setExploitations(expRes.data || []);
+        setAlertes(altRes.data || []);
+        setFormations(formRes.data || []);
+        setMesCours(mesCoursRes.data || []);
+        setRecentQuestions((forumRes.data || []).slice(0, 3));
       } finally {
         setLoading(false);
       }
     };
-
     fetchData();
   }, []);
 
   if (loading) {
     return (
-      <div className="py-20 flex justify-center items-center">
-        <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+      <div className="py-24 flex justify-center items-center">
+        <div className="w-10 h-10 border-4 border-[#08341d] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
-  const totalCultures = exploitations.reduce((acc, exp) => acc + (exp.culturesDeclarees?.length || 0), 0);
-  const unreadAlerts = alertes.filter(a => !a.lu);
+  // Données graphiques 100 % dynamiques BDD
+  const totalSurfaceHa = exploitations.reduce((acc, e) => acc + (e.superficie || 0), 0);
+  const cultivatedSurfaceHa = exploitations.reduce(
+    (acc, e) =>
+      acc +
+      (e.culturesDeclarees || []).reduce((cAcc, c) => cAcc + (c.superficieCultivee || 0), 0),
+    0
+  );
+  const cultivatedPct =
+    totalSurfaceHa > 0 ? Math.min(100, Math.round((cultivatedSurfaceHa / totalSurfaceHa) * 100)) : 0;
+
+  const maxLecons = Math.max(
+    2,
+    ...formations.map((f) =>
+      (f.modules || []).reduce((acc, m) => acc + (m.lecons?.length || 0), 0)
+    )
+  );
+  const barChartData = formations.slice(0, 6).map((f) => {
+    const leconsCount = (f.modules || []).reduce((acc, m) => acc + (m.lecons?.length || 0), 0) || 2;
+    const isEnrolled = mesCours.some((m) => m.id === f.id);
+    const pct = Math.max(25, Math.round((leconsCount / maxLecons) * 100));
+    return {
+      id: f.id,
+      ref: f.codePublic || String(f.id),
+      label: getShortCourseLabel(f),
+      leconsCount,
+      isEnrolled,
+      pct,
+    };
+  });
+
+  const radius = 54;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - cultivatedPct / 100);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Welcome Banner */}
-      <div className="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center space-x-2 bg-emerald-700/50 border border-emerald-500/30 px-3 py-1 rounded-full text-xs font-semibold text-emerald-200">
-              <Sprout className="w-3.5 h-3.5 text-emerald-300" />
-              <span>Saison maraîchère en cours • Casamance</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black">
-              Bonjour, {user?.prenom} {user?.nom} !
-            </h1>
-            <p className="text-emerald-100 text-sm max-w-xl">
-              Bienvenue sur votre espace Casa AgriSchool. Vos cultures déclarées sont surveillées en temps réel.
-            </p>
-          </div>
+    <div className="max-w-7xl mx-auto px-5 sm:px-8 py-7 space-y-6 animate-fade-up">
+      {/* 4 KPI Cards unifiées (1re vert forêt plein, 3 blanches) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <Link
+          to="/formations"
+          className="rounded-2xl bg-gradient-to-br from-[#08341d] to-[#146c3e] text-white p-6 shadow-sm hover:shadow-md transition-all"
+        >
+          <p className="text-xs font-semibold text-emerald-100/90">Formations</p>
+          <p className="text-3xl font-extrabold mt-2 tabular-nums">
+            {mesCours.length > 0 ? mesCours.length : formations.length}
+          </p>
+        </Link>
 
-          <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-4 flex items-center space-x-4 shrink-0">
-            <div className="w-12 h-12 rounded-xl bg-amber-400 text-amber-950 flex items-center justify-center font-black shadow-md">
-              <Award className="w-7 h-7" />
-            </div>
-            <div>
-              <div className="text-2xl font-black text-white">{user?.points || 0} pts</div>
-              <div className="text-xs font-semibold text-emerald-200">
-                {user?.points! > 100 ? 'Agriculteur Confirmé ⭐' : 'Maraîcher Apprenant 🌱'}
-              </div>
-            </div>
-          </div>
-        </div>
+        <Link
+          to="/exploitations"
+          className="rounded-2xl bg-white border border-slate-200/70 p-6 hover:border-emerald-300 transition-all"
+        >
+          <p className="text-xs font-semibold text-slate-500">Parcelles</p>
+          <p className="text-3xl font-extrabold text-slate-900 mt-2 tabular-nums">
+            {exploitations.length}
+          </p>
+        </Link>
+
+        <Link
+          to="/profil"
+          className="rounded-2xl bg-white border border-slate-200/70 p-6 hover:border-emerald-300 transition-all"
+        >
+          <p className="text-xs font-semibold text-slate-500">Points acquis</p>
+          <p className="text-3xl font-extrabold text-slate-900 mt-2 tabular-nums">
+            {user?.points || 0}
+          </p>
+        </Link>
+
+        <Link
+          to="/alertes"
+          className="rounded-2xl bg-white border border-slate-200/70 p-6 hover:border-emerald-300 transition-all"
+        >
+          <p className="text-xs font-semibold text-slate-500">Alertes actives</p>
+          <p className="text-3xl font-extrabold text-slate-900 mt-2 tabular-nums">
+            {alertes.length}
+          </p>
+        </Link>
       </div>
 
-      {unreadAlerts.length > 0 && (
-        <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-5 shadow-sm space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2 text-amber-900 font-bold text-sm">
-              <AlertTriangle className="w-5 h-5 text-amber-600 animate-bounce" />
-              <span>{unreadAlerts.length} alerte(s) saisonnière(s) active(s) sur vos cultures</span>
-            </div>
-            <Link to="/alertes" className="text-xs font-bold text-amber-800 hover:text-amber-950 underline">
-              Tout afficher
+      {/* Graphiques : Barres verticales Formations + Donut Surface cultivée */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/70 p-6 sm:p-7 space-y-6">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+              Parcours disponibles
+            </h2>
+            <Link
+              to="/formations"
+              className="px-3.5 py-1.5 rounded-lg border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-700 transition-colors"
+            >
+              Catalogue →
             </Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {unreadAlerts.slice(0, 2).map(alt => (
-              <div key={alt.id} className="bg-white p-3.5 rounded-xl border border-amber-200 text-xs space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900">{alt.titre}</span>
-                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                    alt.niveau === 'URGENCE' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
-                  }`}>
-                    {alt.niveau}
-                  </span>
+
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-4 pt-2 items-end">
+            {barChartData.map((bar) => (
+              <Link
+                key={bar.id}
+                to={`/formations/${bar.ref}`}
+                className="flex flex-col items-center gap-2.5 group"
+              >
+                <div className="w-full max-w-[46px] h-44 rounded-xl bg-[#eef6f1] flex items-end overflow-hidden p-0.5">
+                  <div
+                    className={`w-full rounded-lg transition-all duration-700 ${
+                      bar.isEnrolled
+                        ? 'bg-gradient-to-t from-[#08341d] via-[#15803d] to-[#84cc16]'
+                        : 'bg-gradient-to-t from-[#08341d] via-[#116b3b] to-[#22c55e]'
+                    }`}
+                    style={{ height: `${bar.pct}%` }}
+                    title={`${bar.label} · ${bar.leconsCount} chapitres`}
+                  />
                 </div>
-                <p className="text-slate-600 line-clamp-2">{alt.message}</p>
-              </div>
+                <span className="text-[11px] font-semibold text-slate-600 group-hover:text-[#08341d] truncate max-w-full text-center">
+                  {bar.label}
+                </span>
+              </Link>
             ))}
           </div>
         </div>
-      )}
 
-      {/* Action rapide Volet Commercial (Marché Local) */}
-      <div className="bg-[#f2fbf6] border border-emerald-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-[#0b3d2e] text-white flex items-center justify-center shrink-0">
-            <Store className="w-5 h-5" />
+        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/70 p-6 sm:p-7 flex flex-col justify-between space-y-6">
+          <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+            Occupation des parcelles
+          </h2>
+
+          <div className="relative flex items-center justify-center">
+            <svg width="148" height="148" viewBox="0 0 148 148" className="-rotate-90">
+              <circle
+                cx="74"
+                cy="74"
+                r={radius}
+                fill="none"
+                stroke="#84cc16"
+                strokeWidth="16"
+              />
+              <circle
+                cx="74"
+                cy="74"
+                r={radius}
+                fill="none"
+                stroke="#08341d"
+                strokeWidth="16"
+                strokeDasharray={circumference}
+                strokeDashoffset={dashOffset}
+                strokeLinecap="round"
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
+                {cultivatedPct}%
+              </span>
+              <span className="text-[11px] font-medium text-slate-500">Cultivée</span>
+            </div>
           </div>
-          <div>
-            <h2 className="font-extrabold text-slate-900 text-base">
-              Marché Local Casamance — Vendez vos récoltes sans intermédiaire
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-              Exposez vos lots disponibles ou en pré-récolte directement aux consommateurs et commerçants locaux.
-            </p>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="px-3 py-2 rounded-xl bg-[#f4faf6] flex items-center justify-center gap-2 text-xs font-bold text-slate-700">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#08341d]" />
+              <span>{cultivatedSurfaceHa.toFixed(1)} ha</span>
+            </div>
+            <div className="px-3 py-2 rounded-xl bg-[#f4faf6] flex items-center justify-center gap-2 text-xs font-bold text-slate-700">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#84cc16]" />
+              <span>{totalSurfaceHa.toFixed(1)} ha tot.</span>
+            </div>
           </div>
         </div>
+      </div>
+
+      {/* 3 raccourcis propres */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Link
+          to="/exploitations"
+          className="bg-white rounded-2xl border border-slate-200/70 hover:border-emerald-400 p-5 flex items-center justify-between gap-3 transition-all"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#f4faf6] text-[#08341d] flex items-center justify-center shrink-0">
+              <Tractor className="w-5 h-5" />
+            </div>
+            <span className="text-sm font-bold text-slate-900">Gérer mes parcelles</span>
+          </div>
+          <ArrowRight className="w-4 h-4 text-emerald-800" />
+        </Link>
+
         <Link
           to="/marche"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0b3d2e] hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold shrink-0 transition-colors"
+          className="bg-white rounded-2xl border border-slate-200/70 hover:border-emerald-400 p-5 flex items-center justify-between gap-3 transition-all"
         >
-          <Plus className="w-4 h-4" />
-          <span>Accéder au Marché</span>
-        </Link>
-      </div>
-
-      {/* 4 Stats Cards Accusoft */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        {/* Card 1: Exploitations */}
-        <Link 
-          to="/exploitations" 
-          className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs flex items-center justify-between hover:shadow-md transition-shadow group"
-        >
-          <div>
-            <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider block">Mes Parcelles</span>
-            <div className="text-3xl font-black text-slate-900 mt-1">{exploitations.length}</div>
-            <span className="text-xs text-emerald-600 font-bold mt-0.5 inline-block">{totalCultures} culture(s) déclarée(s)</span>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#f4faf6] text-[#08341d] flex items-center justify-center shrink-0">
+              <Store className="w-5 h-5" />
+            </div>
+            <span className="text-sm font-bold text-slate-900">Vendre au Marché Local</span>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-            <Tractor className="w-6 h-6" />
-          </div>
+          <ArrowRight className="w-4 h-4 text-emerald-800" />
         </Link>
 
-        {/* Card 2: Formations */}
-        <Link 
-          to="/formations" 
-          className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs flex items-center justify-between hover:shadow-md transition-shadow group"
+        <Link
+          to="/forum"
+          className="bg-white rounded-2xl border border-slate-200/70 hover:border-emerald-400 p-5 flex items-center justify-between gap-3 transition-all"
         >
-          <div>
-            <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider block">Formations</span>
-            <div className="text-3xl font-black text-slate-900 mt-1">{formations.length}</div>
-            <span className="text-xs text-blue-600 font-bold mt-0.5 inline-block">Modules & Quiz pratiques</span>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-            <BookOpen className="w-6 h-6" />
-          </div>
-        </Link>
-
-        {/* Card 3: Forum Maraîcher */}
-        <Link 
-          to="/forum" 
-          className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs flex items-center justify-between hover:shadow-md transition-shadow group"
-        >
-          <div>
-            <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider block">Forum Maraîcher</span>
-            <div className="text-3xl font-black text-slate-900 mt-1">{recentQuestions.length}</div>
-            <span className="text-xs text-purple-600 font-bold mt-0.5 inline-block">Entraide & Agronomes</span>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-            <MessageSquare className="w-6 h-6" />
-          </div>
-        </Link>
-
-        {/* Card 4: Alertes Saisonnières (Carte Pleine en Dégradé Signature Accusoft) */}
-        <Link 
-          to="/alertes" 
-          className="bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 p-5 rounded-2xl text-white shadow-lg shadow-emerald-800/20 flex items-center justify-between hover:scale-[1.02] transition-transform group"
-        >
-          <div>
-            <span className="text-[11px] font-extrabold text-emerald-200 uppercase tracking-wider block">Alertes Saison</span>
-            <div className="text-3xl font-black text-white mt-1">{alertes.length}</div>
-            <span className="text-xs text-emerald-100 font-medium mt-0.5 inline-block">
-              {unreadAlerts.length > 0 ? `${unreadAlerts.length} non lue(s)` : 'Toutes lues'} • Météo & Parasites
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#f4faf6] text-[#08341d] flex items-center justify-center shrink-0">
+              <MessageSquare className="w-5 h-5" />
+            </div>
+            <span className="text-sm font-bold text-slate-900">
+              Forum ({recentQuestions.length}+)
             </span>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-xs text-white flex items-center justify-center shrink-0 shadow-inner group-hover:scale-105 transition-transform">
-            <Bell className="w-6 h-6 text-amber-300" />
-          </div>
+          <ArrowRight className="w-4 h-4 text-emerald-800" />
         </Link>
       </div>
 
-      {/* Main Grid: My Crops & Formations */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-7 space-y-6">
-          <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Mes Parcelles & Cultures Actives</h2>
-                <p className="text-xs text-slate-500">Gérez vos superficies et dates de récolte</p>
-              </div>
+      {/* Ligne inférieure : Mes formations + Mes parcelles */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/70 p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-extrabold text-slate-900">
+              {mesCours.length > 0 ? 'Mes cours en cours' : 'Formations recommandées'}
+            </h2>
+            <Link
+              to="/formations"
+              className="px-3 py-1 rounded-lg border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-700"
+            >
+              Tout voir →
+            </Link>
+          </div>
+
+          <div className="divide-y divide-slate-100">
+            {(mesCours.length > 0 ? mesCours : formations).slice(0, 4).map((f) => (
               <Link
-                to="/exploitations"
-                className="inline-flex items-center space-x-1 text-xs font-bold text-emerald-600 hover:text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg"
+                key={f.id}
+                to={`/formations/${f.codePublic || f.id}`}
+                className="py-3.5 flex items-center justify-between gap-4 text-sm group"
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Gérer</span>
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900 group-hover:text-emerald-800 truncate">
+                    {f.titre}
+                  </p>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    {getShortCourseLabel(f)} · {(f.prixFcfa || 1500).toLocaleString('fr-FR')} F
+                  </p>
+                </div>
+                <span className="px-3 py-1 rounded-lg bg-[#f4faf6] text-[#08341d] text-xs font-bold shrink-0">
+                  Ouvrir →
+                </span>
               </Link>
-            </div>
-
-            {exploitations.length === 0 ? (
-              <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-3">
-                <Tractor className="w-8 h-8 text-slate-400 mx-auto" />
-                <p className="text-xs text-slate-600 font-medium">Vous n'avez pas encore déclaré d'exploitation.</p>
-                <Link
-                  to="/exploitations"
-                  className="inline-block px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"
-                >
-                  Ajouter ma première parcelle
-                </Link>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {exploitations.map(exp => (
-                  <div key={exp.id} className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="font-bold text-sm text-slate-900">{exp.nom}</h3>
-                        <p className="text-xs text-slate-500">{exp.localisation} • {exp.superficie} {exp.uniteSuperficie}</p>
-                      </div>
-                      <span className="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded-full">
-                        {exp.culturesDeclarees?.length || 0} culture(s)
-                      </span>
-                    </div>
-
-                    {exp.culturesDeclarees && exp.culturesDeclarees.length > 0 && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-                        {exp.culturesDeclarees.map(ec => (
-                          <div key={ec.id} className="bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
-                            <div className="flex items-center space-x-2">
-                              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                              <span className="font-semibold text-slate-800">{ec.culture.nom}</span>
-                            </div>
-                            <span className="text-[11px] text-slate-500">{ec.superficieCultivee} ha</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+            ))}
           </div>
         </div>
 
-        <div className="lg:col-span-5 space-y-6">
-          <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  {mesCours.length > 0 ? 'Mes Cours En Cours' : 'Formations Disponibles'}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  {mesCours.length > 0 ? 'Reprenez votre apprentissage' : 'Modules pratiques de Casamance'}
-                </p>
-              </div>
-              <Link to="/formations" className="text-xs font-bold text-emerald-600 hover:text-emerald-700">
-                {mesCours.length > 0 ? 'Tous les cours' : 'Catalogue'}
-              </Link>
-            </div>
+        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/70 p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-extrabold text-slate-900">Mes parcelles</h2>
+            <Link
+              to="/exploitations"
+              className="px-3 py-1 rounded-lg border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-700"
+            >
+              Gérer →
+            </Link>
+          </div>
 
-            <div className="space-y-4">
-              {(mesCours.length > 0 ? mesCours : formations.slice(0, 3)).map(f => (
-                <div key={f.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                  <div className="flex items-start space-x-3">
-                    <img
-                      src={f.imageUrl || 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=200'}
-                      alt={f.titre}
-                      className="w-16 h-16 rounded-xl object-cover shrink-0"
-                    />
-                    <div className="space-y-1">
-                      <div className="flex items-center space-x-1.5">
-                        <span className="text-[10px] font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
-                          {f.niveau}
-                        </span>
-                        {f.culture && (
-                          <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                            {f.culture.nom}
-                          </span>
-                        )}
-                      </div>
-                      <h4 className="font-bold text-xs text-slate-900 line-clamp-2">{f.titre}</h4>
-                    </div>
+          {exploitations.length === 0 ? (
+            <p className="py-10 text-center text-xs text-slate-400">
+              Aucune parcelle déclarée pour le moment.
+            </p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {exploitations.map((exp) => (
+                <div key={exp.id} className="py-3.5 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-slate-900 truncate">{exp.nom}</p>
+                    <span className="px-2.5 py-0.5 rounded-md bg-[#f4faf6] text-[#08341d] text-xs font-bold shrink-0">
+                      {exp.superficie} {exp.uniteSuperficie}
+                    </span>
                   </div>
-
-                  <Link
-                    to={`/formations/${f.id}`}
-                    className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors flex items-center justify-center space-x-1"
-                  >
-                    <span>{mesCours.length > 0 ? 'Reprendre la leçon' : 'Consulter le cours'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
+                  <p className="text-xs text-slate-400">{exp.localisation}</p>
                 </div>
               ))}
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

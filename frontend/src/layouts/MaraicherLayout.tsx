@@ -1,90 +1,49 @@
-import React, { useState, useEffect } from 'react';
-import { Outlet, useLocation, Link, useNavigate } from 'react-router-dom';
-import { Menu, Bell, Plus, Award, Search, ChevronRight, Sprout, Tractor } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
+import { Menu, RefreshCw, User } from 'lucide-react';
 import { MaraicherSidebar } from '../components/MaraicherSidebar';
 import { useAuth } from '../contexts/AuthContext';
-import api from '../services/api';
-import { Alerte } from '../types';
 
 export const MaraicherLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [unreadAlertsCount, setUnreadAlertsCount] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
   const location = useLocation();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
 
   useEffect(() => {
-    api.get<Alerte[]>('/alertes')
-      .then(res => {
-        const unread = res.data.filter(a => !a.lu).length;
-        setUnreadAlertsCount(unread);
-      })
-      .catch(() => {});
-  }, [location.pathname]);
-
-  const getPageInfo = () => {
-    if (location.pathname.includes('/exploitations')) {
-      return {
-        title: 'Mes Parcelles & Cultures',
-        badge: 'Gestion Terrain',
-        description: 'Déclarez et surveillez vos parcelles maraîchères en Casamance'
-      };
-    }
-    if (location.pathname.includes('/formations')) {
-      return {
-        title: 'Catalogue des Formations',
-        badge: 'Apprentissage',
-        description: 'Modules pratiques, fiches techniques et quiz de validation'
-      };
-    }
-    if (location.pathname.includes('/quiz')) {
-      return {
-        title: 'Évaluation & Quiz',
-        badge: 'Validation',
-        description: 'Testez vos connaissances maraîchères et gagnez des points'
-      };
-    }
-    if (location.pathname.includes('/alertes')) {
-      return {
-        title: 'Alertes Saisonnières & Météo',
-        badge: 'Surveillance',
-        description: 'Alertes phytosanitaires et conseils d’urgence en temps réel'
-      };
-    }
-    if (location.pathname.includes('/forum')) {
-      return {
-        title: 'Forum d’Entraide Maraîchère',
-        badge: 'Communauté',
-        description: 'Échangez avec vos pairs et posez vos questions aux agronomes'
-      };
-    }
-    if (location.pathname.includes('/profile') || location.pathname.includes('/profil')) {
-      return {
-        title: 'Mon Profil Maraîcher',
-        badge: 'Paramètres',
-        description: 'Coordonnées personnelles et historique d’apprentissage'
-      };
-    }
-    return {
-      title: 'Tableau de Bord Maraîcher',
-      badge: 'Vue d’ensemble',
-      description: 'Vos cultures en cours, alertes actives et progression pédagogique'
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
     };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const getSectionTitle = () => {
+    if (location.pathname.includes('/profil') || location.pathname.includes('/profile'))
+      return 'Mon profil';
+    if (location.pathname.includes('/exploitations')) return 'Mes Parcelles';
+    if (location.pathname.includes('/formations') || location.pathname.includes('/quiz'))
+      return 'Formations';
+    if (location.pathname.includes('/marche')) return 'Marché Local';
+    if (location.pathname.includes('/alertes')) return 'Alertes Agricoles';
+    if (location.pathname.includes('/forum')) return 'Forum';
+    return "Vue d'ensemble";
   };
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
-    navigate(`/formations?search=${encodeURIComponent(searchQuery.trim())}`);
+  const handleLogout = () => {
+    setMenuOpen(false);
+    logout();
+    navigate('/login');
   };
-
-  const pageInfo = getPageInfo();
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      {/* Sidebar Verticale Collapsible Maraîcher */}
+    <div className="min-h-screen bg-[#f4faf6] flex">
       <MaraicherSidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -92,15 +51,16 @@ export const MaraicherLayout: React.FC = () => {
         onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
       />
 
-      {/* Main Content Area */}
-      <div className={`flex-1 flex flex-col min-w-0 transition-all duration-300 ease-in-out ${
-        isCollapsed ? 'lg:pl-20' : 'lg:pl-72'
-      }`}>
-        {/* Top Navbar Moderne & Épurée */}
-        <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/90 text-slate-800 sticky top-0 z-40 px-4 sm:px-6 lg:px-8 flex items-center justify-between shadow-xs transition-all">
-          {/* Left: Hamburger collapse toggle + Dynamic Page Title */}
-          <div className="flex items-center space-x-3 sm:space-x-4 min-w-0">
+      <div
+        className={`flex-1 flex flex-col min-w-0 transition-all duration-300 ease-in-out ${
+          isCollapsed ? 'lg:pl-20' : 'lg:pl-64'
+        }`}
+      >
+        {/* Top bar ultra-épurée unifiée (Admin / Formateur / Apprenant) */}
+        <header className="h-16 bg-white border-b border-slate-200/70 sticky top-0 z-30 px-5 sm:px-8 flex items-center justify-between">
+          <div className="flex items-center gap-3 min-w-0">
             <button
+              type="button"
               onClick={() => {
                 if (window.innerWidth >= 1024) {
                   setIsCollapsed(!isCollapsed);
@@ -108,92 +68,76 @@ export const MaraicherLayout: React.FC = () => {
                   setSidebarOpen(true);
                 }
               }}
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
-              title={isCollapsed ? "Agrandir le menu" : "Réduire le menu"}
+              className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer lg:hidden"
+              title="Menu"
             >
               <Menu className="w-5 h-5" />
             </button>
 
-            <div className="min-w-0">
-              <div className="flex items-center space-x-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-700">
-                <span>Espace Maraîcher</span>
-                <ChevronRight className="w-3 h-3 text-slate-400" />
-                <span className="text-slate-400 truncate">{pageInfo.badge}</span>
-              </div>
-              <h1 className="text-sm sm:text-base lg:text-lg font-black text-slate-900 truncate">
-                {pageInfo.title}
-              </h1>
+            <div className="flex items-center gap-2 text-sm sm:text-base truncate">
+              <span className="font-semibold text-slate-400">Apprenant</span>
+              <span className="text-slate-300">/</span>
+              <h1 className="font-extrabold text-slate-900 truncate">{getSectionTitle()}</h1>
             </div>
           </div>
 
-          {/* Center: Search Bar moderne */}
-          <div className="hidden md:flex items-center justify-center flex-1 max-w-md mx-6">
-            <form onSubmit={handleSearch} className="w-full relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Rechercher une formation, une culture, une alerte..."
-                className="w-full pl-9 pr-4 py-2 bg-slate-100/80 hover:bg-slate-100 focus:bg-white border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-full text-xs text-slate-800 placeholder-slate-400 transition-all outline-hidden shadow-2xs"
-              />
-            </form>
-          </div>
-
-          {/* Right: Points Badge, Quick Action, Alerts & Profile */}
-          <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
-            {/* Points pill badge */}
-            <div className="hidden sm:inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 font-bold text-xs shadow-2xs">
-              <Award className="w-4 h-4 text-amber-600" />
-              <span>{user?.points || 0} pts</span>
-            </div>
-
-            {/* Quick Action: Déclarer parcelle */}
-            <Link
-              to="/exploitations"
-              className="hidden lg:inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-xs hover:shadow-sm transition-all"
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="w-9 h-9 rounded-full bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d] flex items-center justify-center transition-colors cursor-pointer"
+              title="Actualiser"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Gérer Parcelles</span>
-            </Link>
+              <RefreshCw className="w-4 h-4" />
+            </button>
 
-            {/* Notification Bell */}
-            <Link
-              to="/alertes"
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors relative"
-              title="Alertes Saisonnières"
-            >
-              <Bell className="w-4 h-4" />
-              {unreadAlertsCount > 0 && (
-                <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-amber-500 rounded-full ring-2 ring-white animate-pulse" />
+            {/* Menu Profil déroulant */}
+            <div ref={menuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((v) => !v)}
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                  menuOpen
+                    ? 'bg-[#08341d] text-white'
+                    : 'bg-white border border-slate-200 hover:border-emerald-500 text-slate-700'
+                }`}
+                title="Compte"
+              >
+                <User className="w-4 h-4" />
+              </button>
+
+              {menuOpen && (
+                <div className="absolute right-0 mt-2.5 w-60 bg-white rounded-2xl border border-slate-200/80 shadow-xl py-2 z-50 animate-fade-up">
+                  <div className="px-4 py-3 border-b border-slate-100">
+                    <p className="text-sm font-extrabold text-slate-900 truncate">
+                      {user ? `${user.prenom} ${user.nom}` : 'Apprenant'}
+                    </p>
+                    <p className="text-xs text-slate-500 truncate mt-0.5">{user?.email}</p>
+                  </div>
+
+                  <div className="py-1">
+                    <Link
+                      to="/profil"
+                      onClick={() => setMenuOpen(false)}
+                      className="block px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-[#f4faf6] transition-colors"
+                    >
+                      Mon profil
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="w-full text-left px-4 py-2.5 text-sm font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                    >
+                      Déconnexion
+                    </button>
+                  </div>
+                </div>
               )}
-            </Link>
-
-            <div className="h-6 w-px bg-slate-200 hidden sm:block" />
-
-            {/* Profile link */}
-            <Link
-              to="/profile"
-              className="flex items-center space-x-2.5 p-1 rounded-xl hover:bg-slate-100 transition-colors"
-              title="Voir mon profil maraîcher"
-            >
-              <div className="w-8 h-8 rounded-full bg-emerald-500 text-emerald-950 flex items-center justify-center text-xs font-black shadow-xs ring-2 ring-emerald-500/30">
-                {user?.prenom?.[0] || 'O'}{user?.nom?.[0] || 'D'}
-              </div>
-              <div className="hidden xl:block text-left">
-                <div className="text-xs font-black text-slate-900 leading-tight">
-                  {user?.prenom} {user?.nom}
-                </div>
-                <div className="text-[10px] text-emerald-700 font-bold">
-                  Maraîcher Apprenant
-                </div>
-              </div>
-            </Link>
+            </div>
           </div>
         </header>
 
-        {/* Page Content */}
-        <main className="flex-1">
+        <main className="flex-1 w-full">
           <Outlet />
         </main>
       </div>
