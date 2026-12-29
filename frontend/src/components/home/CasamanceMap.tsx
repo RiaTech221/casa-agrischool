@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, ArrowRight, Store } from 'lucide-react';
 import { ProduitMarche } from '../../types';
+import { SplitHeading } from '../ui/SplitHeading';
 
 interface CasamanceMapProps {
   produits: ProduitMarche[];
@@ -206,12 +207,16 @@ export const CasamanceMap: React.FC<CasamanceMapProps> = ({ produits }) => {
         {/* Panneau dynamique synchronisé "Au plus près des parcelles" */}
         <div className="lg:col-span-5 space-y-5">
           <div className="space-y-1.5">
-            <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-extrabold uppercase tracking-wider">
+            <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-emerald-700">
+              <span className="w-5 h-[2px] rounded-full bg-emerald-500" />
               5 zones actives
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d] leading-tight">
-              Au plus près des parcelles
-            </h2>
+            <SplitHeading
+              as="h2"
+              text="Au plus près des"
+              accentText="parcelles"
+              className="text-2xl sm:text-3xl font-extrabold text-[#08341d] leading-tight"
+            />
           </div>
 
           <div

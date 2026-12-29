@@ -92,23 +92,25 @@ export const AlertesPage: React.FC = () => {
         } bg-[#f4faf6] min-h-[60vh]`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          {/* Filtres simples */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {FILTERS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setFilterLevel(f.id)}
-                className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer border ${
-                  filterLevel === f.id
-                    ? 'bg-[#08341d] text-white border-[#08341d]'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
+          {/* Filtres simples animés */}
+          <Reveal variant="up">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFilterLevel(f.id)}
+                  className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer border ${
+                    filterLevel === f.id
+                      ? 'bg-[#08341d] text-white border-[#08341d] shadow-xs scale-105'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </Reveal>
 
           {/* Grille 3 colonnes visuelle (même énergie que Formations & Marché) */}
           {loading ? (
@@ -123,7 +125,10 @@ export const AlertesPage: React.FC = () => {
               <h3 className="text-base font-bold text-slate-900">Aucune alerte active</h3>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+            <div
+              key={filterLevel}
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"
+            >
               {filteredAlertes.map((alerte, idx) => {
                 const isUrgence = alerte.niveau === 'URGENCE';
                 const isAttention = alerte.niveau === 'ATTENTION';
@@ -143,7 +148,11 @@ export const AlertesPage: React.FC = () => {
                 const IconComp = isUrgence ? AlertOctagon : isAttention ? AlertTriangle : Info;
 
                 return (
-                  <Reveal key={alerte.id} variant="zoom" delay={(idx % 6) * 65}>
+                  <Reveal
+                    key={alerte.id}
+                    variant={idx % 2 === 0 ? 'tilt-left' : 'tilt-right'}
+                    delay={(idx % 6) * 75}
+                  >
                   <article
                     className="h-full group bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
                   >

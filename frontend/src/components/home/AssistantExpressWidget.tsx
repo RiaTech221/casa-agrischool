@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, TrendingUp, BookOpen, Bell, ArrowRight } from 'lucide-react';
 import { Alerte, Culture, Formation } from '../../types';
+import { SplitHeading } from '../ui/SplitHeading';
 
 interface AssistantExpressWidgetProps {
   cultures: Culture[];
@@ -87,13 +88,16 @@ export const AssistantExpressWidget: React.FC<AssistantExpressWidgetProps> = ({
       {/* En-tête sobre : titre + sélecteur de culture 100 % BDD */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div className="space-y-1">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-emerald-700">
+            <span className="w-5 h-[2px] rounded-full bg-emerald-500" />
             Simulateur terrain
           </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d]">
-            Estimer une récolte
-          </h2>
+          <SplitHeading
+            as="h2"
+            text="Estimer une"
+            accentText="récolte"
+            className="text-2xl sm:text-3xl font-extrabold text-[#08341d]"
+          />
         </div>
 
         <div className="flex flex-wrap gap-2">

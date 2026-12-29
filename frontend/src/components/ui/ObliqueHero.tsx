@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { SplitHeading } from './SplitHeading';
 
 export interface HeroStatTile {
   value: string | number;
@@ -10,6 +11,7 @@ export interface HeroStatTile {
 interface ObliqueHeroProps {
   eyebrow: string;
   title: React.ReactNode;
+  accentTitle?: string;
   subtitle?: string;
   actions?: React.ReactNode;
   stats?: HeroStatTile[];
@@ -49,6 +51,7 @@ function getSectionHeroImage(pathname: string): string {
 export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
   eyebrow,
   title,
+  accentTitle,
   subtitle,
   actions,
   stats,
@@ -106,25 +109,40 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
         >
           <div className={hasStats ? 'lg:col-span-7 space-y-5' : 'space-y-4'}>
             <div
-              className="animate-fade-up inline-flex items-center px-3.5 py-1 rounded-full bg-black/30 backdrop-blur-md border border-white/25 text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-100"
-              style={{ animationDelay: '0ms' }}
+              className="animate-fade-up inline-flex items-center gap-2.5 px-3.5 py-1 rounded-full bg-black/30 backdrop-blur-md border border-white/25 text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-100"
+              style={{ animationDelay: '40ms' }}
             >
-              {eyebrow}
+              <span className="w-4 h-[2px] rounded-full bg-emerald-400" />
+              <span>{eyebrow}</span>
             </div>
 
-            <h1
-              className={`animate-fade-up font-extrabold tracking-tight leading-[1.08] drop-shadow-md ${
-                compact ? 'text-3xl sm:text-4xl' : 'text-3xl sm:text-5xl'
-              }`}
-              style={{ animationDelay: '80ms' }}
-            >
-              {title}
-            </h1>
+            {typeof title === 'string' ? (
+              <SplitHeading
+                as="h1"
+                immediate
+                baseDelay={90}
+                text={title}
+                accentText={accentTitle}
+                accentClassName="text-emerald-300"
+                className={`font-extrabold leading-[1.04] drop-shadow-md ${
+                  compact ? 'text-3xl sm:text-4xl' : 'text-3xl sm:text-5xl'
+                }`}
+              />
+            ) : (
+              <h1
+                className={`animate-fade-up font-extrabold tracking-[-0.035em] leading-[1.05] drop-shadow-md ${
+                  compact ? 'text-3xl sm:text-4xl' : 'text-3xl sm:text-5xl'
+                }`}
+                style={{ animationDelay: '80ms' }}
+              >
+                {title}
+              </h1>
+            )}
 
             {subtitle && (
               <p
                 className="animate-fade-up text-sm sm:text-base text-white/90 max-w-xl leading-relaxed drop-shadow-xs"
-                style={{ animationDelay: '150ms' }}
+                style={{ animationDelay: '220ms' }}
               >
                 {subtitle}
               </p>
@@ -133,7 +151,7 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
             {actions && (
               <div
                 className="animate-fade-up flex flex-wrap items-center gap-3 pt-2"
-                style={{ animationDelay: '210ms' }}
+                style={{ animationDelay: '320ms' }}
               >
                 {actions}
               </div>
@@ -143,18 +161,23 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
           {hasStats && (
             <div
               className="lg:col-span-5 animate-fade-up"
-              style={{ animationDelay: '240ms' }}
+              style={{ animationDelay: '260ms' }}
             >
               <div className="bg-black/28 backdrop-blur-md border border-white/25 rounded-3xl p-4 grid grid-cols-2 gap-3 shadow-2xl">
                 {stats.map((tile, i) => (
                   <div
                     key={tile.label}
-                    style={{ animationDelay: `${260 + i * 65}ms` }}
+                    style={{ animationDelay: `${280 + i * 75}ms` }}
                     className="animate-fade-up bg-[#052116]/60 hover:bg-[#052116]/75 border border-white/15 rounded-2xl px-4 py-5 text-center transition-all duration-300 hover:-translate-y-1"
                   >
-                    <p className="text-xl sm:text-2xl font-extrabold text-white tracking-tight tabular-nums">
-                      {tile.value}
-                    </p>
+                    <div className="overflow-clip">
+                      <p
+                        className="animate-fade-up text-xl sm:text-2xl font-extrabold text-white tracking-tight tabular-nums"
+                        style={{ animationDelay: `${360 + i * 85}ms` }}
+                      >
+                        {tile.value}
+                      </p>
+                    </div>
                     <p className="text-xs font-medium text-emerald-100/90 mt-1">
                       {tile.label}
                     </p>

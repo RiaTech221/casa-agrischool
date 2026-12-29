@@ -586,6 +586,7 @@ export const MarchePage: React.FC = () => {
           />
         ) : (
           <div
+            key={`${selectedCategory}-${selectedZone}-${filterMode}-${sortBy}`}
             className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${
               isAuthenticated ? '' : 'xl:grid-cols-4'
             } gap-6`}
@@ -601,7 +602,11 @@ export const MarchePage: React.FC = () => {
               );
 
               return (
-                <Reveal key={p.id} variant="up" delay={(idx % 6) * 55}>
+                <Reveal
+                  key={p.id}
+                  variant={idx % 2 === 0 ? 'tilt-left' : 'tilt-right'}
+                  delay={(idx % 6) * 70}
+                >
                 <article
                   className="h-full group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
                 >

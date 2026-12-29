@@ -13,6 +13,7 @@ import api from '../services/api';
 import { Alerte, Culture, Formation, ProduitMarche, PublicStats } from '../types';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 import { Reveal } from '../components/ui/Reveal';
+import { SplitHeading } from '../components/ui/SplitHeading';
 import { AssistantExpressWidget } from '../components/home/AssistantExpressWidget';
 import { CasamanceMap } from '../components/home/CasamanceMap';
 
@@ -97,15 +98,11 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="bg-white overflow-x-hidden">
-      {/* HERO OBLIQUE ILLUSTRÉ — Zéro texte résiduel */}
+      {/* HERO OBLIQUE ILLUSTRÉ — Révélation mot-par-mot ODC, zéro texte résiduel */}
       <ObliqueHero
         eyebrow="CASA AGRISCHOOL · CASAMANCE"
-        title={
-          <>
-            Cultiver votre savoir et{' '}
-            <span className="text-emerald-300">récolter votre réussite.</span>
-          </>
-        }
+        title="Cultiver votre savoir et"
+        accentTitle="récolter votre réussite."
         actions={
           <>
             <Link
@@ -134,31 +131,39 @@ export const HomePage: React.FC = () => {
       <section className="py-16 sm:py-22 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <Reveal variant="left" className="lg:col-span-5 space-y-6">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-emerald-50 text-[#08341d] text-xs font-extrabold tracking-wide">
-                Qui sommes-nous ?
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-[#08341d] leading-[1.12]">
-                Chaque parcelle devient une salle de classe vivante.
-              </h2>
+            <div className="lg:col-span-5 space-y-6">
+              <Reveal variant="up">
+                <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-emerald-700">
+                  <span className="w-5 h-[2px] rounded-full bg-emerald-500" />
+                  Qui sommes-nous ?
+                </span>
+              </Reveal>
+              <SplitHeading
+                as="h2"
+                text="Chaque parcelle devient une"
+                accentText="salle de classe vivante."
+                className="text-3xl sm:text-4xl font-extrabold text-[#08341d] leading-[1.08]"
+              />
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <div className="animate-float-gentle inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-[#08341d] text-white shadow-md">
-                  <span className="text-base font-black text-emerald-300 tabular-nums">
-                    20 000+
-                  </span>
-                  <span className="text-xs font-semibold text-emerald-50">
-                    unités agricoles
-                  </span>
+              <Reveal variant="mask-up" delay={140} className="pt-1">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="animate-float-gentle inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-[#08341d] text-white shadow-md">
+                    <span className="text-base font-black text-emerald-300 tabular-nums">
+                      20 000+
+                    </span>
+                    <span className="text-xs font-semibold text-emerald-50">
+                      unités agricoles
+                    </span>
+                  </div>
+                  <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#f4faf6] border border-emerald-200/80">
+                    <Award className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <span className="text-xs font-bold text-[#08341d]">
+                      Ferme de Niaouiss
+                    </span>
+                  </div>
                 </div>
-                <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#f4faf6] border border-emerald-200/80">
-                  <Award className="w-4 h-4 text-emerald-700 shrink-0" />
-                  <span className="text-xs font-bold text-[#08341d]">
-                    Ferme de Niaouiss
-                  </span>
-                </div>
-              </div>
-            </Reveal>
+              </Reveal>
+            </div>
 
             {/* 4 Valeurs interactives avec halo menthe frais animé cyclique (style PayDunya, palette légère) */}
             <div className="lg:col-span-7 grid grid-cols-2 gap-4">
@@ -201,14 +206,23 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* SECTION 0B — C'est pour qui ? (Marquee horizontal infini fluide style PayDunya) */}
+      {/* SECTION 0B — C'est pour qui ? (Marquee horizontal infini + titre mot-par-mot ODC) */}
       <section className="py-16 sm:py-20 bg-[#f4faf6] border-y border-emerald-100 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-10 flex items-center justify-between gap-4">
-          <Reveal variant="up">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d]">
-              C&apos;est pour qui ?
-            </h2>
-          </Reveal>
+          <div className="space-y-1.5">
+            <Reveal variant="up">
+              <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-emerald-700">
+                <span className="w-5 h-[2px] rounded-full bg-emerald-500" />
+                Communauté
+              </span>
+            </Reveal>
+            <SplitHeading
+              as="h2"
+              text="C'est pour"
+              accentText="qui ?"
+              className="text-2xl sm:text-3xl font-extrabold text-[#08341d]"
+            />
+          </div>
           <Link
             to="/register"
             className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:text-emerald-950 shrink-0 group"
@@ -251,11 +265,20 @@ export const HomePage: React.FC = () => {
       <section className="py-16 sm:py-20 bg-white overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4 mb-6">
-            <Reveal variant="up">
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d]">
-                Marché Local
-              </h2>
-            </Reveal>
+            <div className="space-y-1.5">
+              <Reveal variant="up">
+                <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-emerald-700">
+                  <span className="w-5 h-[2px] rounded-full bg-emerald-500" />
+                  Circuit court
+                </span>
+              </Reveal>
+              <SplitHeading
+                as="h2"
+                text="Marché"
+                accentText="Local"
+                className="text-2xl sm:text-3xl font-extrabold text-[#08341d]"
+              />
+            </div>
             <Link
               to="/marche"
               className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:text-emerald-950 shrink-0 group"
@@ -291,7 +314,11 @@ export const HomePage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {produits.slice(0, 4).map((p, idx) => (
-              <Reveal key={p.id} variant="zoom" delay={idx * 80}>
+              <Reveal
+                key={p.id}
+                variant={idx % 2 === 0 ? 'tilt-left' : 'tilt-right'}
+                delay={idx * 85}
+              >
                 <Link
                   to={`/marche?q=${encodeURIComponent(p.titre)}`}
                   className="h-full group bg-white border border-emerald-100 hover:border-emerald-300 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1.5 active:scale-[0.98] transition-all duration-300 flex flex-col"
@@ -343,11 +370,20 @@ export const HomePage: React.FC = () => {
       <section className="py-16 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4 mb-10">
-            <Reveal variant="up">
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d]">
-                Formations
-              </h2>
-            </Reveal>
+            <div className="space-y-1.5">
+              <Reveal variant="up">
+                <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-emerald-700">
+                  <span className="w-5 h-[2px] rounded-full bg-emerald-500" />
+                  Parcours certifiants
+                </span>
+              </Reveal>
+              <SplitHeading
+                as="h2"
+                text="Nos"
+                accentText="Formations"
+                className="text-2xl sm:text-3xl font-extrabold text-[#08341d]"
+              />
+            </div>
             <Link
               to="/formations"
               className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:text-emerald-950 shrink-0 group"
@@ -359,7 +395,11 @@ export const HomePage: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
             {formations.slice(0, 2).map((f, idx) => (
-              <Reveal key={f.id} variant={idx % 2 === 0 ? 'left' : 'right'} delay={idx * 100}>
+              <Reveal
+                key={f.id}
+                variant={idx % 2 === 0 ? 'tilt-left' : 'tilt-right'}
+                delay={idx * 110}
+              >
                 <Link
                   to={`/formations/${f.codePublic || f.id}`}
                   className="h-full group bg-[#f4faf6] hover:bg-white border border-emerald-200/70 hover:border-emerald-400 rounded-3xl overflow-hidden hover:shadow-xl hover:-translate-y-1.5 active:scale-[0.98] transition-all duration-300 flex flex-col sm:flex-row"

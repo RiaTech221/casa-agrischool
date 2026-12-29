@@ -257,7 +257,10 @@ export const ForumPage: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div
+              key={`${sortFilter}-${selectedCat ?? 'all'}`}
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            >
               {questions.map((q, idx) => {
                 const author = getAuthorDisplay(q);
                 const replyCount = q.reponses?.length || 0;
@@ -265,7 +268,11 @@ export const ForumPage: React.FC = () => {
                   q.reponses?.some((r) => r.estMeilleureReponse) || q.statut === 'RESOLUE';
 
                 return (
-                  <Reveal key={q.id} variant="up" delay={(idx % 6) * 60}>
+                  <Reveal
+                    key={q.id}
+                    variant={idx % 2 === 0 ? 'tilt-left' : 'tilt-right'}
+                    delay={(idx % 6) * 70}
+                  >
                   <Link
                     to={`/forum/questions/${q.id}`}
                     className="h-full group bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"

@@ -1,6 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-type RevealVariant = 'up' | 'zoom' | 'left' | 'right';
+export type RevealVariant =
+  | 'up'
+  | 'zoom'
+  | 'left'
+  | 'right'
+  | 'tilt-left'
+  | 'tilt-right'
+  | 'mask-up';
 
 interface RevealProps {
   children: React.ReactNode;
@@ -10,10 +17,13 @@ interface RevealProps {
 }
 
 const HIDDEN_TRANSFORM: Record<RevealVariant, string> = {
-  up: 'translate3d(0, 24px, 0)',
-  zoom: 'translate3d(0, 16px, 0) scale(0.96)',
-  left: 'translate3d(-24px, 0, 0)',
-  right: 'translate3d(24px, 0, 0)',
+  up: 'translate3d(0, 32px, 0)',
+  zoom: 'translate3d(0, 22px, 0) scale(0.92)',
+  left: 'translate3d(-34px, 0, 0)',
+  right: 'translate3d(34px, 0, 0)',
+  'tilt-left': 'translate3d(0, 54px, 0) scale(0.92) rotate(-2.5deg)',
+  'tilt-right': 'translate3d(0, 54px, 0) scale(0.92) rotate(2.5deg)',
+  'mask-up': 'translate3d(0, 110%, 0)',
 };
 
 export const Reveal: React.FC<RevealProps> = ({
@@ -46,23 +56,46 @@ export const Reveal: React.FC<RevealProps> = ({
           }
         });
       },
-      { rootMargin: '0px 0px -60px 0px', threshold: 0.08 }
+      { rootMargin: '0px 0px -30px 0px', threshold: 0.04 }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
+  const isTilt = variant === 'tilt-left' || variant === 'tilt-right';
+  const duration = isTilt ? '880ms' : variant === 'mask-up' ? '820ms' : '760ms';
+
+  if (variant === 'mask-up') {
+    return (
+      <div ref={ref} className={`overflow-clip ${className}`}>
+        <div
+          style={{
+            opacity: visible ? 1 : 0,
+            transform: visible ? 'translate3d(0, 0, 0)' : HIDDEN_TRANSFORM['mask-up'],
+            transitionProperty: 'opacity, transform',
+            transitionDuration: duration,
+            transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            transitionDelay: `${delay}ms`,
+            willChange: visible ? 'auto' : 'opacity, transform',
+          }}
+        >
+          {children}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={ref}
       className={className}
       style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'translate3d(0, 0, 0) scale(1)' : HIDDEN_TRANSFORM[variant],
+        opacity: visible ? 1 : isTilt ? 0.25 : 0,
+        transform: visible ? 'translate3d(0, 0, 0) scale(1) rotate(0deg)' : HIDDEN_TRANSFORM[variant],
         transitionProperty: 'opacity, transform',
-        transitionDuration: '520ms',
-        transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)',
+        transitionDuration: duration,
+        transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
         transitionDelay: `${delay}ms`,
         willChange: visible ? 'auto' : 'opacity, transform',
       }}

@@ -17,6 +17,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 import { Reveal } from '../components/ui/Reveal';
+import { SplitHeading } from '../components/ui/SplitHeading';
 
 const JOURNEY_STEPS = [
   { num: '01', title: '7 jours gratuits' },
@@ -216,7 +217,12 @@ export const FormationsPage: React.FC = () => {
           {/* Header + Recherche (exact alignement FabLab) */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d]">Formations</h2>
+              <SplitHeading
+                as="h2"
+                text="Nos"
+                accentText="Formations"
+                className="text-2xl sm:text-3xl font-extrabold text-[#08341d]"
+              />
               {isAuthenticated && (
                 <div className="flex items-center gap-1.5">
                   <button
@@ -398,16 +404,21 @@ export const FormationsPage: React.FC = () => {
       {!isAuthenticated && (
         <section className="py-16 bg-[#e8f5ee]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-              Prêt à vendre vos récoltes ?
-            </h2>
-            <Link
-              to="/marche"
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors shrink-0"
-            >
-              <span>Accéder au Marché Local</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            <SplitHeading
+              as="h2"
+              text="Prêt à vendre vos"
+              accentText="récoltes ?"
+              className="text-2xl sm:text-3xl font-extrabold text-slate-900"
+            />
+            <Reveal variant="right" delay={120}>
+              <Link
+                to="/marche"
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#08341d] hover:bg-emerald-800 active:scale-[0.97] text-white text-sm font-bold transition-all shadow-sm group shrink-0"
+              >
+                <span>Accéder au Marché Local</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </Reveal>
           </div>
         </section>
       )}

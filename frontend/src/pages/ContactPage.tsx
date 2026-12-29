@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Mail, MapPin, Send, CheckCircle2, Clock } from 'lucide-react';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 import { Reveal } from '../components/ui/Reveal';
+import { SplitHeading } from '../components/ui/SplitHeading';
 
 export const ContactPage: React.FC = () => {
   const [nom, setNom] = useState('');
@@ -25,43 +26,49 @@ export const ContactPage: React.FC = () => {
 
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* 3 tuiles claires et épurées */}
-          <Reveal variant="left" className="lg:col-span-4 space-y-4">
-            <div className="rounded-3xl bg-[#f4faf6] border border-emerald-100 p-6 flex items-center gap-4 hover:-translate-y-0.5 hover:shadow-sm transition-all">
-              <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shrink-0">
-                <MapPin className="w-5 h-5" />
+          {/* 3 tuiles claires et épurées animées en cascade */}
+          <div className="lg:col-span-4 space-y-4">
+            <Reveal variant="tilt-left" delay={40}>
+              <div className="rounded-3xl bg-[#f4faf6] border border-emerald-100 p-6 flex items-center gap-4 hover:-translate-y-1 hover:shadow-md transition-all duration-300">
+                <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shrink-0">
+                  <MapPin className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-emerald-800">Localisation</p>
+                  <p className="text-sm font-bold text-slate-900 mt-0.5">Ziguinchor, Casamance</p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs font-semibold text-emerald-800">Localisation</p>
-                <p className="text-sm font-bold text-slate-900 mt-0.5">Ziguinchor, Casamance</p>
-              </div>
-            </div>
+            </Reveal>
 
-            <a
-              href="mailto:contact@agrischool.sn"
-              className="rounded-3xl bg-[#f4faf6] hover:bg-emerald-50 border border-emerald-100 p-6 flex items-center gap-4 transition-colors"
-            >
-              <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shrink-0">
-                <Mail className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-emerald-800">Email</p>
-                <p className="text-sm font-bold text-slate-900 mt-0.5 truncate">
-                  contact@agrischool.sn
-                </p>
-              </div>
-            </a>
+            <Reveal variant="tilt-right" delay={120}>
+              <a
+                href="mailto:contact@agrischool.sn"
+                className="rounded-3xl bg-[#f4faf6] hover:bg-emerald-50 border border-emerald-100 p-6 flex items-center gap-4 hover:-translate-y-1 hover:shadow-md transition-all duration-300"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shrink-0">
+                  <Mail className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-emerald-800">Email</p>
+                  <p className="text-sm font-bold text-slate-900 mt-0.5 truncate">
+                    contact@agrischool.sn
+                  </p>
+                </div>
+              </a>
+            </Reveal>
 
-            <div className="rounded-3xl bg-[#f4faf6] border border-emerald-100 p-6 flex items-center gap-4">
-              <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shrink-0">
-                <Clock className="w-5 h-5" />
+            <Reveal variant="tilt-left" delay={200}>
+              <div className="rounded-3xl bg-[#f4faf6] border border-emerald-100 p-6 flex items-center gap-4 hover:-translate-y-1 hover:shadow-md transition-all duration-300">
+                <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shrink-0">
+                  <Clock className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-emerald-800">Horaires</p>
+                  <p className="text-sm font-bold text-slate-900 mt-0.5">Lun – Sam · 8h30 – 18h30</p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs font-semibold text-emerald-800">Horaires</p>
-                <p className="text-sm font-bold text-slate-900 mt-0.5">Lun – Sam · 8h30 – 18h30</p>
-              </div>
-            </div>
-          </Reveal>
+            </Reveal>
+          </div>
 
           {/* Formulaire épuré */}
           <Reveal variant="right" delay={90} className="lg:col-span-8 bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/80 shadow-xs">
@@ -88,7 +95,12 @@ export const ContactPage: React.FC = () => {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
-                <h2 className="text-xl font-extrabold text-slate-900">Écrivez-nous</h2>
+                <SplitHeading
+                  as="h2"
+                  text="Écrire à"
+                  accentText="l'équipe"
+                  className="text-2xl font-extrabold text-[#08341d]"
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
