@@ -1,4 +1,6 @@
 import React from 'react';
+import { useLocation } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
 
 export interface HeroStatTile {
   value: string | number;
@@ -22,6 +24,27 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
   stats,
   compact = false,
 }) => {
+  const { isAuthenticated } = useAuth();
+  const { pathname } = useLocation();
+
+  // Dans l'espace connecté (sidebar Apprenant/Expert/Admin), ne JAMAIS afficher la bande oblique vitrine
+  const inSidebarWorkspace =
+    isAuthenticated &&
+    pathname !== '/' &&
+    !pathname.startsWith('/contact') &&
+    !pathname.startsWith('/a-propos');
+
+  if (inSidebarWorkspace) {
+    if (!actions) return null;
+    return (
+      <div className="bg-[#f4faf6]">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-6 flex flex-wrap items-center justify-end gap-3">
+          {actions}
+        </div>
+      </div>
+    );
+  }
+
   const hasStats = !compact && stats && stats.length > 0;
 
   return (

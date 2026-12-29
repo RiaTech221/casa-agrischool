@@ -126,7 +126,11 @@ export const ForumPage: React.FC = () => {
               if (selectedCat) setCatId(String(selectedCat));
               setShowModal(true);
             }}
-            className="inline-flex items-center gap-2 bg-white text-[#08341d] hover:bg-emerald-50 px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm transition-colors cursor-pointer"
+            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer ${
+              isAuthenticated
+                ? 'bg-[#08341d] text-white hover:bg-emerald-800'
+                : 'bg-white text-[#08341d] hover:bg-emerald-50'
+            }`}
           >
             <Plus className="w-4 h-4" />
             <span>Poser une question</span>

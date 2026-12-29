@@ -354,7 +354,7 @@ export const MarchePage: React.FC = () => {
   };
 
   return (
-    <div className="bg-white">
+    <div className={isAuthenticated ? 'bg-[#f4faf6] min-h-screen' : 'bg-white'}>
       {toast && (
         <div className="fixed top-20 right-4 z-50 bg-[#08341d] text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 text-sm font-semibold">
           <CheckCircle2 className="w-4 h-4 text-emerald-300" />
@@ -372,7 +372,7 @@ export const MarchePage: React.FC = () => {
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#08341d] hover:bg-emerald-50 font-bold text-sm shadow-sm transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#08341d] text-white hover:bg-emerald-800 font-bold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Vendre un produit</span>
@@ -389,7 +389,11 @@ export const MarchePage: React.FC = () => {
         }
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+      <div
+        className={`max-w-7xl mx-auto px-5 sm:px-8 ${
+          isAuthenticated ? 'py-6' : 'py-12'
+        } space-y-6`}
+      >
         {/* RAYONS 100 % DYNAMIQUES (chargés depuis /api/marche/categories) */}
         <div className="flex flex-wrap gap-2.5">
           {categories.map((cat) => {

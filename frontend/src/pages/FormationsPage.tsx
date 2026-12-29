@@ -130,29 +130,30 @@ export const FormationsPage: React.FC = () => {
         title="Apprenez. Cultivez. Réussissez."
         subtitle="Vidéos pratiques, fiches PDF et attestations pour les cultures de Casamance."
         actions={
-          <>
-            <a
-              href="#courses-section"
-              className="px-5 py-3 rounded-lg bg-white text-[#08341d] hover:bg-emerald-50 font-bold text-sm transition-colors shadow-sm"
-            >
-              Explorer les formations
-            </a>
-            <Link
-              to="/marche"
-              className="px-5 py-3 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/25 font-bold text-sm transition-colors"
-            >
-              Visiter le Marché Local
-            </Link>
-            {isExpert && (
-              <Link
-                to="/expert/formations"
-                className="inline-flex items-center gap-1.5 px-4 py-3 rounded-lg bg-emerald-400/20 text-emerald-100 border border-emerald-300/30 font-bold text-sm"
+          !isAuthenticated ? (
+            <>
+              <a
+                href="#courses-section"
+                className="px-5 py-3 rounded-lg bg-white text-[#08341d] hover:bg-emerald-50 font-bold text-sm transition-colors shadow-sm"
               >
-                <ShieldCheck className="w-4 h-4" />
-                <span>Gérer</span>
+                Explorer les formations
+              </a>
+              <Link
+                to="/marche"
+                className="px-5 py-3 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/25 font-bold text-sm transition-colors"
+              >
+                Visiter le Marché Local
               </Link>
-            )}
-          </>
+            </>
+          ) : isExpert ? (
+            <Link
+              to="/expert/formations"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#08341d] text-white font-bold text-xs"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>Gérer mes formations</span>
+            </Link>
+          ) : undefined
         }
         stats={[
           { value: `${formations.length}+`, label: 'Formations' },
@@ -162,27 +163,32 @@ export const FormationsPage: React.FC = () => {
         ]}
       />
 
-      {/* BANDE 4 ÉTAPES — ultra-aérée, zéro texte superflu */}
-      <section className="py-14 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            {JOURNEY_STEPS.map((s) => (
-              <div
-                key={s.num}
-                className="bg-white border border-slate-200/80 rounded-2xl px-6 py-5 flex items-center gap-4 hover:border-emerald-300 transition-colors"
-              >
-                <span className="w-10 h-10 rounded-xl bg-emerald-50 text-[#08341d] text-xs font-extrabold flex items-center justify-center shrink-0">
-                  {s.num}
-                </span>
-                <h3 className="font-bold text-slate-900 text-sm sm:text-base">{s.title}</h3>
-              </div>
-            ))}
+      {/* BANDE 4 ÉTAPES — uniquement sur la vitrine publique */}
+      {!isAuthenticated && (
+        <section className="py-14 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+              {JOURNEY_STEPS.map((s) => (
+                <div
+                  key={s.num}
+                  className="bg-white border border-slate-200/80 rounded-2xl px-6 py-5 flex items-center gap-4 hover:border-emerald-300 transition-colors"
+                >
+                  <span className="w-10 h-10 rounded-xl bg-emerald-50 text-[#08341d] text-xs font-extrabold flex items-center justify-center shrink-0">
+                    {s.num}
+                  </span>
+                  <h3 className="font-bold text-slate-900 text-sm sm:text-base">{s.title}</h3>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* SECTION CATALOGUE SUR BANDE MENTHE PÂLE (#f4faf6) */}
-      <section id="courses-section" className="py-16 sm:py-20 bg-[#f4faf6]">
+      <section
+        id="courses-section"
+        className={`${isAuthenticated ? 'py-7' : 'py-16 sm:py-20'} bg-[#f4faf6]`}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           {/* Header + Recherche (exact alignement FabLab) */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -362,21 +368,23 @@ export const FormationsPage: React.FC = () => {
         </div>
       </section>
 
-      {/* BANDE CTA BAS DE PAGE */}
-      <section className="py-16 bg-[#e8f5ee]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-            Prêt à vendre vos récoltes ?
-          </h2>
-          <Link
-            to="/marche"
-            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors shrink-0"
-          >
-            <span>Accéder au Marché Local</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </section>
+      {/* BANDE CTA BAS DE PAGE — uniquement sur la vitrine publique */}
+      {!isAuthenticated && (
+        <section className="py-16 bg-[#e8f5ee]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              Prêt à vendre vos récoltes ?
+            </h2>
+            <Link
+              to="/marche"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors shrink-0"
+            >
+              <span>Accéder au Marché Local</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </section>
+      )}
     </div>
   );
 };
