@@ -11,6 +11,8 @@ import {
   FileText,
   Trash2,
   CheckCircle2,
+  Bell,
+  MessageSquare,
 } from 'lucide-react';
 import api from '../services/api';
 import {
@@ -378,6 +380,30 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
     ? (editingFormation.modules || []).flatMap((m) => m.lecons || [])
     : [];
 
+  // Données graphiques dynamiques pour Vue d'ensemble Formateur
+  const allFormationsLecons = formations.flatMap((f) =>
+    (f.modules || []).flatMap((m) => m.lecons || [])
+  );
+  const leconsWithQuiz = allFormationsLecons.filter((l) => Boolean(l.quiz)).length;
+  const quizCoveragePct =
+    allFormationsLecons.length > 0
+      ? Math.round((leconsWithQuiz / allFormationsLecons.length) * 100)
+      : 0;
+  const leconsWithMedia = allFormationsLecons.filter(
+    (l) => Boolean(l.tutorielVideoUrl || l.fichierJointUrl)
+  ).length;
+
+  const maxTarif = Math.max(2000, ...formations.map((f) => f.prixFcfa || 1500));
+  const barChartData = formations.slice(0, 6).map((f) => {
+    const price = f.prixFcfa || 1500;
+    const pct = Math.max(20, Math.round((price / maxTarif) * 100));
+    return { id: f.id, label: getCourseTag(f), price, pct };
+  });
+
+  const radius = 54;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - quizCoveragePct / 100);
+
   return (
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-7 space-y-6">
       {toast && (
@@ -430,6 +456,139 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
               <p className="text-3xl font-extrabold text-slate-900 mt-2 tabular-nums">
                 {stats.totalTermines}
               </p>
+            </Link>
+          </div>
+
+          {/* Graphiques visuels dynamiques (exact esprit FabLab Admin) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Barres verticales par formation */}
+            <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/70 p-6 sm:p-7 space-y-6">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                  Tarifs par formation
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('formations');
+                    openNewFormation();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Nouvelle formation</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-4 pt-2 items-end">
+                {barChartData.map((bar) => (
+                  <div key={bar.id} className="flex flex-col items-center gap-2.5">
+                    <div className="w-full max-w-[46px] h-44 rounded-xl bg-[#eef6f1] flex items-end overflow-hidden p-0.5">
+                      <div
+                        className="w-full rounded-lg bg-gradient-to-t from-[#08341d] via-[#116b3b] to-[#22c55e] transition-all duration-700"
+                        style={{ height: `${bar.pct}%` }}
+                        title={`${bar.label} : ${bar.price.toLocaleString('fr-FR')} FCFA`}
+                      />
+                    </div>
+                    <span className="text-[11px] font-semibold text-slate-600 truncate max-w-full text-center">
+                      {bar.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Donut Couverture Quiz & Ressources */}
+            <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/70 p-6 sm:p-7 flex flex-col justify-between space-y-6">
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                Qualité pédagogique
+              </h2>
+
+              <div className="relative flex items-center justify-center">
+                <svg width="148" height="148" viewBox="0 0 148 148" className="-rotate-90">
+                  <circle
+                    cx="74"
+                    cy="74"
+                    r={radius}
+                    fill="none"
+                    stroke="#84cc16"
+                    strokeWidth="16"
+                  />
+                  <circle
+                    cx="74"
+                    cy="74"
+                    r={radius}
+                    fill="none"
+                    stroke="#08341d"
+                    strokeWidth="16"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={dashOffset}
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
+                    {quizCoveragePct}%
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-500">Avec Quiz</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="px-3 py-2 rounded-xl bg-[#f4faf6] flex items-center justify-center gap-2 text-xs font-bold text-slate-700">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#08341d]" />
+                  <span>Quiz ({leconsWithQuiz})</span>
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-[#f4faf6] flex items-center justify-center gap-2 text-xs font-bold text-slate-700">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#84cc16]" />
+                  <span>Médias ({leconsWithMedia})</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Actions rapides (toutes les fonctionnalités clés en 1 clic) */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Link
+              to="/expert/formations/quiz"
+              className="bg-white rounded-2xl border border-slate-200/70 hover:border-emerald-400 p-5 flex items-center justify-between gap-3 transition-all"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#f4faf6] text-[#08341d] flex items-center justify-center shrink-0">
+                  <Award className="w-5 h-5" />
+                </div>
+                <span className="text-sm font-bold text-slate-900">Gérer les Quiz (90 %)</span>
+              </div>
+              <span className="text-xs font-bold text-emerald-800">Ouvrir →</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setShowAlertModal(true)}
+              className="bg-white rounded-2xl border border-slate-200/70 hover:border-emerald-400 p-5 flex items-center justify-between gap-3 transition-all text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#f4faf6] text-[#08341d] flex items-center justify-center shrink-0">
+                  <Bell className="w-5 h-5" />
+                </div>
+                <span className="text-sm font-bold text-slate-900">Publier une alerte</span>
+              </div>
+              <span className="text-xs font-bold text-emerald-800">Diffuser →</span>
+            </button>
+
+            <Link
+              to="/expert/forum"
+              className="bg-white rounded-2xl border border-slate-200/70 hover:border-emerald-400 p-5 flex items-center justify-between gap-3 transition-all"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#f4faf6] text-[#08341d] flex items-center justify-center shrink-0">
+                  <MessageSquare className="w-5 h-5" />
+                </div>
+                <span className="text-sm font-bold text-slate-900">
+                  Forum ({expertQuestions.length})
+                </span>
+              </div>
+              <span className="text-xs font-bold text-emerald-800">Répondre →</span>
             </Link>
           </div>
 
