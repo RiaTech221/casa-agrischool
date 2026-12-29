@@ -425,29 +425,6 @@ export const MarchePage: React.FC = () => {
           isAuthenticated ? 'py-6' : 'py-12'
         } space-y-7`}
       >
-        {/* Bandeau défilant en direct des offres du Marché Local (style PayDunya) */}
-        {!isAuthenticated && produits.length > 0 && (
-          <div className="-mx-5 sm:-mx-8 overflow-hidden py-1">
-            <div className="animate-marquee-left gap-3 px-4">
-              {[...produits, ...produits].map((item, i) => (
-                <button
-                  key={`marche-tick-${item.id}-${i}`}
-                  type="button"
-                  onClick={() => setQuery(item.titre.split(' ')[0])}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#edfbf3] hover:bg-emerald-100 border border-emerald-200/80 text-xs font-bold text-[#08341d] transition-colors shrink-0 cursor-pointer"
-                >
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="max-w-[160px] truncate">{item.titre}</span>
-                  <span className="text-emerald-700 font-extrabold tabular-nums">
-                    {item.prixUnitaire.toLocaleString('fr-FR')} F
-                  </span>
-                  <span className="text-slate-500 font-medium">· {item.localisation}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
         {/* BARRE UNIQUE ÉPURÉE : Recherche + Rayons + Filtres (tiroir) + Vendre */}
         <div className="space-y-3">
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">

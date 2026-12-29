@@ -20,13 +20,6 @@ import { Reveal } from '../components/ui/Reveal';
 import { SplitHeading } from '../components/ui/SplitHeading';
 import { TiltCard } from '../components/ui/TiltCard';
 
-const JOURNEY_STEPS = [
-  { num: '01', title: '7 jours gratuits' },
-  { num: '02', title: 'Quiz 90 %' },
-  { num: '03', title: 'Wave · Orange Money' },
-  { num: '04', title: 'Attestation PDF' },
-];
-
 function getCourseVisual(f: Formation): string {
   if (f.imageUrl) return f.imageUrl;
   const text = `${f.titre} ${f.culture?.nom || ''}`.toLowerCase();
@@ -68,16 +61,8 @@ export const FormationsPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
   const [loading, setLoading] = useState(true);
   const [enrollingId, setEnrollingId] = useState<number | null>(null);
-  const [activeStepIdx, setActiveStepIdx] = useState(0);
   const [activeCourseIdx, setActiveCourseIdx] = useState(0);
   const [coursesPaused, setCoursesPaused] = useState(false);
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setActiveStepIdx((prev) => (prev + 1) % JOURNEY_STEPS.length);
-    }, 2400);
-    return () => window.clearInterval(id);
-  }, []);
 
   const fetchData = async () => {
     try {
@@ -183,75 +168,6 @@ export const FormationsPage: React.FC = () => {
           { value: 'PDF', label: 'Guides & Attestation' },
         ]}
       />
-
-      {/* BANDE 4 ÉTAPES — Connecteur animé + rotation badge + reflet glissant */}
-      {!isAuthenticated && (
-        <section className="py-14 bg-white overflow-hidden">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-            {/* Ligne de liaison pointillée animée entre les 4 étapes (desktop) */}
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none hidden lg:block absolute top-1/2 left-10 right-10 -translate-y-1/2 w-[calc(100%-5rem)] h-4"
-            >
-              <line
-                x1="0"
-                y1="8"
-                x2="100%"
-                y2="8"
-                stroke="#34d399"
-                strokeWidth="2"
-                strokeOpacity="0.45"
-                className="animate-dash-flow"
-              />
-            </svg>
-
-            <div className="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-5">
-              {JOURNEY_STEPS.map((s, idx) => {
-                const isActive = activeStepIdx === idx;
-                return (
-                  <Reveal key={s.num} variant={idx % 2 === 0 ? 'tilt-left' : 'tilt-right'} delay={idx * 80}>
-                    <div
-                      onMouseEnter={() => setActiveStepIdx(idx)}
-                      className={`relative overflow-hidden rounded-2xl px-6 py-5 flex items-center gap-4 border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-default ${
-                        isActive
-                          ? 'bg-[#edfbf3] border-emerald-400 shadow-lg -translate-y-1.5 scale-[1.03]'
-                          : 'bg-white border-emerald-100 hover:border-emerald-300'
-                      }`}
-                    >
-                      {isActive && (
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-emerald-300/25 to-transparent animate-glass-sheen"
-                        />
-                      )}
-                      <span
-                        className={`relative z-10 w-11 h-11 rounded-xl text-xs font-extrabold flex items-center justify-center shrink-0 transition-all duration-500 ${
-                          isActive
-                            ? 'bg-[#08341d] text-emerald-300 scale-110 -rotate-6 shadow-[0_8px_20px_-4px_rgba(8,52,29,0.45)]'
-                            : 'bg-emerald-50 text-[#08341d]'
-                        }`}
-                      >
-                        {s.num}
-                      </span>
-                      <h3 className="relative z-10 font-bold text-slate-900 text-sm sm:text-base">
-                        {s.title}
-                      </h3>
-                      <div className="absolute bottom-0 inset-x-0 h-[3px] bg-emerald-100/70 overflow-hidden">
-                        {isActive && (
-                          <div
-                            key={`step-bar-${idx}`}
-                            className="h-full bg-gradient-to-r from-emerald-500 to-[#08341d] animate-tile-bar"
-                          />
-                        )}
-                      </div>
-                    </div>
-                  </Reveal>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* SECTION CATALOGUE SUR BANDE MENTHE PÂLE (#f4faf6) */}
       <section
