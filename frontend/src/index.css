@@ -28,28 +28,20 @@
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   }
 
-  /* Scrollbar fine et discrète (remplace la barre grise native) */
+  /* Masque les barres de scroll natives disgracieuses tout en gardant le défilement fluide */
+  html,
+  body,
   * {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(8, 52, 29, 0.22) transparent;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
   *::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  *::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  *::-webkit-scrollbar-thumb {
-    background-color: rgba(8, 52, 29, 0.22);
-    border-radius: 9999px;
-  }
-
-  *::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(8, 52, 29, 0.42);
+    display: none;
+    width: 0;
+    height: 0;
   }
 }
 
