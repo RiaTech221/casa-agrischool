@@ -385,8 +385,8 @@ export const MarchePage: React.FC = () => {
           isAuthenticated ? 'py-6' : 'py-12'
         } space-y-5`}
       >
-        {/* RAYONS 100 % DYNAMIQUES SUR UNE LIGNE FLUIDE */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        {/* RAYONS 100 % DYNAMIQUES SUR UNE LIGNE FLUIDE (sans barre de scroll visible) */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
           {categories.map((cat) => {
             const Icon = getCategoryIcon(cat.id);
             const active = selectedCategory === cat.id && filterMode !== 'unlocked';
@@ -398,7 +398,7 @@ export const MarchePage: React.FC = () => {
                   setFilterMode('all');
                   setSelectedCategory(cat.id);
                 }}
-                className={`shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer border whitespace-nowrap ${
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border whitespace-nowrap ${
                   active
                     ? 'bg-[#08341d] text-white border-[#08341d] shadow-xs'
                     : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500 hover:text-emerald-900'
