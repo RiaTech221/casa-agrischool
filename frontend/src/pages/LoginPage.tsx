@@ -92,6 +92,19 @@ export const LoginPage: React.FC = () => {
         {/* Colonne droite : Formulaire de connexion Embelli */}
         <div className="lg:col-span-6 max-w-md w-full mx-auto">
           <div className="bg-white rounded-3xl p-8 sm:p-9 border border-slate-200/90 shadow-xl space-y-6">
+            {/* Switch Connexion / Inscription */}
+            <div className="grid grid-cols-2 bg-slate-100 p-1 rounded-2xl">
+              <span className="text-center py-2 rounded-xl bg-[#0b3d2e] text-white text-xs font-bold shadow-xs">
+                Se connecter
+              </span>
+              <Link
+                to="/register"
+                className="text-center py-2 rounded-xl text-slate-600 hover:text-slate-900 text-xs font-bold transition-colors"
+              >
+                S&apos;inscrire
+              </Link>
+            </div>
+
             <div className="text-center space-y-2">
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-lg shadow-emerald-500/30">
                 <Sprout className="w-9 h-9" />

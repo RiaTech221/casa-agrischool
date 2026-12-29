@@ -9,6 +9,7 @@ const PUBLIC_LINKS = [
   { label: 'Marché Local', to: '/marche', match: (p: string) => p.startsWith('/marche') },
   { label: 'Alertes', to: '/alertes', match: (p: string) => p.startsWith('/alertes') },
   { label: 'Forum', to: '/forum', match: (p: string) => p.startsWith('/forum') },
+  { label: 'Contact', to: '/contact', match: (p: string) => p.startsWith('/contact') },
 ];
 
 export const Navbar: React.FC = () => {
@@ -57,16 +58,16 @@ export const Navbar: React.FC = () => {
           </span>
         </Link>
 
-        <nav aria-label="Navigation principale" className="hidden md:flex items-center gap-1">
+        <nav aria-label="Navigation principale" className="hidden md:flex items-center gap-1.5">
           {PUBLIC_LINKS.map(({ label, to, match }) => {
             const active = match(pathname);
             return (
               <Link
                 key={to}
                 to={to}
-                className={`px-3.5 py-2 rounded-full text-sm font-semibold transition-colors ${
+                className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors ${
                   active
-                    ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                    ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-300'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                 }`}
               >
@@ -74,14 +75,12 @@ export const Navbar: React.FC = () => {
               </Link>
             );
           })}
-        </nav>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {isAuthenticated ? (
+          {isAuthenticated && (
             <>
               <Link
                 to={getDashboardRoute()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0b3d2e] text-white text-xs sm:text-sm font-semibold hover:bg-emerald-800 transition-colors"
+                className="ml-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0b3d2e] text-white text-sm font-semibold hover:bg-emerald-800 transition-colors"
               >
                 <LayoutDashboard className="w-4 h-4" />
                 <span>Mon Espace</span>
@@ -95,23 +94,19 @@ export const Navbar: React.FC = () => {
                 <LogOut className="w-4 h-4" />
               </button>
             </>
-          ) : (
-            <>
-              <Link
-                to="/login"
-                className="px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors"
-              >
-                Connexion
-              </Link>
-              <Link
-                to="/register"
-                className="px-4 py-2 rounded-full bg-[#0b3d2e] text-white text-xs sm:text-sm font-semibold hover:bg-emerald-800 transition-colors"
-              >
-                S&apos;inscrire
-              </Link>
-            </>
           )}
-        </div>
+        </nav>
+
+        {/* Sur mobile, si connecté, accès rapide Mon Espace */}
+        {isAuthenticated && (
+          <Link
+            to={getDashboardRoute()}
+            className="md:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0b3d2e] text-white text-xs font-semibold"
+          >
+            <LayoutDashboard className="w-3.5 h-3.5" />
+            <span>Mon Espace</span>
+          </Link>
+        )}
       </div>
     </header>
   );
