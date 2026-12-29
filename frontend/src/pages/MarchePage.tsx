@@ -32,6 +32,7 @@ import { Badge } from '../components/ui/Badge';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 import { Reveal } from '../components/ui/Reveal';
+import { TiltCard } from '../components/ui/TiltCard';
 
 const COMMUNES = ['Ziguinchor', 'Nyassia', 'Bignona', 'Oussouye', 'Sédhiou'];
 const UNITES = [
@@ -621,8 +622,6 @@ export const MarchePage: React.FC = () => {
         ) : (
           <div
             key={`${selectedCategory}-${selectedZone}-${filterMode}-${sortBy}`}
-            onMouseEnter={() => setGridPaused(true)}
-            onMouseLeave={() => setGridPaused(false)}
             className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${
               isAuthenticated ? '' : 'xl:grid-cols-4'
             } gap-6`}
@@ -644,11 +643,14 @@ export const MarchePage: React.FC = () => {
                   variant={idx % 2 === 0 ? 'tilt-left' : 'tilt-right'}
                   delay={(idx % 6) * 70}
                 >
+                <TiltCard waveIndex={idx}>
                 <article
+                  onMouseEnter={() => setGridPaused(true)}
+                  onMouseLeave={() => setGridPaused(false)}
                   className={`h-full group relative bg-white rounded-3xl overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] flex flex-col border ${
                     isSpotlight
-                      ? 'border-emerald-400 shadow-xl -translate-y-1.5 ring-2 ring-emerald-300/50'
-                      : 'border-slate-200/80 shadow-xs hover:border-emerald-400 hover:shadow-xl hover:-translate-y-1.5'
+                      ? 'border-emerald-400 shadow-xl ring-2 ring-emerald-300/60'
+                      : 'border-slate-200/80 shadow-xs hover:border-emerald-400 hover:shadow-xl'
                   }`}
                 >
                   {/* Visuel photo avec prix & localisation incrustés */}
@@ -761,6 +763,7 @@ export const MarchePage: React.FC = () => {
                     </div>
                   </div>
                 </article>
+                </TiltCard>
                 </Reveal>
               );
             })}

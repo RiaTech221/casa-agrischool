@@ -371,6 +371,24 @@
   animation: tileBarProgress 2.4s linear forwards;
 }
 
+/* Ondulation organique douce des cartes Formations & Marché Local */
+@keyframes cardWaveFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.animate-card-wave {
+  animation: cardWaveFloat 5.2s ease-in-out infinite;
+}
+
+.animate-card-wave:hover {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-kenburns,
   .animate-fade-up,
@@ -396,7 +414,8 @@
   .animate-card-flip-in,
   .animate-glass-sheen,
   .animate-hero-pan,
-  .animate-tile-bar {
+  .animate-tile-bar,
+  .animate-card-wave {
     animation: none !important;
   }
 }

@@ -18,6 +18,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 import { Reveal } from '../components/ui/Reveal';
 import { SplitHeading } from '../components/ui/SplitHeading';
+import { TiltCard } from '../components/ui/TiltCard';
 
 const JOURNEY_STEPS = [
   { num: '01', title: '7 jours gratuits' },
@@ -365,8 +366,6 @@ export const FormationsPage: React.FC = () => {
           ) : (
             <div
               key={`${activeTab}-${cultureFilter || 'all'}`}
-              onMouseEnter={() => setCoursesPaused(true)}
-              onMouseLeave={() => setCoursesPaused(false)}
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 pt-2"
             >
               {displayedFormations.map((f, idx) => {
@@ -377,13 +376,15 @@ export const FormationsPage: React.FC = () => {
                 const isSpotlight = !coursesPaused && activeCourseIdx === idx;
 
                 return (
+                  <TiltCard key={f.id} waveIndex={idx}>
                   <article
-                    key={f.id}
+                    onMouseEnter={() => setCoursesPaused(true)}
+                    onMouseLeave={() => setCoursesPaused(false)}
                     style={{ animationDelay: `${(idx % 6) * 75}ms` }}
                     className={`animate-card-enter h-full group relative bg-white rounded-3xl overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] flex flex-col border ${
                       isSpotlight
-                        ? 'border-emerald-400 shadow-xl -translate-y-1.5 ring-2 ring-emerald-300/50'
-                        : 'border-emerald-100 shadow-xs hover:border-emerald-400 hover:shadow-xl hover:-translate-y-1.5'
+                        ? 'border-emerald-400 shadow-xl ring-2 ring-emerald-300/60'
+                        : 'border-emerald-100 shadow-xs hover:border-emerald-400 hover:shadow-xl'
                     }`}
                   >
                     {/* Zone média visuelle riche (photo réelle lumineuse + zoom fluide) */}
@@ -452,6 +453,7 @@ export const FormationsPage: React.FC = () => {
                       </span>
                     </Link>
                   </article>
+                  </TiltCard>
                 );
               })}
             </div>

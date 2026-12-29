@@ -14,6 +14,7 @@ import { Alerte, Culture, Formation, ProduitMarche, PublicStats } from '../types
 import { ObliqueHero } from '../components/ui/ObliqueHero';
 import { Reveal } from '../components/ui/Reveal';
 import { SplitHeading } from '../components/ui/SplitHeading';
+import { TiltCard } from '../components/ui/TiltCard';
 import { AssistantExpressWidget } from '../components/home/AssistantExpressWidget';
 import { CasamanceMap } from '../components/home/CasamanceMap';
 
@@ -319,9 +320,10 @@ export const HomePage: React.FC = () => {
                 variant={idx % 2 === 0 ? 'tilt-left' : 'tilt-right'}
                 delay={idx * 85}
               >
+                <TiltCard waveIndex={idx}>
                 <Link
                   to={`/marche?q=${encodeURIComponent(p.titre)}`}
-                  className="h-full group bg-white border border-emerald-100 hover:border-emerald-300 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1.5 active:scale-[0.98] transition-all duration-300 flex flex-col"
+                  className="h-full group bg-white border border-emerald-100 hover:border-emerald-300 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl active:scale-[0.98] transition-all duration-300 flex flex-col"
                 >
                   <div className="relative h-52 bg-emerald-50 overflow-hidden">
                     {p.imageUrl ? (
@@ -353,6 +355,7 @@ export const HomePage: React.FC = () => {
                     <ArrowRight className="w-4 h-4 text-emerald-700 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all shrink-0" />
                   </div>
                 </Link>
+                </TiltCard>
               </Reveal>
             ))}
           </div>
@@ -400,9 +403,10 @@ export const HomePage: React.FC = () => {
                 variant={idx % 2 === 0 ? 'tilt-left' : 'tilt-right'}
                 delay={idx * 110}
               >
+                <TiltCard waveIndex={idx}>
                 <Link
                   to={`/formations/${f.codePublic || f.id}`}
-                  className="h-full group bg-[#f4faf6] hover:bg-white border border-emerald-200/70 hover:border-emerald-400 rounded-3xl overflow-hidden hover:shadow-xl hover:-translate-y-1.5 active:scale-[0.98] transition-all duration-300 flex flex-col sm:flex-row"
+                  className="h-full group bg-[#f4faf6] hover:bg-white border border-emerald-200/70 hover:border-emerald-400 rounded-3xl overflow-hidden hover:shadow-xl active:scale-[0.98] transition-all duration-300 flex flex-col sm:flex-row"
                 >
                   <div className="relative sm:w-56 h-52 sm:h-auto bg-emerald-100 shrink-0 overflow-hidden">
                     {f.imageUrl && (
@@ -439,6 +443,7 @@ export const HomePage: React.FC = () => {
                     </div>
                   </div>
                 </Link>
+                </TiltCard>
               </Reveal>
             ))}
           </div>
