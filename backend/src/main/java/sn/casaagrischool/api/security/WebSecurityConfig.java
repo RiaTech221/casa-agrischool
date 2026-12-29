@@ -97,6 +97,7 @@ public class WebSecurityConfig {
                     .requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/cultures", "/api/cultures/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/formations/mes-cours", "/api/formations/*/progression").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/formations", "/api/formations/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/modules", "/api/modules/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/lecons", "/api/lecons/**").permitAll()
