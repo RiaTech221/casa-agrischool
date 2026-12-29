@@ -17,54 +17,34 @@ import { AssistantExpressWidget } from '../components/home/AssistantExpressWidge
 import { CasamanceMap } from '../components/home/CasamanceMap';
 
 const VALUES = [
-  {
-    title: 'Savoir fertile',
-    caption: 'De la pratique aux rendements.',
-    icon: Sprout,
-  },
-  {
-    title: 'Innovation utile',
-    caption: 'Une tech simple pour le terrain.',
-    icon: Compass,
-  },
-  {
-    title: 'Communauté fiable',
-    caption: 'Experts certifiés de Ziguinchor à Oussouye.',
-    icon: Users,
-  },
-  {
-    title: 'Durabilité locale',
-    caption: 'Cultures résilientes et circuit court.',
-    icon: Leaf,
-  },
+  { title: 'Savoir fertile', caption: 'Du champ aux rendements.', icon: Sprout },
+  { title: 'Innovation utile', caption: 'Simple pour le terrain.', icon: Compass },
+  { title: 'Communauté fiable', caption: 'De Ziguinchor à Oussouye.', icon: Users },
+  { title: 'Durabilité locale', caption: 'Circuit court Casamance.', icon: Leaf },
 ];
 
 const AUDIENCES = [
   {
     title: 'Petits maraîchers',
     tag: 'Ziguinchor',
-    benefit: 'Augmenter ses rendements et vendre sans mévente.',
     image:
       'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=700&auto=format&fit=crop&q=80',
   },
   {
     title: 'Moyens producteurs',
     tag: 'Planification',
-    benefit: 'Semer au bon moment grâce aux alertes saisonnières.',
     image:
       'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=700&auto=format&fit=crop&q=80',
   },
   {
     title: 'Coopératives locales',
     tag: 'Collectifs',
-    benefit: 'Former les membres et mutualiser les débouchés.',
     image:
-      'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=700&auto=format&fit=crop&q=80',
+      'https://images.unsplash.com/photo-1595855759920-86582396756a?w=700&auto=format&fit=crop&q=80',
   },
   {
     title: 'Jeunes entrepreneurs',
     tag: 'Certifié',
-    benefit: 'Se lancer avec des parcours validés et un marché direct.',
     image:
       'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=700&auto=format&fit=crop&q=80',
   },
@@ -73,15 +53,16 @@ const AUDIENCES = [
 export const HomePage: React.FC = () => {
   const [stats, setStats] = useState<PublicStats>({
     cultures: 4,
-    formations: 2,
+    formations: 6,
     produitsMarche: 9,
-    questionsForum: 1,
+    questionsForum: 4,
     expertsVerifies: 1,
   });
   const [cultures, setCultures] = useState<Culture[]>([]);
   const [formations, setFormations] = useState<Formation[]>([]);
   const [produits, setProduits] = useState<ProduitMarche[]>([]);
   const [alertes, setAlertes] = useState<Alerte[]>([]);
+  const [activeValueIdx, setActiveValueIdx] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -106,93 +87,109 @@ export const HomePage: React.FC = () => {
     loadHome();
   }, []);
 
+  // Animation cyclique douce sur les 4 valeurs (style PayDunya "Encaissement / Paiement client")
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setActiveValueIdx((prev) => (prev + 1) % VALUES.length);
+    }, 2800);
+    return () => window.clearInterval(id);
+  }, []);
+
   return (
-    <div className="bg-white">
-      {/* HERO OBLIQUE UNIFORME (style FabLab UniPod UASZ) */}
+    <div className="bg-white overflow-x-hidden">
+      {/* HERO OBLIQUE ILLUSTRÉ — Zéro texte résiduel */}
       <ObliqueHero
-        eyebrow="CASA AGRISCHOOL · CASAMANCE · SÉNÉGAL"
+        eyebrow="CASA AGRISCHOOL · CASAMANCE"
         title={
           <>
             Cultiver votre savoir et{' '}
             <span className="text-emerald-300">récolter votre réussite.</span>
           </>
         }
-        subtitle="Formations maraîchères pratiques, alertes saisonnières et vente directe entre producteurs et consommateurs locaux."
         actions={
           <>
             <Link
               to="/formations"
-              className="px-5 py-3 rounded-xl bg-white text-[#08341d] hover:bg-emerald-50 font-bold text-sm transition-colors shadow-sm"
+              className="px-5 py-3 rounded-full bg-white text-[#08341d] hover:bg-emerald-50 active:scale-[0.97] font-bold text-sm transition-all shadow-md"
             >
               Explorer les formations
             </Link>
             <Link
               to="/marche"
-              className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 font-bold text-sm transition-colors"
+              className="px-5 py-3 rounded-full bg-black/30 hover:bg-black/45 backdrop-blur-md text-white border border-white/30 active:scale-[0.97] font-bold text-sm transition-all"
             >
-              Visiter le Marché Local
+              Marché Local
             </Link>
           </>
         }
         stats={[
-          { value: loading ? '—' : `${stats.formations}+`, label: 'Formations pratiques' },
-          { value: loading ? '—' : `${stats.produitsMarche}+`, label: 'Offres Marché Local' },
-          { value: '100%', label: 'Circuit court Casamance' },
-          { value: 'Ouvert', label: 'À tous · PWA' },
+          { value: loading ? '—' : `${stats.formations}+`, label: 'Formations' },
+          { value: loading ? '—' : `${stats.produitsMarche}+`, label: 'Offres Marché' },
+          { value: '100%', label: 'Circuit court' },
+          { value: '24/7', label: 'Mode Vocal' },
         ]}
       />
 
-      {/* SECTION 0A — Qui sommes-nous ? (Visuel & identité Casa AgriSchool) */}
-      <section className="py-16 sm:py-20 bg-white">
+      {/* SECTION 0A — Qui sommes-nous ? (Bento animé cyclique style PayDunya, zéro pavé de texte) */}
+      <section className="py-16 sm:py-22 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            {/* Mission & Ancrage Casamance */}
-            <Reveal variant="left" className="lg:col-span-6 space-y-6">
+            <Reveal variant="left" className="lg:col-span-5 space-y-6">
               <span className="inline-block px-3.5 py-1 rounded-full bg-emerald-50 text-[#08341d] text-xs font-extrabold tracking-wide">
                 Qui sommes-nous ?
               </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-[#08341d] leading-tight">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-[#08341d] leading-[1.12]">
                 Chaque parcelle devient une salle de classe vivante.
               </h2>
-              <p className="text-base text-slate-600 leading-relaxed">
-                Née au cœur de la Casamance, Casa AgriSchool relie l&apos;expertise
-                agronomique, les alertes saisonnières et la vente directe pour semer
-                au bon moment et récolter sans mévente.
-              </p>
 
-              {/* Repères de confiance terrain */}
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-[#f4faf6] border border-emerald-200/70">
-                  <span className="text-base font-black text-[#08341d] tabular-nums">
+                <div className="animate-float-gentle inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-[#08341d] text-white shadow-md">
+                  <span className="text-base font-black text-emerald-300 tabular-nums">
                     20 000+
                   </span>
-                  <span className="text-xs font-semibold text-slate-600">
-                    unités agricoles en Casamance
+                  <span className="text-xs font-semibold text-emerald-50">
+                    unités agricoles
                   </span>
                 </div>
-                <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#f4faf6] border border-emerald-200/70">
+                <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#f4faf6] border border-emerald-200/80">
                   <Award className="w-4 h-4 text-emerald-700 shrink-0" />
                   <span className="text-xs font-bold text-[#08341d]">
-                    Validé · Ferme de Niaouiss
+                    Ferme de Niaouiss
                   </span>
                 </div>
               </div>
             </Reveal>
 
-            {/* 4 Valeurs en grille 2×2 visuelle */}
-            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* 4 Valeurs interactives avec halo animé cyclique (style PayDunya) */}
+            <div className="lg:col-span-7 grid grid-cols-2 gap-4">
               {VALUES.map((val, idx) => {
                 const Icon = val.icon;
+                const isActive = activeValueIdx === idx;
                 return (
-                  <Reveal key={val.title} variant="up" delay={idx * 70}>
-                    <div className="h-full group bg-[#f4faf6] hover:bg-white rounded-3xl p-6 border border-emerald-100 hover:border-emerald-300 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 space-y-3">
-                      <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+                  <Reveal key={val.title} variant="zoom" delay={idx * 75}>
+                    <div
+                      onMouseEnter={() => setActiveValueIdx(idx)}
+                      className={`h-full rounded-3xl p-6 border transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-default space-y-3 ${
+                        isActive
+                          ? 'bg-[#08341d] text-white border-[#08341d] shadow-xl -translate-y-1.5 scale-[1.02]'
+                          : 'bg-[#f4faf6] text-slate-900 border-emerald-100 hover:border-emerald-300'
+                      }`}
+                    >
+                      <div
+                        className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all duration-300 ${
+                          isActive
+                            ? 'bg-emerald-400/20 text-emerald-300 scale-110'
+                            : 'bg-[#08341d] text-white'
+                        }`}
+                      >
                         <Icon className="w-5 h-5" />
                       </div>
-                      <h3 className="text-base font-extrabold text-slate-900">
-                        {val.title}
-                      </h3>
-                      <p className="text-xs font-medium text-slate-600 leading-relaxed">
+                      <h3 className="text-base font-extrabold">{val.title}</h3>
+                      <p
+                        className={`text-xs font-medium transition-opacity duration-300 ${
+                          isActive ? 'text-emerald-100/95 opacity-100' : 'text-slate-500 opacity-80'
+                        }`}
+                      >
                         {val.caption}
                       </p>
                     </div>
@@ -204,84 +201,83 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* SECTION 0B — C'est pour qui ? (Cartes photos parlantes, détail au survol) */}
-      <section className="py-16 sm:py-20 bg-[#f4faf6] border-y border-emerald-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-4 mb-10">
+      {/* SECTION 0B — C'est pour qui ? (Marquee horizontal infini fluide style PayDunya) */}
+      <section className="py-16 sm:py-20 bg-[#f4faf6] border-y border-emerald-100 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-10 flex items-center justify-between gap-4">
+          <Reveal variant="up">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d]">
               C&apos;est pour qui ?
             </h2>
-            <Link
-              to="/register"
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:text-emerald-950 shrink-0"
-            >
-              <span>Rejoindre</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
+          </Reveal>
+          <Link
+            to="/register"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:text-emerald-950 shrink-0 group"
+          >
+            <span>Rejoindre</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </Link>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {AUDIENCES.map((item, idx) => (
-              <Reveal key={item.title} variant="zoom" delay={idx * 75}>
-                <div className="group relative h-64 rounded-3xl overflow-hidden bg-[#08341d] shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300 ease-out"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#08341d]/95 via-[#08341d]/35 to-transparent" />
-
-                  <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold">
-                    {item.tag}
-                  </span>
-
-                  <div className="absolute bottom-5 left-5 right-5 space-y-1.5">
-                    <h3 className="text-lg font-extrabold text-white leading-snug">
-                      {item.title}
-                    </h3>
-                    <div className="grid grid-rows-[0fr] group-hover:grid-rows-[1fr] transition-all duration-300">
-                      <p className="overflow-hidden text-xs text-emerald-100/95 leading-relaxed">
-                        {item.benefit}
-                      </p>
-                    </div>
-                  </div>
+        {/* Défilement horizontal infini (pause au survol) */}
+        <div className="relative">
+          <div className="animate-marquee-left gap-6 px-3">
+            {[...AUDIENCES, ...AUDIENCES].map((item, idx) => (
+              <div
+                key={`${item.title}-${idx}`}
+                className="group relative w-72 sm:w-80 h-64 rounded-3xl overflow-hidden bg-[#08341d] shadow-md hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 shrink-0"
+              >
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  loading="lazy"
+                  className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-500 ease-out"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#06251c]/90 via-[#06251c]/20 to-transparent" />
+                <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/25 text-white text-[11px] font-bold">
+                  {item.tag}
+                </span>
+                <div className="absolute bottom-5 left-5 right-5">
+                  <h3 className="text-lg font-extrabold text-white drop-shadow-xs">
+                    {item.title}
+                  </h3>
                 </div>
-              </Reveal>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* SECTION 1 — Marché Local (Épuré & aéré) */}
+      {/* SECTION 1 — Marché Local (Entrée échelonnée PayDunya + photos vives) */}
       <section className="py-16 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4 mb-10">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d]">
-              Marché Local
-            </h2>
+            <Reveal variant="up">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d]">
+                Marché Local
+              </h2>
+            </Reveal>
             <Link
               to="/marche"
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:text-emerald-950 shrink-0"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:text-emerald-950 shrink-0 group"
             >
               <span>Tout le marché</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {produits.slice(0, 4).map((p, idx) => (
-              <Reveal key={p.id} variant="up" delay={idx * 70}>
+              <Reveal key={p.id} variant="zoom" delay={idx * 75}>
                 <Link
                   to={`/marche?q=${encodeURIComponent(p.titre)}`}
-                  className="h-full group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-xs hover:shadow-lg hover:-translate-y-1 active:scale-[0.98] transition-all duration-300 flex flex-col"
+                  className="h-full group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1.5 active:scale-[0.98] transition-all duration-300 flex flex-col"
                 >
-                  <div className="relative h-48 bg-emerald-50 overflow-hidden">
+                  <div className="relative h-52 bg-emerald-50 overflow-hidden">
                     {p.imageUrl ? (
                       <img
                         src={p.imageUrl}
                         alt={p.titre}
-                        className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300 ease-out"
+                        className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-500 ease-out"
                         loading="lazy"
                       />
                     ) : (
@@ -289,20 +285,19 @@ export const HomePage: React.FC = () => {
                         <Sprout className="w-10 h-10" />
                       </div>
                     )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                    <span className="absolute bottom-3 left-3.5 px-3 py-1 rounded-full bg-white/95 text-[#08341d] text-xs font-extrabold tabular-nums shadow-xs">
+                      {p.prixUnitaire.toLocaleString('fr-FR')} F
+                    </span>
+                    <span className="absolute bottom-3 right-3.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-xs text-white text-[11px] font-semibold">
+                      <MapPin className="w-3 h-3 text-emerald-300 shrink-0" />
+                      {p.localisation}
+                    </span>
                   </div>
-                  <div className="p-5 flex-1 flex flex-col gap-3">
+                  <div className="p-4 flex-1 flex items-center">
                     <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2 group-hover:text-emerald-800 transition-colors">
                       {p.titre}
                     </h3>
-                    <div className="mt-auto flex items-baseline justify-between gap-2 pt-1">
-                      <span className="text-base font-extrabold text-[#08341d] tabular-nums">
-                        {p.prixUnitaire.toLocaleString('fr-FR')} F
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs text-slate-400 font-medium truncate">
-                        <MapPin className="w-3 h-3 shrink-0" />
-                        {p.localisation}
-                      </span>
-                    </div>
                   </div>
                 </Link>
               </Reveal>
@@ -311,7 +306,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* SECTION 2 — Carte interactive de Casamance (Bande menthe pâle #f4faf6) */}
+      {/* SECTION 2 — Bassin maraîcher de Casamance (Carte interactive sombre très animée style PayDunya) */}
       <section className="py-16 sm:py-20 bg-[#f4faf6] border-y border-emerald-100">
         <Reveal variant="zoom" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <CasamanceMap produits={produits} />
@@ -322,15 +317,17 @@ export const HomePage: React.FC = () => {
       <section className="py-16 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4 mb-10">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d]">
-              Formations
-            </h2>
+            <Reveal variant="up">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d]">
+                Formations
+              </h2>
+            </Reveal>
             <Link
               to="/formations"
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:text-emerald-950 shrink-0"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:text-emerald-950 shrink-0 group"
             >
               <span>Tout le catalogue</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
 
@@ -339,14 +336,14 @@ export const HomePage: React.FC = () => {
               <Reveal key={f.id} variant="up" delay={idx * 90}>
                 <Link
                   to={`/formations/${f.codePublic || f.id}`}
-                  className="h-full group bg-white border border-slate-200/80 rounded-3xl overflow-hidden hover:border-emerald-400 hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300 flex flex-col sm:flex-row"
+                  className="h-full group bg-white border border-slate-200/80 rounded-3xl overflow-hidden hover:border-emerald-400 hover:shadow-xl hover:-translate-y-1 active:scale-[0.98] transition-all duration-300 flex flex-col sm:flex-row"
                 >
-                  <div className="sm:w-48 h-44 sm:h-auto bg-emerald-50 shrink-0 overflow-hidden">
+                  <div className="sm:w-52 h-48 sm:h-auto bg-emerald-50 shrink-0 overflow-hidden">
                     {f.imageUrl && (
                       <img
                         src={f.imageUrl}
                         alt={f.titre}
-                        className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300 ease-out"
+                        className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-500 ease-out"
                         loading="lazy"
                       />
                     )}

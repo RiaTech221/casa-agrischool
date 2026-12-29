@@ -89,13 +89,81 @@
   animation: heroKenBurns 22s ease-in-out infinite;
 }
 
+/* Marquee infini fluide (style PayDunya "Tous les moyens" / "Plus de 400 entreprises") */
+@keyframes pdMarqueeLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee-left {
+  display: flex;
+  width: max-content;
+  animation: pdMarqueeLeft 28s linear infinite;
+}
+
+.animate-marquee-left:hover {
+  animation-play-state: paused;
+}
+
+/* Flottement doux des cartes & repères */
+@keyframes pdFloatGentle {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.animate-float-gentle {
+  animation: pdFloatGentle 5.5s ease-in-out infinite;
+}
+
+/* Flux animé sur les liaisons de la carte de Casamance */
+@keyframes pdDashFlow {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+
+.animate-dash-flow {
+  stroke-dasharray: 6 6;
+  animation: pdDashFlow 1.8s linear infinite;
+}
+
+/* Onde radar sur les bassins maraîchers */
+@keyframes pdRadarPing {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.animate-radar-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pdRadarPing 2.2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-kenburns,
   .animate-fade-up,
   .animate-wave-slow,
   .animate-wave-fast,
   .animate-orb-breath,
-  .animate-orb-breath-delayed {
+  .animate-orb-breath-delayed,
+  .animate-marquee-left,
+  .animate-float-gentle,
+  .animate-dash-flow,
+  .animate-radar-ping {
     animation: none !important;
   }
 }

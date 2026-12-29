@@ -17,23 +17,33 @@ interface ObliqueHeroProps {
   backgroundImage?: string;
 }
 
+/**
+ * Photos parlantes haute définition choisies spécifiquement pour chaque section
+ * (visibles et lumineuses, sans être masquées par un voile vert opaque).
+ */
 function getSectionHeroImage(pathname: string): string {
   if (pathname.startsWith('/formations')) {
-    return 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1600&auto=format&fit=crop&q=80';
+    // Mains d'agriculteur plantant de jeunes pousses vertes en plein champ
+    return 'https://images.unsplash.com/photo-1592419044706-39796d40f98b?w=1800&auto=format&fit=crop&q=85';
   }
   if (pathname.startsWith('/marche')) {
-    return 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=1600&auto=format&fit=crop&q=80';
+    // Étal coloré de tomates fraîches, piments, légumes du marché local
+    return 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=1800&auto=format&fit=crop&q=85';
   }
   if (pathname.startsWith('/alertes')) {
-    return 'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=1600&auto=format&fit=crop&q=80';
+    // Irrigation et gouttelettes sur jeunes cultures maraîchères
+    return 'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=1800&auto=format&fit=crop&q=85';
   }
   if (pathname.startsWith('/forum')) {
-    return 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=1600&auto=format&fit=crop&q=80';
+    // Producteurs échangeant ensemble dans une parcelle verte
+    return 'https://images.unsplash.com/photo-1595855759920-86582396756a?w=1800&auto=format&fit=crop&q=85';
   }
   if (pathname.startsWith('/contact')) {
-    return 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1600&auto=format&fit=crop&q=80';
+    // Champ maraîcher ensoleillé et verdoyant
+    return 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1800&auto=format&fit=crop&q=85';
   }
-  return 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&auto=format&fit=crop&q=80';
+  // Accueil : parcelle maraîchère luxuriante sous le soleil
+  return 'https://images.unsplash.com/photo-1523741543316-beb7fc7023d8?w=1800&auto=format&fit=crop&q=85';
 }
 
 export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
@@ -70,30 +80,21 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
   const heroBg = backgroundImage || getSectionHeroImage(pathname);
 
   return (
-    <section className="relative overflow-hidden bg-[#062a17] text-white">
-      {/* Image parlante thématique par section avec mouvement Ken Burns fluide */}
+    <section className="relative overflow-hidden bg-[#06251c] text-white">
+      {/* Photo parlante lumineuse (opacity-95) + léger dégradé directionnel gauche pour garder l'image bien visible */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <img
           src={heroBg}
           alt=""
-          className="w-full h-full object-cover opacity-40 animate-hero-kenburns"
+          className="w-full h-full object-cover opacity-95 animate-hero-kenburns"
         />
-        <div className="absolute inset-0 bg-gradient-to-br from-[#062a17]/92 via-[#08341d]/82 to-[#127b43]/72" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#052116]/85 via-[#072b1c]/55 to-[#052116]/25" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#052116]/60 via-transparent to-[#052116]/30" />
       </div>
-
-      {/* Orbes lumineux organiques (style PayDunya / FabLab) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-emerald-400/15 blur-3xl animate-orb-breath"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-10 right-10 w-80 h-80 rounded-full bg-lime-300/15 blur-3xl animate-orb-breath-delayed"
-      />
 
       <div
         className={`relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${
-          compact ? 'pt-10 pb-24 sm:pt-12 sm:pb-28' : 'pt-12 pb-28 sm:pt-16 sm:pb-32'
+          compact ? 'pt-28 pb-24 sm:pt-32 sm:pb-28' : 'pt-28 pb-28 sm:pt-36 sm:pb-36'
         }`}
       >
         <div
@@ -105,14 +106,14 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
         >
           <div className={hasStats ? 'lg:col-span-7 space-y-5' : 'space-y-4'}>
             <div
-              className="animate-fade-up inline-flex items-center px-3.5 py-1 rounded-full bg-white/12 backdrop-blur-md border border-white/20 text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-100"
+              className="animate-fade-up inline-flex items-center px-3.5 py-1 rounded-full bg-black/30 backdrop-blur-md border border-white/25 text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-100"
               style={{ animationDelay: '0ms' }}
             >
               {eyebrow}
             </div>
 
             <h1
-              className={`animate-fade-up font-extrabold tracking-tight leading-[1.1] drop-shadow-xs ${
+              className={`animate-fade-up font-extrabold tracking-tight leading-[1.08] drop-shadow-md ${
                 compact ? 'text-3xl sm:text-4xl' : 'text-3xl sm:text-5xl'
               }`}
               style={{ animationDelay: '80ms' }}
@@ -122,8 +123,8 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
 
             {subtitle && (
               <p
-                className="animate-fade-up text-sm sm:text-base text-emerald-50/90 max-w-2xl leading-relaxed"
-                style={{ animationDelay: '160ms' }}
+                className="animate-fade-up text-sm sm:text-base text-white/90 max-w-xl leading-relaxed drop-shadow-xs"
+                style={{ animationDelay: '150ms' }}
               >
                 {subtitle}
               </p>
@@ -132,7 +133,7 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
             {actions && (
               <div
                 className="animate-fade-up flex flex-wrap items-center gap-3 pt-2"
-                style={{ animationDelay: '220ms' }}
+                style={{ animationDelay: '210ms' }}
               >
                 {actions}
               </div>
@@ -144,17 +145,17 @@ export const ObliqueHero: React.FC<ObliqueHeroProps> = ({
               className="lg:col-span-5 animate-fade-up"
               style={{ animationDelay: '240ms' }}
             >
-              <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-4 grid grid-cols-2 gap-3 shadow-2xl">
+              <div className="bg-black/28 backdrop-blur-md border border-white/25 rounded-3xl p-4 grid grid-cols-2 gap-3 shadow-2xl">
                 {stats.map((tile, i) => (
                   <div
                     key={tile.label}
-                    style={{ animationDelay: `${260 + i * 60}ms` }}
-                    className="animate-fade-up bg-[#062a17]/60 hover:bg-[#062a17]/75 border border-white/15 rounded-xl px-4 py-5 text-center transition-all duration-300 hover:-translate-y-0.5"
+                    style={{ animationDelay: `${260 + i * 65}ms` }}
+                    className="animate-fade-up bg-[#052116]/60 hover:bg-[#052116]/75 border border-white/15 rounded-2xl px-4 py-5 text-center transition-all duration-300 hover:-translate-y-1"
                   >
                     <p className="text-xl sm:text-2xl font-extrabold text-white tracking-tight tabular-nums">
                       {tile.value}
                     </p>
-                    <p className="text-xs font-medium text-emerald-200/90 mt-1">
+                    <p className="text-xs font-medium text-emerald-100/90 mt-1">
                       {tile.label}
                     </p>
                   </div>

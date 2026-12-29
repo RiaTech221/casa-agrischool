@@ -14,6 +14,7 @@ import api from '../services/api';
 import { QuestionForum, CategorieForum, Culture } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
+import { Reveal } from '../components/ui/Reveal';
 
 function getForumVisual(q: QuestionForum): string {
   if (q.culture?.imageUrl) return q.culture.imageUrl;
@@ -264,11 +265,10 @@ export const ForumPage: React.FC = () => {
                   q.reponses?.some((r) => r.estMeilleureReponse) || q.statut === 'RESOLUE';
 
                 return (
+                  <Reveal key={q.id} variant="up" delay={(idx % 6) * 60}>
                   <Link
-                    key={q.id}
                     to={`/forum/questions/${q.id}`}
-                    style={{ animationDelay: `${idx * 45}ms` }}
-                    className="animate-fade-up group bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
+                    className="h-full group bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
                   >
                     {/* Visuel thématique parlant */}
                     <div className="relative h-44 bg-[#08341d] overflow-hidden">
@@ -333,6 +333,7 @@ export const ForumPage: React.FC = () => {
                       </span>
                     </div>
                   </Link>
+                  </Reveal>
                 );
               })}
             </div>

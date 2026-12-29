@@ -11,6 +11,7 @@ import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { Alerte } from '../types';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
+import { Reveal } from '../components/ui/Reveal';
 
 const FILTERS = [
   { id: 'TOUS', label: 'Toutes' },
@@ -142,10 +143,9 @@ export const AlertesPage: React.FC = () => {
                 const IconComp = isUrgence ? AlertOctagon : isAttention ? AlertTriangle : Info;
 
                 return (
+                  <Reveal key={alerte.id} variant="zoom" delay={(idx % 6) * 65}>
                   <article
-                    key={alerte.id}
-                    style={{ animationDelay: `${idx * 60}ms` }}
-                    className="animate-fade-up group bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
+                    className="h-full group bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
                   >
                     {/* Visuel photo thématique + badge niveau */}
                     <div className="relative h-44 bg-[#08341d] overflow-hidden">
@@ -200,6 +200,7 @@ export const AlertesPage: React.FC = () => {
                       )}
                     </div>
                   </article>
+                  </Reveal>
                 );
               })}
             </div>

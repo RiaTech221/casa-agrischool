@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, MapPin, Send, CheckCircle2, Clock } from 'lucide-react';
 import { ObliqueHero } from '../components/ui/ObliqueHero';
+import { Reveal } from '../components/ui/Reveal';
 
 export const ContactPage: React.FC = () => {
   const [nom, setNom] = useState('');
@@ -25,8 +26,8 @@ export const ContactPage: React.FC = () => {
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* 3 tuiles claires et épurées */}
-          <div className="lg:col-span-4 space-y-4">
-            <div className="rounded-3xl bg-[#f4faf6] border border-emerald-100 p-6 flex items-center gap-4">
+          <Reveal variant="left" className="lg:col-span-4 space-y-4">
+            <div className="rounded-3xl bg-[#f4faf6] border border-emerald-100 p-6 flex items-center gap-4 hover:-translate-y-0.5 hover:shadow-sm transition-all">
               <div className="w-11 h-11 rounded-2xl bg-[#08341d] text-white flex items-center justify-center shrink-0">
                 <MapPin className="w-5 h-5" />
               </div>
@@ -60,10 +61,10 @@ export const ContactPage: React.FC = () => {
                 <p className="text-sm font-bold text-slate-900 mt-0.5">Lun – Sam · 8h30 – 18h30</p>
               </div>
             </div>
-          </div>
+          </Reveal>
 
           {/* Formulaire épuré */}
-          <div className="lg:col-span-8 bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/80 shadow-xs">
+          <Reveal variant="right" delay={90} className="lg:col-span-8 bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/80 shadow-xs">
             {envoye ? (
               <div className="py-12 text-center space-y-4">
                 <CheckCircle2 className="w-12 h-12 text-emerald-700 mx-auto" />
@@ -155,7 +156,7 @@ export const ContactPage: React.FC = () => {
                 </button>
               </form>
             )}
-          </div>
+          </Reveal>
         </div>
       </section>
     </div>
