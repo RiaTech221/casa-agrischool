@@ -48,6 +48,7 @@ public class DataInitializer implements CommandLineRunner {
         if (userRepository.count() > 0) {
             seedExtraFormationsIfNeeded();
             seedDemoMarcheIfEmpty();
+            seedExtraForumDiscussionsIfNeeded();
             backfillCulturesAndMarcheCategories();
             return; // Déjà initialisé
         }
@@ -815,6 +816,81 @@ public class DataInitializer implements CommandLineRunner {
                 .build());
 
         backfillCulturesAndMarcheCategories();
+        seedExtraForumDiscussionsIfNeeded();
+    }
+
+    private void seedExtraForumDiscussionsIfNeeded() {
+        if (questionForumRepository.count() >= 4) return;
+        List<CategorieForum> cats = categorieForumRepository.findAll();
+        if (cats.isEmpty()) return;
+
+        User maraicher = userRepository.findByEmail("maraicher@agrischool.sn").orElse(null);
+        User expert = userRepository.findByEmail("expert@agrischool.sn").orElse(null);
+        List<Culture> allCultures = cultureRepository.findAll();
+        Culture piment = allCultures.stream().filter(c -> c.getNom().toLowerCase().contains("piment")).findFirst().orElse(null);
+        Culture oignon = allCultures.stream().filter(c -> c.getNom().toLowerCase().contains("oignon")).findFirst().orElse(null);
+        Culture gombo = allCultures.stream().filter(c -> c.getNom().toLowerCase().contains("gombo")).findFirst().orElse(null);
+
+        CategorieForum catSante = cats.get(0);
+        CategorieForum catIrrig = cats.size() > 1 ? cats.get(1) : catSante;
+        CategorieForum catSemences = cats.size() > 2 ? cats.get(2) : catSante;
+
+        if (questionForumRepository.count() < 2) {
+            QuestionForum q = questionForumRepository.save(QuestionForum.builder()
+                    .titre("Dosage exact du purin de neem contre les thrips du piment ?")
+                    .contenu("J'ai broyé 1 kg de graines de neem à Bignona. Combien de litres d'eau faut-il ajouter avant de pulvériser le soir ?")
+                    .auteur(maraicher)
+                    .categorie(catSante)
+                    .culture(piment)
+                    .statut(StatutQuestion.RESOLUE)
+                    .votes(5)
+                    .vues(28)
+                    .build());
+            if (expert != null) {
+                reponseForumRepository.save(ReponseForum.builder()
+                        .contenu("Laissez macérer 1 kg de graines broyées dans 10 litres d'eau pendant 12 à 24 h, filtrez finement et ajoutez une cuillère de savon noir liquide. Pulvérisez toujours en fin d'après-midi.")
+                        .auteur(expert)
+                        .question(q)
+                        .estMeilleureReponse(true)
+                        .votes(4)
+                        .build());
+            }
+        }
+
+        if (questionForumRepository.count() < 3) {
+            QuestionForum q = questionForumRepository.save(QuestionForum.builder()
+                    .titre("Comment conserver l'oignon Violet de Galmi plus de 3 mois sans pourriture ?")
+                    .contenu("Après ma récolte de mars à Nyassia, une partie des bulbes ramollit au bout de 4 semaines. Quel séchage recommandez-vous ?")
+                    .auteurNom("Fatou Badji")
+                    .categorie(catSemences)
+                    .culture(oignon)
+                    .statut(StatutQuestion.RESOLUE)
+                    .votes(3)
+                    .vues(19)
+                    .build());
+            if (expert != null) {
+                reponseForumRepository.save(ReponseForum.builder()
+                        .contenu("Arrêtez l'arrosage 10 jours avant arrachage, laissez sécher les bulbes 5 à 7 jours à l'ombre ventilée (curing) et stockez sur claies en bois aérées hors du sol.")
+                        .auteur(expert)
+                        .question(q)
+                        .estMeilleureReponse(true)
+                        .votes(3)
+                        .build());
+            }
+        }
+
+        if (questionForumRepository.count() < 4) {
+            questionForumRepository.save(QuestionForum.builder()
+                    .titre("Fréquence d'arrosage goutte-à-goutte pour le gombo en saison sèche ?")
+                    .contenu("Je viens d'installer un kit de 500 m² à Oussouye. Faut-il arroser 20 minutes matin et soir ou une seule fois le matin ?")
+                    .auteurNom("Ibrahima Coly")
+                    .categorie(catIrrig)
+                    .culture(gombo)
+                    .statut(StatutQuestion.OUVERTE)
+                    .votes(2)
+                    .vues(11)
+                    .build());
+        }
     }
 
     private void backfillCulturesAndMarcheCategories() {

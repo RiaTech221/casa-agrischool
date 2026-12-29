@@ -16,8 +16,17 @@ const FILTERS = [
   { id: 'TOUS', label: 'Toutes' },
   { id: 'URGENCE', label: 'Urgence' },
   { id: 'ATTENTION', label: 'Attention' },
-  { id: 'INFO', label: 'Info' },
+  { id: 'INFO', label: 'Conseils' },
 ];
+
+function getAlertImage(alerte: Alerte): string {
+  if (alerte.culture?.imageUrl) return alerte.culture.imageUrl;
+  const text = `${alerte.titre} ${alerte.type}`.toLowerCase();
+  if (text.includes('arrosage') || text.includes('paillage') || text.includes('meteo')) {
+    return 'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=700&auto=format&fit=crop&q=80';
+  }
+  return 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&auto=format&fit=crop&q=80';
+}
 
 export const AlertesPage: React.FC = () => {
   const { isAuthenticated } = useAuth();
@@ -69,72 +78,83 @@ export const AlertesPage: React.FC = () => {
   );
 
   return (
-    <div className="bg-white pb-20">
+    <div className="bg-white">
       <ObliqueHero
         compact
         eyebrow="CASA AGRISCHOOL · CASAMANCE"
         title="Alertes Agricoles"
       />
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-        {/* Filtres simples et aérés */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setFilterLevel(f.id)}
-              className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer border ${
-                filterLevel === f.id
-                  ? 'bg-[#08341d] text-white border-[#08341d]'
-                  : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Liste des alertes */}
-        {loading ? (
-          <div className="space-y-4">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-36 rounded-3xl bg-slate-100 animate-pulse" />
+      <section className="py-14 sm:py-16 bg-[#f4faf6] min-h-[60vh]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          {/* Filtres simples */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilterLevel(f.id)}
+                className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer border ${
+                  filterLevel === f.id
+                    ? 'bg-[#08341d] text-white border-[#08341d]'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-500'
+                }`}
+              >
+                {f.label}
+              </button>
             ))}
           </div>
-        ) : filteredAlertes.length === 0 ? (
-          <div className="bg-[#f4faf6] rounded-3xl p-14 text-center space-y-3">
-            <CheckCircle2 className="w-10 h-10 text-emerald-700 mx-auto" />
-            <h3 className="text-base font-bold text-slate-900">Aucune alerte active</h3>
-          </div>
-        ) : (
-          <div className="space-y-5">
-            {filteredAlertes.map((alerte, idx) => {
-              const isUrgence = alerte.niveau === 'URGENCE';
-              const isAttention = alerte.niveau === 'ATTENTION';
 
-              const accentBorder = isUrgence
-                ? 'border-l-rose-500'
-                : isAttention
-                ? 'border-l-amber-500'
-                : 'border-l-emerald-600';
-              const pillStyle = isUrgence
-                ? 'bg-rose-50 text-rose-700'
-                : isAttention
-                ? 'bg-amber-50 text-amber-800'
-                : 'bg-emerald-50 text-emerald-800';
-              const IconComp = isUrgence ? AlertOctagon : isAttention ? AlertTriangle : Info;
+          {/* Grille 3 colonnes visuelle (même énergie que Formations & Marché) */}
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-80 rounded-3xl bg-white/80 animate-pulse" />
+              ))}
+            </div>
+          ) : filteredAlertes.length === 0 ? (
+            <div className="bg-white rounded-3xl p-14 text-center space-y-3 border border-slate-200/80">
+              <CheckCircle2 className="w-10 h-10 text-emerald-700 mx-auto" />
+              <h3 className="text-base font-bold text-slate-900">Aucune alerte active</h3>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+              {filteredAlertes.map((alerte, idx) => {
+                const isUrgence = alerte.niveau === 'URGENCE';
+                const isAttention = alerte.niveau === 'ATTENTION';
 
-              return (
-                <article
-                  key={alerte.id}
-                  style={{ animationDelay: `${idx * 50}ms` }}
-                  className={`animate-fade-up bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/80 border-l-4 ${accentBorder} shadow-xs hover:shadow-md transition-all space-y-4`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
+                const gradientTint = isUrgence
+                  ? 'from-rose-950/90 via-rose-900/45 to-transparent'
+                  : isAttention
+                  ? 'from-amber-950/90 via-amber-900/40 to-transparent'
+                  : 'from-[#08341d]/90 via-[#08341d]/35 to-transparent';
+
+                const badgeStyle = isUrgence
+                  ? 'bg-rose-500 text-white'
+                  : isAttention
+                  ? 'bg-amber-400 text-amber-950'
+                  : 'bg-emerald-500 text-white';
+
+                const IconComp = isUrgence ? AlertOctagon : isAttention ? AlertTriangle : Info;
+
+                return (
+                  <article
+                    key={alerte.id}
+                    style={{ animationDelay: `${idx * 60}ms` }}
+                    className="animate-fade-up group bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
+                  >
+                    {/* Visuel photo thématique + badge niveau */}
+                    <div className="relative h-44 bg-[#08341d] overflow-hidden">
+                      <img
+                        src={getAlertImage(alerte)}
+                        alt={alerte.titre}
+                        loading="lazy"
+                        className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className={`absolute inset-0 bg-gradient-to-t ${gradientTint}`} />
+
                       <span
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${pillStyle}`}
+                        className={`absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold shadow-xs ${badgeStyle}`}
                       >
                         <IconComp className="w-3.5 h-3.5" />
                         <span>
@@ -143,38 +163,43 @@ export const AlertesPage: React.FC = () => {
                       </span>
 
                       {alerte.culture && (
-                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
-                          <Sprout className="w-3.5 h-3.5 text-emerald-700" />
+                        <span className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-bold">
+                          <Sprout className="w-3.5 h-3.5" />
                           <span>{alerte.culture.nom}</span>
                         </span>
                       )}
                     </div>
 
-                    {isAuthenticated && !alerte.lu && (
-                      <button
-                        type="button"
-                        onClick={() => handleMarkAsRead(alerte.id)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d] text-xs font-bold transition-colors cursor-pointer"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Marquer lue</span>
-                      </button>
-                    )}
-                  </div>
+                    {/* Contenu aéré */}
+                    <div className="p-6 flex-1 flex flex-col gap-3">
+                      <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                        {alerte.titre}
+                      </h3>
 
-                  <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
-                    {alerte.titre}
-                  </h3>
+                      <p className="text-sm text-slate-600 leading-relaxed flex-1">
+                        {alerte.message}
+                      </p>
 
-                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                    {alerte.message}
-                  </p>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                      {isAuthenticated && !alerte.lu && (
+                        <div className="pt-2">
+                          <button
+                            type="button"
+                            onClick={() => handleMarkAsRead(alerte.id)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d] text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Marquer comme lue</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   );
 };
