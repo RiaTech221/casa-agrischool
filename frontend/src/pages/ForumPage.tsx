@@ -271,28 +271,8 @@ export const ForumPage: React.FC = () => {
               )}
             </div>
 
-            {/* COLONNE DROITE STICKY (4 cols) : Action + Thèmes */}
-            <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
-              <div className="rounded-3xl bg-gradient-to-br from-[#08341d] to-[#12663a] p-7 text-white shadow-sm space-y-4">
-                <h3 className="text-lg font-extrabold leading-snug">
-                  Un souci sur votre parcelle ?
-                </h3>
-                <p className="text-xs text-emerald-100/90 leading-relaxed">
-                  Posez votre question librement, même sans compte.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (selectedCat) setCatId(String(selectedCat));
-                    setShowModal(true);
-                  }}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-white hover:bg-emerald-50 text-[#08341d] text-sm font-bold transition-colors cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Poser une question</span>
-                </button>
-              </div>
-
+            {/* COLONNE DROITE STICKY (4 cols) : Thèmes uniquement (sobre et aéré) */}
+            <aside className="lg:col-span-4 lg:sticky lg:top-24">
               <div className="bg-white rounded-3xl border border-slate-200/80 p-6 space-y-3">
                 <h4 className="text-sm font-extrabold text-slate-900">Thèmes</h4>
                 <div className="space-y-1.5">

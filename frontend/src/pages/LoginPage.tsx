@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Sprout, ArrowLeft, AlertCircle, Sparkles } from 'lucide-react';
+import { ArrowLeft, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { CasaLogo } from '../components/ui/CasaLogo';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
@@ -71,10 +72,8 @@ export const LoginPage: React.FC = () => {
 
         {/* Branding central */}
         <div className="relative z-10 my-12 max-w-md space-y-5 pr-8">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center">
-              <Sprout className="w-7 h-7 text-emerald-200" />
-            </div>
+          <div className="flex items-center gap-3.5">
+            <CasaLogo variant="light" size={28} className="w-12 h-12 rounded-2xl" />
             <div>
               <p className="text-xl font-extrabold tracking-tight">Casa AgriSchool</p>
               <p className="text-[11px] uppercase tracking-[0.18em] text-emerald-200 font-bold">
@@ -141,7 +140,7 @@ export const LoginPage: React.FC = () => {
 
           {fillInfo && (
             <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2 font-semibold">
-              <Sparkles className="w-4 h-4 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{fillInfo}</span>
             </div>
           )}

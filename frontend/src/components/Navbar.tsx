@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Sprout, LogOut, LayoutDashboard } from 'lucide-react';
+import { LogOut, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { CasaLogo } from './ui/CasaLogo';
 
 const PUBLIC_LINKS = [
   { label: 'Accueil', to: '/', match: (p: string) => p === '/' },
@@ -52,11 +53,9 @@ export const Navbar: React.FC = () => {
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-[#0b3d2e] text-white flex items-center justify-center group-hover:bg-emerald-700 transition-colors">
-            <Sprout className="w-5 h-5" />
-          </div>
+          <CasaLogo size={24} className="group-hover:bg-[#0d542e] transition-colors" />
           <span className="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg">
-            Casa <span className="text-emerald-700">AgriSchool</span>
+            Casa <span className="text-[#147551]">AgriSchool</span>
           </span>
         </Link>
 

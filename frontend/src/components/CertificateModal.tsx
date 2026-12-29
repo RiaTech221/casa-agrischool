@@ -1,5 +1,6 @@
 import React from 'react';
-import { Award, Printer, X, ShieldCheck, Sprout } from 'lucide-react';
+import { Award, Printer, X, ShieldCheck } from 'lucide-react';
+import { CasaLogo } from './ui/CasaLogo';
 
 interface CertificateModalProps {
   open: boolean;
@@ -54,10 +55,8 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           id="casa-certificate-print"
           className="border-4 border-double border-[#0b3d2e] rounded-2xl p-6 sm:p-10 bg-gradient-to-b from-[#f2fbf6] to-white text-center space-y-5"
         >
-          <div className="flex items-center justify-center gap-2 text-[#0b3d2e]">
-            <div className="w-10 h-10 rounded-xl bg-[#0b3d2e] text-white flex items-center justify-center">
-              <Sprout className="w-6 h-6" />
-            </div>
+          <div className="flex items-center justify-center gap-3 text-[#0b3d2e]">
+            <CasaLogo size={26} />
             <div className="text-left leading-tight">
               <p className="font-extrabold text-lg tracking-tight">Casa AgriSchool</p>
               <p className="text-[11px] uppercase tracking-widest text-emerald-700 font-bold">

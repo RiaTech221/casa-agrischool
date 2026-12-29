@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { 
   Sprout, UserPlus, AlertCircle, Phone, Mail, Lock, User, 
-  MapPin, Sparkles, CheckCircle2, Award, BookOpen, ShieldCheck, GraduationCap 
+  MapPin, CheckCircle2, Award, BookOpen, ShieldCheck, GraduationCap 
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -99,8 +99,7 @@ export const RegisterPage: React.FC = () => {
         {/* Colonne gauche : Présentation & Avantages sur fond clair */}
         <div className="lg:col-span-5 space-y-6 hidden lg:block pr-4">
           <div className="inline-flex items-center space-x-2 bg-emerald-100 border border-emerald-200 px-3.5 py-1.5 rounded-full text-xs font-bold text-emerald-800 shadow-sm">
-            <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-            <span>Rejoignez la Révolution Agricole en Casamance</span>
+            <span>Casa AgriSchool · Casamance</span>
           </div>
 
           <h1 className="text-4xl font-black tracking-tight text-slate-900 leading-tight">

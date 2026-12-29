@@ -2,9 +2,10 @@ import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, Tractor, BookOpen, Bell, MessageSquare, Store,
-  LogOut, Sprout, ChevronRight, X, Award 
+  LogOut, ChevronRight, X, Award 
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { CasaLogo } from './ui/CasaLogo';
 
 interface MaraicherSidebarProps {
   isOpen: boolean;
@@ -89,9 +90,7 @@ export const MaraicherSidebar: React.FC<MaraicherSidebarProps> = ({
           isCollapsed ? 'justify-center' : 'justify-between px-6'
         }`}>
           <Link to="/dashboard" className="flex items-center space-x-3 group">
-            <div className="bg-emerald-500 p-2 rounded-xl text-emerald-950 group-hover:scale-105 transition-transform shadow-md shrink-0">
-              <Sprout className="w-5 h-5 text-white" />
-            </div>
+            <CasaLogo variant="light" size={22} className="w-9 h-9 rounded-xl group-hover:scale-105 transition-transform" />
             {!isCollapsed && (
               <div className="overflow-hidden whitespace-nowrap transition-opacity duration-200">
                 <span className="text-lg font-black tracking-tight flex items-center gap-1">

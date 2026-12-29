@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Sprout } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { CasaLogo } from './ui/CasaLogo';
 
 export const Footer: React.FC = () => {
   const location = useLocation();
@@ -41,12 +41,10 @@ export const Footer: React.FC = () => {
       {/* Ligne supérieure — épurée et aérée */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-full bg-[#08341d] text-white flex items-center justify-center ring-2 ring-emerald-200 shrink-0">
-            <Sprout className="w-5 h-5" />
-          </div>
+          <CasaLogo size={24} />
           <div>
             <p className="font-extrabold text-slate-900 text-base tracking-tight">
-              Casa <span className="text-emerald-700">AgriSchool</span>
+              Casa <span className="text-[#147551]">AgriSchool</span>
             </p>
             <p className="text-sm text-slate-500 mt-0.5">
               Cultiver votre savoir et récolter votre réussite.

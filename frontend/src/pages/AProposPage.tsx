@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { 
   Sprout, ShieldCheck, Award, Users, MapPin, Target, CheckCircle2, 
-  ArrowRight, Heart, Sparkles, BookOpen, MessageSquare, Bell 
+  ArrowRight, Heart, BookOpen, MessageSquare, Bell 
 } from 'lucide-react';
 
 export const AProposPage: React.FC = () => {
@@ -14,7 +14,6 @@ export const AProposPage: React.FC = () => {
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#34d399_1px,transparent_1px)] [background-size:24px_24px]"></div>
         <div className="max-w-5xl mx-auto relative z-10 text-center space-y-6">
           <div className="inline-flex items-center space-x-2.5 bg-emerald-800/60 border border-emerald-500/30 px-4 py-1.5 rounded-full text-xs font-semibold text-emerald-200 backdrop-blur-md">
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
             <span>Notre Mission en Casamance</span>
           </div>
 
