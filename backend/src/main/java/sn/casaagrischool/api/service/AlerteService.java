@@ -33,6 +33,27 @@ public class AlerteService {
     private final CultureRepository cultureRepository;
     private final UserRepository userRepository;
 
+    public List<AlerteDto> getPublicAlertes(Long cultureId) {
+        return alerteRepository.findAll().stream()
+                .filter(Alerte::isStatut)
+                .filter(a -> cultureId == null || a.getCulture() == null || a.getCulture().getId().equals(cultureId))
+                .sorted(Comparator.comparing(Alerte::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(a -> AlerteDto.builder()
+                        .id(a.getId())
+                        .titre(a.getTitre())
+                        .message(a.getMessage())
+                        .type(a.getType())
+                        .dateDebut(a.getDateDebut())
+                        .dateFin(a.getDateFin())
+                        .niveau(a.getNiveau())
+                        .statut(a.isStatut())
+                        .culture(a.getCulture())
+                        .lu(false)
+                        .createdAt(a.getCreatedAt())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
     public List<AlerteDto> getAlertesForUser(UserDetailsImpl userDetails) {
         LocalDate today = LocalDate.now();
 

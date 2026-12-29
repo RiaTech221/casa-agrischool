@@ -39,12 +39,14 @@ public class DataInitializer implements CommandLineRunner {
     private final CategorieForumRepository categorieForumRepository;
     private final QuestionForumRepository questionForumRepository;
     private final ReponseForumRepository reponseForumRepository;
+    private final ProduitMarcheRepository produitMarcheRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
     @Transactional
     public void run(String... args) throws Exception {
         if (userRepository.count() > 0) {
+            seedDemoMarcheIfEmpty();
             return; // Déjà initialisé
         }
 
@@ -395,6 +397,103 @@ public class DataInitializer implements CommandLineRunner {
                 .estMeilleureReponse(true)
                 .build());
 
+        seedDemoMarcheIfEmpty();
+
         System.out.println("=== DONNEES DE DEMONSTRATION INITIALISEES AVEC SUCCES ===");
+    }
+
+    private void seedDemoMarcheIfEmpty() {
+        if (produitMarcheRepository.count() > 0) {
+            return;
+        }
+        User maraicher = userRepository.findByEmail("maraicher@agrischool.sn").orElse(null);
+        User expert = userRepository.findByEmail("expert@agrischool.sn").orElse(maraicher);
+        if (maraicher == null) {
+            return;
+        }
+        Culture tomate = cultureRepository.findAll().stream().filter(c -> c.getNom().toLowerCase().contains("tomate")).findFirst().orElse(null);
+        Culture piment = cultureRepository.findAll().stream().filter(c -> c.getNom().toLowerCase().contains("piment")).findFirst().orElse(null);
+        Culture oignon = cultureRepository.findAll().stream().filter(c -> c.getNom().toLowerCase().contains("oignon")).findFirst().orElse(null);
+        Culture gombo = cultureRepository.findAll().stream().filter(c -> c.getNom().toLowerCase().contains("gombo")).findFirst().orElse(null);
+
+        produitMarcheRepository.save(ProduitMarche.builder()
+                .titre("Tomates fraîches Mongal F1 — Récolte du matin")
+                .description("Tomates fermes récoltées à maturité sur parcelle goutte-à-goutte, triées en caisses de 20 kg.")
+                .prixUnitaire(450)
+                .unite("kg")
+                .quantiteDisponible(180.0)
+                .localisation("Nyassia")
+                .telephoneContact("+221770000001")
+                .whatsappContact("+221770000001")
+                .imageUrl(tomate != null ? tomate.getImageUrl() : null)
+                .statut(StatutProduitMarche.DISPONIBLE)
+                .dateDisponibilite(LocalDate.now())
+                .culture(tomate)
+                .producteur(maraicher)
+                .build());
+
+        produitMarcheRepository.save(ProduitMarche.builder()
+                .titre("Piment de Casamance agroécologique")
+                .description("Piment très aromatique cultivé sans pesticides chimiques (traitement au purin de neem).")
+                .prixUnitaire(1500)
+                .unite("kg")
+                .quantiteDisponible(65.0)
+                .localisation("Bignona")
+                .telephoneContact("+221770000002")
+                .whatsappContact("+221770000002")
+                .imageUrl(piment != null ? piment.getImageUrl() : null)
+                .statut(StatutProduitMarche.DISPONIBLE)
+                .dateDisponibilite(LocalDate.now())
+                .culture(piment)
+                .producteur(expert)
+                .build());
+
+        produitMarcheRepository.save(ProduitMarche.builder()
+                .titre("Oignon Violet de Galmi — Sacs de 25 kg")
+                .description("Oignons bien séchés, calibre homogène, excellente conservation pour commerçants et ménages.")
+                .prixUnitaire(11500)
+                .unite("sac (25 kg)")
+                .quantiteDisponible(30.0)
+                .localisation("Ziguinchor")
+                .telephoneContact("+221770000001")
+                .whatsappContact("+221770000001")
+                .imageUrl(oignon != null ? oignon.getImageUrl() : null)
+                .statut(StatutProduitMarche.DISPONIBLE)
+                .dateDisponibilite(LocalDate.now())
+                .culture(oignon)
+                .producteur(maraicher)
+                .build());
+
+        produitMarcheRepository.save(ProduitMarche.builder()
+                .titre("Gombo frais tendre — Pré-récolte semaine prochaine")
+                .description("Réservez directement votre lot de gombo fraîchement cueilli pour marchés de Ziguinchor et Oussouye.")
+                .prixUnitaire(600)
+                .unite("kg")
+                .quantiteDisponible(90.0)
+                .localisation("Oussouye")
+                .telephoneContact("+221770000002")
+                .whatsappContact("+221770000002")
+                .imageUrl(gombo != null ? gombo.getImageUrl() : null)
+                .statut(StatutProduitMarche.PRECOMMANDE)
+                .dateDisponibilite(LocalDate.now().plusDays(5))
+                .culture(gombo)
+                .producteur(expert)
+                .build());
+
+        produitMarcheRepository.save(ProduitMarche.builder()
+                .titre("Panier maraîcher mixte (Tomate, Piment, Gombo)")
+                .description("Panier familial direct producteur de 5 kg livrable sur Sédhiou et Ziguinchor.")
+                .prixUnitaire(3500)
+                .unite("panier (5 kg)")
+                .quantiteDisponible(25.0)
+                .localisation("Sédhiou")
+                .telephoneContact("+221770000001")
+                .whatsappContact("+221770000001")
+                .imageUrl(tomate != null ? tomate.getImageUrl() : null)
+                .statut(StatutProduitMarche.DISPONIBLE)
+                .dateDisponibilite(LocalDate.now())
+                .culture(tomate)
+                .producteur(maraicher)
+                .build());
     }
 }

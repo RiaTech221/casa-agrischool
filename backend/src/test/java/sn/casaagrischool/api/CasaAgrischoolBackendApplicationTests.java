@@ -40,4 +40,17 @@ class CasaAgrischoolBackendApplicationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
     }
+
+    @Test
+    void publicMarcheStatsAndAlertesEndpointsAreAccessible() throws Exception {
+        mockMvc.perform(get("/api/marche"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/alertes/public"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/public/stats"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.produitsMarche").exists());
+    }
 }

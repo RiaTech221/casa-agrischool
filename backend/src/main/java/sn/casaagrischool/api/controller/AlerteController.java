@@ -25,6 +25,12 @@ public class AlerteController {
 
     private final AlerteService alerteService;
 
+    @GetMapping("/public")
+    @Operation(summary = "Obtenir les alertes saisonnières actives en lecture publique (optionnellement filtrées par culture)")
+    public ResponseEntity<List<AlerteDto>> getPublicAlertes(@RequestParam(required = false) Long cultureId) {
+        return ResponseEntity.ok(alerteService.getPublicAlertes(cultureId));
+    }
+
     @GetMapping
     @Operation(summary = "Obtenir les alertes actives ciblées pour l'utilisateur avec statut lu/non-lu")
     public ResponseEntity<List<AlerteDto>> getMyAlertes(@AuthenticationPrincipal UserDetailsImpl userDetails) {
