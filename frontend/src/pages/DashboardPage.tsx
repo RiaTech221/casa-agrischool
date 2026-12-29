@@ -103,34 +103,13 @@ export const DashboardPage: React.FC = () => {
   });
   const activeCourse = ringSegments.find((s) => s.id === hoveredCourseId) || null;
 
-  const declaredCrops = exploitations.flatMap((e) => e.culturesDeclarees || []);
   const freeSurfaceHa = Math.max(0, totalSurfaceHa - cultivatedSurfaceHa);
-  const parcelSegments = [
-    ...declaredCrops.map((ec, idx) => ({
-      key: `crop-${ec.id}`,
-      label: ec.culture?.nom || 'Culture',
-      surface: Number(ec.superficieCultivee) || 0,
-      pct:
-        totalSurfaceHa > 0
-          ? Math.round(((Number(ec.superficieCultivee) || 0) / totalSurfaceHa) * 100)
-          : 0,
-      color: RING_COLORS[idx % RING_COLORS.length],
-    })),
-    ...(freeSurfaceHa > 0.05
-      ? [
-          {
-            key: 'free',
-            label: 'Surface libre',
-            surface: freeSurfaceHa,
-            pct:
-              totalSurfaceHa > 0
-                ? Math.max(0, 100 - cultivatedPct)
-                : 100,
-            color: '#d1fae5',
-          },
-        ]
-      : []),
-  ];
+  const gaugeRadius = 86;
+  const gaugeArcLength = Math.PI * gaugeRadius;
+  const gaugeDashOffset = gaugeArcLength * (1 - cultivatedPct / 100);
+  const gaugeAngle = Math.PI * (1 - cultivatedPct / 100);
+  const dotX = 110 + gaugeRadius * Math.cos(gaugeAngle);
+  const dotY = 114 - gaugeRadius * Math.sin(gaugeAngle);
 
   return (
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-7 space-y-6 animate-fade-up">
@@ -295,78 +274,81 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/70 p-6 sm:p-7 flex flex-col justify-between space-y-5">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
-                Occupation des parcelles
-              </h2>
-            </div>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-[#08341d] text-xs font-extrabold tabular-nums">
-              {cultivatedPct}%
-            </span>
-          </div>
+        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/70 p-6 sm:p-7 flex flex-col justify-between space-y-4">
+          <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+            Occupation des parcelles
+          </h2>
 
-          {/* Barre parcellaire proportionnelle multi-cultures */}
-          <div className="space-y-2.5">
-            <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
-                {cultivatedSurfaceHa.toFixed(1)}{' '}
-                <span className="text-xs font-semibold text-slate-400">
-                  / {totalSurfaceHa.toFixed(1)} ha
-                </span>
-              </span>
-              <span className="text-[11px] font-bold text-emerald-700">
-                {declaredCrops.length} {declaredCrops.length > 1 ? 'cultures' : 'culture'}
-              </span>
-            </div>
+          {/* Jauge demi-cercle moderne (compteur de terrain) */}
+          <div className="relative flex flex-col items-center justify-center pt-2">
+            <svg
+              width="220"
+              height="132"
+              viewBox="0 0 220 132"
+              className="overflow-visible"
+            >
+              <defs>
+                <linearGradient id="parcelGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#08341d" />
+                  <stop offset="55%" stopColor="#10b981" />
+                  <stop offset="100%" stopColor="#84cc16" />
+                </linearGradient>
+              </defs>
 
-            <div className="h-5 w-full rounded-full bg-[#eef6f1] overflow-hidden flex gap-1 p-1">
-              {parcelSegments.length === 0 ? (
-                <div className="h-full w-full rounded-full bg-slate-200/70" />
-              ) : (
-                parcelSegments.map((seg) => (
-                  <div
-                    key={seg.key}
-                    style={{
-                      width: `${Math.max(seg.pct, 6)}%`,
-                      backgroundColor: seg.color,
-                    }}
-                    title={`${seg.label} · ${seg.surface.toFixed(1)} ha (${seg.pct}%)`}
-                    className="h-full rounded-full transition-all duration-500"
-                  />
-                ))
+              {/* Arc de fond */}
+              <path
+                d="M 24 114 A 86 86 0 0 1 196 114"
+                fill="none"
+                stroke="#e8f5ee"
+                strokeWidth="18"
+                strokeLinecap="round"
+              />
+
+              {/* Arc de progression dégradé */}
+              <path
+                d="M 24 114 A 86 86 0 0 1 196 114"
+                fill="none"
+                stroke="url(#parcelGaugeGrad)"
+                strokeWidth="18"
+                strokeLinecap="round"
+                strokeDasharray={gaugeArcLength}
+                strokeDashoffset={gaugeDashOffset}
+                className="transition-all duration-700"
+              />
+
+              {/* Repère lumineux sur l'arc */}
+              {cultivatedPct > 0 && (
+                <circle
+                  cx={dotX}
+                  cy={dotY}
+                  r="8"
+                  fill="#ffffff"
+                  stroke="#08341d"
+                  strokeWidth="4"
+                  className="drop-shadow-xs transition-all duration-700"
+                />
               )}
+            </svg>
+
+            <div className="absolute bottom-2 flex flex-col items-center text-center">
+              <span className="text-3xl font-black text-slate-900 tabular-nums leading-none">
+                {cultivatedPct}%
+              </span>
+              <span className="text-xs font-semibold text-slate-500 mt-1 tabular-nums">
+                {cultivatedSurfaceHa.toFixed(1)} / {totalSurfaceHa.toFixed(1)} ha
+              </span>
             </div>
           </div>
 
-          {/* Répartition visuelle par culture */}
-          <div className="space-y-2.5">
-            {parcelSegments.slice(0, 4).map((seg) => (
-              <div key={seg.key} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-2 font-bold text-slate-700 truncate">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: seg.color }}
-                    />
-                    <span className="truncate">{seg.label}</span>
-                  </span>
-                  <span className="font-extrabold text-slate-900 tabular-nums shrink-0">
-                    {seg.surface.toFixed(1)} ha
-                  </span>
-                </div>
-                <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: `${Math.min(100, seg.pct)}%`,
-                      backgroundColor: seg.color,
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
+            <div className="px-3 py-2 rounded-xl bg-[#f4faf6] flex items-center justify-center gap-2 text-xs font-bold text-slate-700">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#08341d]" />
+              <span>{cultivatedSurfaceHa.toFixed(1)} ha actifs</span>
+            </div>
+            <div className="px-3 py-2 rounded-xl bg-[#f4faf6] flex items-center justify-center gap-2 text-xs font-bold text-slate-700">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#84cc16]" />
+              <span>{freeSurfaceHa.toFixed(1)} ha libres</span>
+            </div>
           </div>
         </div>
       </div>
