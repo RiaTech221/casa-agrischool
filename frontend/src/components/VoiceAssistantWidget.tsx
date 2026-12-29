@@ -311,7 +311,7 @@ export const VoiceAssistantWidget: React.FC = () => {
         cultureId: selectedCultureId,
         page: location.pathname,
         simplifier: Boolean(options?.simplifier),
-        avecAudio: true,
+        avecAudio: false,
       });
 
       const turnId = Date.now();
@@ -326,11 +326,41 @@ export const VoiceAssistantWidget: React.FC = () => {
       setInput('');
       if (hasAudio) clearRecordedAudio();
       if (hasPhoto) setPhotoDataUrl(null);
+      setLoading(false);
 
-      // Lecture automatique de la voix naturelle Gemini TTS
-      if (res.data.audioReponseBase64) {
-        playTurnAudio(turnId, res.data.audioReponseBase64, res.data.audioReponseMimeType);
+      // Étape 2 non-bloquante : synthétise et lance automatiquement la voix naturelle Gemini TTS
+      if (res.data.reponse) {
+        setLoadingAudioTurnId(turnId);
+        api
+          .post<{ audioBase64?: string; mimeType?: string }>('/assistant/tts', {
+            texte: res.data.reponse,
+            langue: res.data.langue || lang,
+          })
+          .then((ttsRes) => {
+            if (ttsRes.data?.audioBase64) {
+              const b64 = ttsRes.data.audioBase64;
+              const mime = ttsRes.data.mimeType || 'audio/wav';
+              setTurns((prev) =>
+                prev.map((t) =>
+                  t.id === turnId
+                    ? {
+                        ...t,
+                        reply: {
+                          ...t.reply,
+                          audioReponseBase64: b64,
+                          audioReponseMimeType: mime,
+                        },
+                      }
+                    : t
+                )
+              );
+              playTurnAudio(turnId, b64, mime);
+            }
+          })
+          .catch(() => {})
+          .finally(() => setLoadingAudioTurnId((curr) => (curr === turnId ? null : curr)));
       }
+      return;
     } catch {
       setErrorMsg('Connexion instable. Réessayez dans un instant.');
     } finally {

@@ -53,7 +53,7 @@ public class AssistantVocalService {
     @Value("${app.ai.gemini.api-key:}")
     private String geminiApiKey;
 
-    @Value("${app.ai.gemini.model:gemini-2.5-flash}")
+    @Value("${app.ai.gemini.model:gemini-flash-lite-latest}")
     private String geminiModel;
 
     @Value("${app.ai.gemini.tts-model:gemini-2.5-flash-preview-tts}")
@@ -235,7 +235,14 @@ public class AssistantVocalService {
         );
 
         String payloadJson = objectMapper.writeValueAsString(body);
-        List<String> candidateModels = List.of(geminiModel, "gemini-2.0-flash");
+        List<String> candidateModels = new ArrayList<>();
+        candidateModels.add(geminiModel);
+        if (!"gemini-flash-lite-latest".equals(geminiModel)) {
+            candidateModels.add("gemini-flash-lite-latest");
+        }
+        if (!"gemini-flash-latest".equals(geminiModel)) {
+            candidateModels.add("gemini-flash-latest");
+        }
         HttpResponse<String> response = null;
         for (String model : candidateModels) {
             String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/"
