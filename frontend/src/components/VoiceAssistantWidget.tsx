@@ -71,6 +71,7 @@ export const VoiceAssistantWidget: React.FC = () => {
 
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState<VoiceLang>('fr');
+  const [hasHumanAudio, setHasHumanAudio] = useState(false);
   const [playingAudio, setPlayingAudio] = useState(false);
   const [audioStatus, setAudioStatus] = useState('');
   const [listening, setListening] = useState(false);
@@ -96,7 +97,20 @@ export const VoiceAssistantWidget: React.FC = () => {
   useEffect(() => {
     stopHumanAudio();
     setAudioStatus('');
-  }, [location.pathname, lang]);
+    let cancelled = false;
+    const audioPath = `/audio/${lang}/${pageAudio.key}.mp3`;
+    fetch(audioPath, { method: 'HEAD' })
+      .then((res) => {
+        const ct = res.headers.get('content-type') || '';
+        if (!cancelled) setHasHumanAudio(res.ok && ct.startsWith('audio/'));
+      })
+      .catch(() => {
+        if (!cancelled) setHasHumanAudio(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [location.pathname, lang, pageAudio.key]);
 
   useEffect(() => {
     return () => {
@@ -294,41 +308,43 @@ export const VoiceAssistantWidget: React.FC = () => {
             </div>
           </div>
 
-          {/* Lecteur de capsule audio humaine (vrais MP3 FR / WO uniquement) */}
-          <div className="px-4 py-3 bg-[#f4faf6] border-b border-emerald-100 space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={toggleHumanAudio}
-                className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-white border border-emerald-200/80 hover:border-emerald-500 text-[#08341d] text-xs font-bold shadow-2xs transition-colors cursor-pointer"
-              >
-                {playingAudio ? (
-                  <Square className="w-3.5 h-3.5 fill-current text-amber-600" />
-                ) : (
-                  <Play className="w-3.5 h-3.5 fill-current text-emerald-700" />
-                )}
-                <span>
-                  {playingAudio
-                    ? 'Arrêter'
-                    : `${pageAudio.label} (${lang.toUpperCase()})`}
-                </span>
-              </button>
+          {/* Lecteur de capsule audio humaine (affiché uniquement si un vrai MP3 existe) */}
+          {hasHumanAudio && (
+            <div className="px-4 py-3 bg-[#f4faf6] border-b border-emerald-100 space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={toggleHumanAudio}
+                  className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-white border border-emerald-200/80 hover:border-emerald-500 text-[#08341d] text-xs font-bold shadow-2xs transition-colors cursor-pointer"
+                >
+                  {playingAudio ? (
+                    <Square className="w-3.5 h-3.5 fill-current text-amber-600" />
+                  ) : (
+                    <Play className="w-3.5 h-3.5 fill-current text-emerald-700" />
+                  )}
+                  <span>
+                    {playingAudio
+                      ? 'Arrêter'
+                      : `${pageAudio.label} (${lang.toUpperCase()})`}
+                  </span>
+                </button>
 
-              {playingAudio && (
-                <div className="flex items-end gap-1 h-4 pr-1">
-                  <span className="w-1 h-2 bg-emerald-600 rounded-full animate-pulse" />
-                  <span className="w-1 h-4 bg-[#08341d] rounded-full animate-pulse" />
-                  <span className="w-1 h-3 bg-emerald-500 rounded-full animate-pulse" />
-                </div>
+                {playingAudio && (
+                  <div className="flex items-end gap-1 h-4 pr-1">
+                    <span className="w-1 h-2 bg-emerald-600 rounded-full animate-pulse" />
+                    <span className="w-1 h-4 bg-[#08341d] rounded-full animate-pulse" />
+                    <span className="w-1 h-3 bg-emerald-500 rounded-full animate-pulse" />
+                  </div>
+                )}
+              </div>
+
+              {audioStatus && (
+                <p className="text-[11px] font-medium text-slate-500 px-1">
+                  {audioStatus}
+                </p>
               )}
             </div>
-
-            {audioStatus && (
-              <p className="text-[11px] font-medium text-slate-500 px-1">
-                {audioStatus}
-              </p>
-            )}
-          </div>
+          )}
 
           {/* Zone de discussion avec l'Agent IA Agronome */}
           <div
