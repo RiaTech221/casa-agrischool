@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Store,
   Search,
@@ -52,8 +52,7 @@ function cleanPhoneForWhatsApp(phone?: string | null): string {
 }
 
 export const MarchePage: React.FC = () => {
-  const { user, isAuthenticated } = useAuth();
-  const navigate = useNavigate();
+  const { user, isAuthenticated, applySession } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [produits, setProduits] = useState<ProduitMarche[]>([]);
@@ -84,10 +83,13 @@ export const MarchePage: React.FC = () => {
   const [formError, setFormError] = useState('');
   const [toast, setToast] = useState('');
 
-  // Modale paiement déblocage contact (500 FCFA via Wave / Orange Money)
+  // Modale paiement déblocage contact (500 FCFA via Wave / Orange Money — connecté ou invité LekkRek)
   const [unlockTarget, setUnlockTarget] = useState<ProduitMarche | null>(null);
   const [moyenPaiement, setMoyenPaiement] = useState<'Wave Sénégal' | 'Orange Money'>('Wave Sénégal');
   const [telephonePaiement, setTelephonePaiement] = useState('');
+  const [guestPrenom, setGuestPrenom] = useState('');
+  const [guestNom, setGuestNom] = useState('');
+  const [guestEmail, setGuestEmail] = useState('');
   const [unlocking, setUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState('');
 
@@ -177,12 +179,11 @@ export const MarchePage: React.FC = () => {
   };
 
   const openUnlockModal = (p: ProduitMarche) => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
     setUnlockTarget(p);
     setTelephonePaiement(user?.telephone || '');
+    setGuestPrenom(user?.prenom || '');
+    setGuestNom(user?.nom || '');
+    setGuestEmail(user?.email || '');
     setUnlockError('');
   };
 
@@ -192,17 +193,50 @@ export const MarchePage: React.FC = () => {
     setUnlocking(true);
     setUnlockError('');
     try {
-      const res = await api.post<ProduitMarche>(
-        `/marche/${unlockTarget.id}/debloquer-contact`,
-        {
-          moyenPaiement,
-          telephonePaiement,
-        }
-      );
-      const updated = res.data;
+      const res = await api.post<{
+        produit: ProduitMarche;
+        compteCreeAuto: boolean;
+        token?: string | null;
+        userId?: number;
+        prenom?: string;
+        nom?: string;
+        email?: string;
+        telephone?: string;
+        roles?: string[];
+      }>(`/marche/${unlockTarget.id}/debloquer-contact`, {
+        moyenPaiement,
+        telephonePaiement,
+        ...(isAuthenticated
+          ? {}
+          : {
+              prenom: guestPrenom,
+              nom: guestNom,
+              email: guestEmail,
+            }),
+      });
+
+      const data = res.data;
+      const updated = data.produit;
+
+      if (!isAuthenticated && data.token && data.userId) {
+        applySession(data.token, {
+          id: data.userId,
+          prenom: data.prenom || guestPrenom || 'Client',
+          nom: data.nom || guestNom || 'Marché',
+          email: data.email || '',
+          telephone: data.telephone || telephonePaiement,
+          roles: data.roles || ['ROLE_MARAICHER'],
+          points: 0,
+        });
+      }
+
       setProduits((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       setUnlockTarget(null);
-      showToast(`Contact de ${updated.producteurNom} débloqué à vie via ${moyenPaiement} !`);
+      showToast(
+        data.compteCreeAuto
+          ? `Compte créé automatiquement et contact de ${updated.producteurNom} débloqué à vie !`
+          : `Contact de ${updated.producteurNom} débloqué à vie via ${moyenPaiement} !`
+      );
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
@@ -730,9 +764,55 @@ export const MarchePage: React.FC = () => {
                   })}
                 </div>
 
+                {!isAuthenticated && (
+                  <div className="space-y-3 pt-1">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                          Prénom *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={guestPrenom}
+                          onChange={(e) => setGuestPrenom(e.target.value)}
+                          placeholder="Awa"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-700"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                          Nom *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={guestNom}
+                          onChange={(e) => setGuestNom(e.target.value)}
+                          placeholder="Diop"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-700"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Email (optionnel)
+                      </label>
+                      <input
+                        type="email"
+                        value={guestEmail}
+                        onChange={(e) => setGuestEmail(e.target.value)}
+                        placeholder="awa@exemple.sn"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-700"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Numéro {moyenPaiement}
+                    Numéro {moyenPaiement} *
                   </label>
                   <input
                     type="tel"
@@ -743,6 +823,12 @@ export const MarchePage: React.FC = () => {
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-700"
                   />
                 </div>
+
+                {!isAuthenticated && (
+                  <p className="text-[11px] text-slate-500 text-center">
+                    Votre espace acheteur est créé automatiquement pour retrouver ce contact à vie.
+                  </p>
+                )}
 
                 <button
                   type="submit"

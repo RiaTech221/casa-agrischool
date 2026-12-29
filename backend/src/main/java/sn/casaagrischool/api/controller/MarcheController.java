@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import sn.casaagrischool.api.dto.CategorieMarcheCountDto;
+import sn.casaagrischool.api.dto.DeblocageContactResponse;
 import sn.casaagrischool.api.dto.MessageResponse;
 import sn.casaagrischool.api.dto.ProduitMarcheCreateDto;
 import sn.casaagrischool.api.dto.ProduitMarcheDto;
@@ -54,14 +55,19 @@ public class MarcheController {
     }
 
     @PostMapping("/{id}/debloquer-contact")
-    @Operation(summary = "Débloquer à vie le numéro & WhatsApp du commerçant (500 FCFA via Wave / Orange Money)")
-    public ResponseEntity<ProduitMarcheDto> debloquerContact(
+    @Operation(summary = "Débloquer à vie le numéro & WhatsApp du commerçant (500 FCFA — connecté ou invité avec création automatique de compte)")
+    public ResponseEntity<DeblocageContactResponse> debloquerContact(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, String> body,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
         String moyenPaiement = body != null ? body.get("moyenPaiement") : "Wave Sénégal";
         String telephonePaiement = body != null ? body.get("telephonePaiement") : null;
-        return ResponseEntity.ok(marcheService.debloquerContact(id, moyenPaiement, telephonePaiement, userDetails));
+        String prenom = body != null ? body.get("prenom") : null;
+        String nom = body != null ? body.get("nom") : null;
+        String email = body != null ? body.get("email") : null;
+        return ResponseEntity.ok(
+                marcheService.debloquerContact(id, moyenPaiement, telephonePaiement, prenom, nom, email, userDetails)
+        );
     }
 
     @GetMapping("/mes-contacts")

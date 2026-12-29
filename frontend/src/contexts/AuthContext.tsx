@@ -8,6 +8,7 @@ interface AuthContextType {
   loading: boolean;
   login: (identifiant: string, motDePasse: string) => Promise<User>;
   register: (data: any) => Promise<void>;
+  applySession: (jwt: string, userData: User) => void;
   logout: () => void;
   refreshUser: () => Promise<void>;
   isAuthenticated: boolean;
@@ -64,6 +65,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem('casa_user', JSON.stringify(userData));
   };
 
+  const applySession = (jwt: string, userData: User) => {
+    setToken(jwt);
+    setUser(userData);
+    localStorage.setItem('casa_token', jwt);
+    localStorage.setItem('casa_user', JSON.stringify(userData));
+  };
+
   const logout = () => {
     setToken(null);
     setUser(null);
@@ -84,6 +92,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading,
         login,
         register,
+        applySession,
         logout,
         refreshUser,
         isAuthenticated,

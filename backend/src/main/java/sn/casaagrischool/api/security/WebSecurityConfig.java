@@ -105,7 +105,7 @@ public class WebSecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/public/stats").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/assistant/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/marche", "/api/marche/categories", "/api/marche/{id:[0-9]+}").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/marche/{id:[0-9]+}/contact").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/marche/{id:[0-9]+}/contact", "/api/marche/{id:[0-9]+}/debloquer-contact").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/forum/categories", "/api/forum/categories/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/forum/questions", "/api/forum/questions/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/forum/questions", "/api/forum/questions/**").permitAll()

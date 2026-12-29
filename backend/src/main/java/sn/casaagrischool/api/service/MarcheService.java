@@ -2,21 +2,27 @@ package sn.casaagrischool.api.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.casaagrischool.api.dto.CategorieMarcheCountDto;
+import sn.casaagrischool.api.dto.DeblocageContactResponse;
 import sn.casaagrischool.api.dto.ProduitMarcheCreateDto;
 import sn.casaagrischool.api.dto.ProduitMarcheDto;
 import sn.casaagrischool.api.entity.Culture;
 import sn.casaagrischool.api.entity.DeblocageContactMarche;
 import sn.casaagrischool.api.entity.ProduitMarche;
+import sn.casaagrischool.api.entity.Role;
 import sn.casaagrischool.api.entity.User;
 import sn.casaagrischool.api.entity.enums.CategorieMarche;
+import sn.casaagrischool.api.entity.enums.ERole;
 import sn.casaagrischool.api.entity.enums.StatutProduitMarche;
 import sn.casaagrischool.api.entity.enums.StatutProgression;
 import sn.casaagrischool.api.exception.ResourceNotFoundException;
 import sn.casaagrischool.api.repository.*;
+import sn.casaagrischool.api.security.jwt.JwtUtils;
 import sn.casaagrischool.api.security.services.UserDetailsImpl;
+import sn.casaagrischool.api.util.PhoneUtils;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -29,9 +35,12 @@ public class MarcheService {
     private final ProduitMarcheRepository produitMarcheRepository;
     private final CultureRepository cultureRepository;
     private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
     private final ProgressionFormationRepository progressionFormationRepository;
     private final DeblocageContactMarcheRepository deblocageRepository;
     private final PaiementService paiementService;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtils jwtUtils;
 
     @Transactional(readOnly = true)
     public List<ProduitMarcheDto> listProduits(
@@ -114,48 +123,123 @@ public class MarcheService {
     }
 
     @Transactional
-    public ProduitMarcheDto debloquerContact(
+    public DeblocageContactResponse debloquerContact(
             Long produitId,
             String moyenPaiement,
             String telephonePaiement,
+            String prenomInvite,
+            String nomInvite,
+            String emailInvite,
             UserDetailsImpl userDetails) {
 
         ProduitMarche produit = produitMarcheRepository.findById(produitId)
                 .orElseThrow(() -> new ResourceNotFoundException("Produit introuvable avec l'ID: " + produitId));
 
-        User acheteur = userRepository.findById(userDetails.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable"));
+        User acheteur;
+        boolean compteCreeAuto = false;
+        String generatedToken = null;
 
-        // Si déjà débloqué ou propriétaire/admin : retour immédiat sans facturer deux fois
-        if (isAdmin(userDetails)
-                || produit.getProducteur().getId().equals(acheteur.getId())
-                || deblocageRepository.existsByAcheteurIdAndProduitId(acheteur.getId(), produit.getId())) {
-            return toDto(produit, true);
+        if (userDetails != null) {
+            acheteur = userRepository.findById(userDetails.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable"));
+        } else {
+            if (telephonePaiement == null || telephonePaiement.isBlank()) {
+                throw new IllegalArgumentException("Veuillez indiquer votre numéro Wave ou Orange Money.");
+            }
+            String normalizedPhone = PhoneUtils.normalize(telephonePaiement);
+            String cleanEmail = (emailInvite != null && !emailInvite.isBlank())
+                    ? emailInvite.trim().toLowerCase(Locale.ROOT)
+                    : null;
+
+            Optional<User> existing = Optional.empty();
+            if (cleanEmail != null) {
+                existing = userRepository.findByEmail(cleanEmail);
+            }
+            if (existing.isEmpty()) {
+                existing = userRepository.findByTelephone(normalizedPhone);
+            }
+
+            if (existing.isPresent()) {
+                acheteur = existing.get();
+            } else {
+                String digitsOnly = normalizedPhone.replaceAll("[^0-9]", "");
+                String fallbackEmail = cleanEmail != null
+                        ? cleanEmail
+                        : "acheteur." + (digitsOnly.isEmpty() ? UUID.randomUUID().toString().substring(0, 8) : digitsOnly)
+                                + "@casa-agrischool.sn";
+                if (userRepository.existsByEmail(fallbackEmail)) {
+                    fallbackEmail = "acheteur." + UUID.randomUUID().toString().substring(0, 8) + "@casa-agrischool.sn";
+                }
+
+                Role roleMaraicher = roleRepository.findByNom(ERole.ROLE_MARAICHER)
+                        .orElseThrow(() -> new RuntimeException("Rôle ROLE_MARAICHER introuvable"));
+
+                String prenom = (prenomInvite != null && !prenomInvite.isBlank()) ? prenomInvite.trim() : "Client";
+                String nom = (nomInvite != null && !nomInvite.isBlank()) ? nomInvite.trim() : "Marché";
+
+                acheteur = User.builder()
+                        .prenom(prenom)
+                        .nom(nom)
+                        .email(fallbackEmail)
+                        .telephone(normalizedPhone)
+                        .localisation("Casamance")
+                        .motDePasse(passwordEncoder.encode("Casa@" + UUID.randomUUID().toString().substring(0, 10)))
+                        .points(0)
+                        .roles(new HashSet<>(Set.of(roleMaraicher)))
+                        .build();
+                acheteur = userRepository.save(acheteur);
+                compteCreeAuto = true;
+            }
+
+            String subject = (acheteur.getEmail() != null && !acheteur.getEmail().isBlank())
+                    ? acheteur.getEmail()
+                    : acheteur.getTelephone();
+            generatedToken = jwtUtils.generateTokenFromUsername(subject, acheteur.getId());
         }
 
-        int prix = paiementService.getContactUnlockPriceFcfa();
-        PaiementService.PaymentResult payment = paiementService.processPayment(
-                moyenPaiement,
-                prix,
-                telephonePaiement != null && !telephonePaiement.isBlank() ? telephonePaiement : acheteur.getTelephone(),
-                "Déblocage contact Marché #" + produit.getId()
-        );
+        boolean alreadyUnlocked = (userDetails != null && isAdmin(userDetails))
+                || produit.getProducteur().getId().equals(acheteur.getId())
+                || deblocageRepository.existsByAcheteurIdAndProduitId(acheteur.getId(), produit.getId());
 
-        DeblocageContactMarche deblocage = DeblocageContactMarche.builder()
-                .acheteur(acheteur)
-                .produit(produit)
-                .montantFcfa(payment.getMontantFcfa())
-                .moyenPaiement(payment.getProvider())
-                .telephonePaiement(telephonePaiement != null && !telephonePaiement.isBlank() ? telephonePaiement.trim() : acheteur.getTelephone())
-                .referencePaiement(payment.getReference())
-                .statutPaiement(payment.getStatut())
+        if (!alreadyUnlocked) {
+            int prix = paiementService.getContactUnlockPriceFcfa();
+            PaiementService.PaymentResult payment = paiementService.processPayment(
+                    moyenPaiement,
+                    prix,
+                    telephonePaiement != null && !telephonePaiement.isBlank() ? telephonePaiement : acheteur.getTelephone(),
+                    "Déblocage contact Marché #" + produit.getId()
+            );
+
+            DeblocageContactMarche deblocage = DeblocageContactMarche.builder()
+                    .acheteur(acheteur)
+                    .produit(produit)
+                    .montantFcfa(payment.getMontantFcfa())
+                    .moyenPaiement(payment.getProvider())
+                    .telephonePaiement(telephonePaiement != null && !telephonePaiement.isBlank() ? telephonePaiement.trim() : acheteur.getTelephone())
+                    .referencePaiement(payment.getReference())
+                    .statutPaiement(payment.getStatut())
+                    .build();
+            deblocageRepository.save(deblocage);
+
+            produit.setNbContacts((produit.getNbContacts() != null ? produit.getNbContacts() : 0) + 1);
+            produitMarcheRepository.save(produit);
+        }
+
+        List<String> roleNames = acheteur.getRoles().stream()
+                .map(r -> r.getNom().name())
+                .collect(Collectors.toList());
+
+        return DeblocageContactResponse.builder()
+                .produit(toDto(produit, true))
+                .compteCreeAuto(compteCreeAuto)
+                .token(generatedToken)
+                .userId(acheteur.getId())
+                .prenom(acheteur.getPrenom())
+                .nom(acheteur.getNom())
+                .email(acheteur.getEmail())
+                .telephone(acheteur.getTelephone())
+                .roles(roleNames)
                 .build();
-        deblocageRepository.save(deblocage);
-
-        produit.setNbContacts((produit.getNbContacts() != null ? produit.getNbContacts() : 0) + 1);
-        produitMarcheRepository.save(produit);
-
-        return toDto(produit, true);
     }
 
     @Transactional
