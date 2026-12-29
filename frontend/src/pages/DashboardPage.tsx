@@ -103,9 +103,34 @@ export const DashboardPage: React.FC = () => {
   });
   const activeCourse = ringSegments.find((s) => s.id === hoveredCourseId) || null;
 
-  const radius = 54;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - cultivatedPct / 100);
+  const declaredCrops = exploitations.flatMap((e) => e.culturesDeclarees || []);
+  const freeSurfaceHa = Math.max(0, totalSurfaceHa - cultivatedSurfaceHa);
+  const parcelSegments = [
+    ...declaredCrops.map((ec, idx) => ({
+      key: `crop-${ec.id}`,
+      label: ec.culture?.nom || 'Culture',
+      surface: Number(ec.superficieCultivee) || 0,
+      pct:
+        totalSurfaceHa > 0
+          ? Math.round(((Number(ec.superficieCultivee) || 0) / totalSurfaceHa) * 100)
+          : 0,
+      color: RING_COLORS[idx % RING_COLORS.length],
+    })),
+    ...(freeSurfaceHa > 0.05
+      ? [
+          {
+            key: 'free',
+            label: 'Surface libre',
+            surface: freeSurfaceHa,
+            pct:
+              totalSurfaceHa > 0
+                ? Math.max(0, 100 - cultivatedPct)
+                : 100,
+            color: '#d1fae5',
+          },
+        ]
+      : []),
+  ];
 
   return (
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-7 space-y-6 animate-fade-up">
@@ -270,50 +295,78 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/70 p-6 sm:p-7 flex flex-col justify-between space-y-6">
-          <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
-            Occupation des parcelles
-          </h2>
+        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/70 p-6 sm:p-7 flex flex-col justify-between space-y-5">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                Occupation des parcelles
+              </h2>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-[#08341d] text-xs font-extrabold tabular-nums">
+              {cultivatedPct}%
+            </span>
+          </div>
 
-          <div className="relative flex items-center justify-center">
-            <svg width="148" height="148" viewBox="0 0 148 148" className="-rotate-90">
-              <circle
-                cx="74"
-                cy="74"
-                r={radius}
-                fill="none"
-                stroke="#84cc16"
-                strokeWidth="16"
-              />
-              <circle
-                cx="74"
-                cy="74"
-                r={radius}
-                fill="none"
-                stroke="#08341d"
-                strokeWidth="16"
-                strokeDasharray={circumference}
-                strokeDashoffset={dashOffset}
-                strokeLinecap="round"
-              />
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
+          {/* Barre parcellaire proportionnelle multi-cultures */}
+          <div className="space-y-2.5">
+            <div className="flex items-baseline justify-between">
               <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
-                {cultivatedPct}%
+                {cultivatedSurfaceHa.toFixed(1)}{' '}
+                <span className="text-xs font-semibold text-slate-400">
+                  / {totalSurfaceHa.toFixed(1)} ha
+                </span>
               </span>
-              <span className="text-[11px] font-medium text-slate-500">Cultivée</span>
+              <span className="text-[11px] font-bold text-emerald-700">
+                {declaredCrops.length} {declaredCrops.length > 1 ? 'cultures' : 'culture'}
+              </span>
+            </div>
+
+            <div className="h-5 w-full rounded-full bg-[#eef6f1] overflow-hidden flex gap-1 p-1">
+              {parcelSegments.length === 0 ? (
+                <div className="h-full w-full rounded-full bg-slate-200/70" />
+              ) : (
+                parcelSegments.map((seg) => (
+                  <div
+                    key={seg.key}
+                    style={{
+                      width: `${Math.max(seg.pct, 6)}%`,
+                      backgroundColor: seg.color,
+                    }}
+                    title={`${seg.label} · ${seg.surface.toFixed(1)} ha (${seg.pct}%)`}
+                    className="h-full rounded-full transition-all duration-500"
+                  />
+                ))
+              )}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="px-3 py-2 rounded-xl bg-[#f4faf6] flex items-center justify-center gap-2 text-xs font-bold text-slate-700">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#08341d]" />
-              <span>{cultivatedSurfaceHa.toFixed(1)} ha</span>
-            </div>
-            <div className="px-3 py-2 rounded-xl bg-[#f4faf6] flex items-center justify-center gap-2 text-xs font-bold text-slate-700">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#84cc16]" />
-              <span>{totalSurfaceHa.toFixed(1)} ha tot.</span>
-            </div>
+          {/* Répartition visuelle par culture */}
+          <div className="space-y-2.5">
+            {parcelSegments.slice(0, 4).map((seg) => (
+              <div key={seg.key} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="inline-flex items-center gap-2 font-bold text-slate-700 truncate">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: seg.color }}
+                    />
+                    <span className="truncate">{seg.label}</span>
+                  </span>
+                  <span className="font-extrabold text-slate-900 tabular-nums shrink-0">
+                    {seg.surface.toFixed(1)} ha
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${Math.min(100, seg.pct)}%`,
+                      backgroundColor: seg.color,
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
