@@ -83,6 +83,8 @@ export const MarchePage: React.FC = () => {
   const [sortBy, setSortBy] = useState<'recent' | 'price-asc' | 'price-desc'>('recent');
   const [filterMode, setFilterMode] = useState<'all' | 'mine' | 'unlocked'>('all');
   const [showFilters, setShowFilters] = useState(false);
+  const [activeProductIdx, setActiveProductIdx] = useState(0);
+  const [gridPaused, setGridPaused] = useState(false);
 
   const activeExtraFilters =
     (selectedZone ? 1 : 0) +
@@ -185,6 +187,15 @@ export const MarchePage: React.FC = () => {
     }
     return list;
   }, [produits, filterMode, user, sortBy]);
+
+  // Vague lumineuse cyclique sur les produits du Marché Local (pause au survol)
+  useEffect(() => {
+    if (gridPaused || displayedProduits.length === 0) return;
+    const id = window.setInterval(() => {
+      setActiveProductIdx((prev) => (prev + 1) % displayedProduits.length);
+    }, 2800);
+    return () => window.clearInterval(id);
+  }, [gridPaused, displayedProduits.length]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -413,6 +424,29 @@ export const MarchePage: React.FC = () => {
           isAuthenticated ? 'py-6' : 'py-12'
         } space-y-7`}
       >
+        {/* Bandeau défilant en direct des offres du Marché Local (style PayDunya) */}
+        {!isAuthenticated && produits.length > 0 && (
+          <div className="-mx-5 sm:-mx-8 overflow-hidden py-1">
+            <div className="animate-marquee-left gap-3 px-4">
+              {[...produits, ...produits].map((item, i) => (
+                <button
+                  key={`marche-tick-${item.id}-${i}`}
+                  type="button"
+                  onClick={() => setQuery(item.titre.split(' ')[0])}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#edfbf3] hover:bg-emerald-100 border border-emerald-200/80 text-xs font-bold text-[#08341d] transition-colors shrink-0 cursor-pointer"
+                >
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="max-w-[160px] truncate">{item.titre}</span>
+                  <span className="text-emerald-700 font-extrabold tabular-nums">
+                    {item.prixUnitaire.toLocaleString('fr-FR')} F
+                  </span>
+                  <span className="text-slate-500 font-medium">· {item.localisation}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* BARRE UNIQUE ÉPURÉE : Recherche + Rayons + Filtres (tiroir) + Vendre */}
         <div className="space-y-3">
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
@@ -587,6 +621,8 @@ export const MarchePage: React.FC = () => {
         ) : (
           <div
             key={`${selectedCategory}-${selectedZone}-${filterMode}-${sortBy}`}
+            onMouseEnter={() => setGridPaused(true)}
+            onMouseLeave={() => setGridPaused(false)}
             className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${
               isAuthenticated ? '' : 'xl:grid-cols-4'
             } gap-6`}
@@ -596,6 +632,7 @@ export const MarchePage: React.FC = () => {
                 user && (p.producteurId === user.id || user.roles?.includes('ROLE_ADMIN'));
               const unlocked = Boolean(p.contactDebloque);
               const unlockPrice = p.prixDeblocageContactFcfa ?? 500;
+              const isSpotlight = !gridPaused && activeProductIdx === idx;
               const waDigits = cleanPhoneForWhatsApp(p.whatsappContact || p.telephoneContact);
               const waMsg = encodeURIComponent(
                 `Bonjour ${p.producteurNom}, je souhaite commander "${p.titre}" (${p.prixUnitaire} FCFA/${p.unite}) vu sur Casa AgriSchool.`
@@ -608,7 +645,11 @@ export const MarchePage: React.FC = () => {
                   delay={(idx % 6) * 70}
                 >
                 <article
-                  className="h-full group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
+                  className={`h-full group relative bg-white rounded-3xl overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] flex flex-col border ${
+                    isSpotlight
+                      ? 'border-emerald-400 shadow-xl -translate-y-1.5 ring-2 ring-emerald-300/50'
+                      : 'border-slate-200/80 shadow-xs hover:border-emerald-400 hover:shadow-xl hover:-translate-y-1.5'
+                  }`}
                 >
                   {/* Visuel photo avec prix & localisation incrustés */}
                   <div className="relative h-52 bg-emerald-950/10 overflow-hidden">
@@ -616,13 +657,21 @@ export const MarchePage: React.FC = () => {
                       <img
                         src={p.imageUrl}
                         alt={p.titre}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className={`w-full h-full object-cover transition-transform duration-700 ease-out ${
+                          isSpotlight ? 'scale-105' : 'group-hover:scale-110'
+                        }`}
                         loading="lazy"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-emerald-300">
                         <ShoppingBag className="w-10 h-10" />
                       </div>
+                    )}
+                    {isSpotlight && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent animate-glass-sheen"
+                      />
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
 
