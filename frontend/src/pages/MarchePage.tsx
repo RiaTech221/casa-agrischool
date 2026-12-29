@@ -26,6 +26,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { Culture, ProduitMarche, StatutProduitMarche } from '../types';
 import { Badge } from '../components/ui/Badge';
 import { EmptyState } from '../components/ui/EmptyState';
+import { ObliqueHero } from '../components/ui/ObliqueHero';
 
 const COMMUNES = ['Ziguinchor', 'Nyassia', 'Bignona', 'Oussouye', 'Sédhiou'];
 const UNITES = [
@@ -283,50 +284,43 @@ export const MarchePage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div className="bg-white">
       {toast && (
-        <div className="fixed top-20 right-4 z-50 bg-[#0b3d2e] text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 text-sm font-semibold">
+        <div className="fixed top-20 right-4 z-50 bg-[#08341d] text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 text-sm font-semibold">
           <CheckCircle2 className="w-4 h-4 text-emerald-300" />
           <span>{toast}</span>
         </div>
       )}
 
-      {/* BANDEAU PLACE DE MARCHÉ (identité commerciale chaleureuse distincte des Formations) */}
-      <div className="bg-gradient-to-r from-amber-600 via-amber-700 to-emerald-900 rounded-3xl p-6 sm:p-8 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-100">
-            <Store className="w-4 h-4" />
-            Place de Marché Agricole • Casamance
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Achetez et vendez directement entre producteurs et consommateurs
-          </h1>
-          <p className="text-sm text-amber-50/90">
-            Légumes frais, fruits de Casamance, piments, semences certifiées, compost bio et matériel d&apos;irrigation — contact direct par téléphone ou WhatsApp.
-          </p>
-        </div>
-
-        <div className="shrink-0">
-          {isAuthenticated ? (
+      {/* HERO OBLIQUE COMPACT UNIFORME (style #/designs du FabLab) */}
+      <ObliqueHero
+        compact
+        eyebrow="PLACE DE MARCHÉ · CASAMANCE"
+        title="Marché Local & Circuit Court"
+        subtitle="Légumes frais, fruits de Casamance, piments, semences certifiées, compost bio et matériel agricole en contact direct."
+        actions={
+          isAuthenticated ? (
             <button
               type="button"
               onClick={openCreateModal}
-              className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white text-slate-900 hover:bg-amber-50 font-extrabold text-sm shadow-md transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#08341d] hover:bg-emerald-50 font-bold text-sm shadow-sm transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4 text-amber-700" />
+              <Plus className="w-4 h-4" />
               <span>Vendre un produit</span>
             </button>
           ) : (
             <Link
               to="/login"
-              className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white text-slate-900 hover:bg-amber-50 font-extrabold text-sm shadow-md transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#08341d] hover:bg-emerald-50 font-bold text-sm shadow-sm transition-colors"
             >
-              <Plus className="w-4 h-4 text-amber-700" />
+              <Plus className="w-4 h-4" />
               <span>Exposer mes produits</span>
             </Link>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
 
       {/* RAYONS / CATÉGORIES MARCHANDES (style vitrine e-commerce) */}
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -791,6 +785,7 @@ export const MarchePage: React.FC = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

@@ -18,6 +18,8 @@ export const Navbar: React.FC = () => {
   const navigate = useNavigate();
 
   const inSidebarWorkspace =
+    pathname === '/login' ||
+    pathname === '/register' ||
     pathname.startsWith('/expert') ||
     pathname.startsWith('/admin') ||
     (isAuthenticated &&

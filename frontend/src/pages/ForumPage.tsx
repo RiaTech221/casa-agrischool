@@ -8,6 +8,7 @@ import {
 import api from '../services/api';
 import { QuestionForum, CategorieForum, Culture } from '../types';
 import { useAuth } from '../contexts/AuthContext';
+import { ObliqueHero } from '../components/ui/ObliqueHero';
 
 export const ForumPage: React.FC = () => {
   const { isAuthenticated } = useAuth();
@@ -116,29 +117,27 @@ export const ForumPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Header Mini Stack Overflow */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Forum d'Entraide Maraîchère
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1">
-            Posez vos questions librement (sans obligation de connexion), votez et collaborez avec nos experts certifiés et pairs agriculteurs.
-          </p>
-        </div>
+    <div className="bg-white">
+      <ObliqueHero
+        compact
+        eyebrow="COMMUNAUTÉ · EXPERTS ISRA & DRDR"
+        title="Forum d'Entraide Maraîchère"
+        subtitle="Posez vos questions librement, échangez avec les producteurs de Casamance et bénéficiez des réponses d'experts certifiés."
+        actions={
+          <button
+            onClick={() => {
+              if (selectedCat) setCatId(String(selectedCat));
+              setShowModal(true);
+            }}
+            className="inline-flex items-center gap-2 bg-white text-[#08341d] hover:bg-emerald-50 px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm transition-colors cursor-pointer"
+          >
+            <PlusCircle className="w-4 h-4" />
+            <span>Poser une question</span>
+          </button>
+        }
+      />
 
-        <button
-          onClick={() => {
-            if (selectedCat) setCatId(String(selectedCat));
-            setShowModal(true);
-          }}
-          className="inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-600 text-white px-5 py-3 rounded-2xl font-bold text-sm shadow-md transition-all hover:scale-102 self-start md:self-auto cursor-pointer"
-        >
-          <PlusCircle className="w-5 h-5" />
-          <span>Poser une question</span>
-        </button>
-      </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
       {/* Barre de filtres et recherche */}
       <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
@@ -481,6 +480,7 @@ export const ForumPage: React.FC = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

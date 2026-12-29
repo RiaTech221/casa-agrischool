@@ -7,7 +7,12 @@ export const Footer: React.FC = () => {
   const location = useLocation();
   const { user, isAuthenticated } = useAuth();
 
-  if (location.pathname.startsWith('/expert') || location.pathname.startsWith('/admin')) {
+  if (
+    location.pathname === '/login' ||
+    location.pathname === '/register' ||
+    location.pathname.startsWith('/expert') ||
+    location.pathname.startsWith('/admin')
+  ) {
     return null;
   }
   if (

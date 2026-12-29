@@ -3,6 +3,7 @@ import {
   Mail, Phone, MapPin, Send, MessageSquare, CheckCircle2, 
   Sparkles, Clock, ShieldCheck 
 } from 'lucide-react';
+import { ObliqueHero } from '../components/ui/ObliqueHero';
 
 export const ContactPage: React.FC = () => {
   const [nom, setNom] = useState('');
@@ -18,24 +19,15 @@ export const ContactPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-16 sm:space-y-24 pb-20 bg-slate-50/50">
+    <div className="space-y-12 pb-20 bg-white">
       
-      {/* Header */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-950 text-white pt-16 pb-20 px-4 sm:px-6 lg:px-8 border-b border-emerald-800/40">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#34d399_1px,transparent_1px)] [background-size:24px_24px]"></div>
-        <div className="max-w-4xl mx-auto text-center space-y-4 relative z-10">
-          <div className="inline-flex items-center space-x-2 bg-emerald-800/60 border border-emerald-500/30 px-4 py-1.5 rounded-full text-xs font-semibold text-emerald-200 backdrop-blur-md">
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            <span>À votre écoute en Casamance</span>
-          </div>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight">
-            Contactez l'Équipe <span className="text-emerald-400">Casa AgriSchool</span>
-          </h1>
-          <p className="text-sm sm:text-base text-emerald-100/90 max-w-2xl mx-auto">
-            Une question technique, un partenariat, une anomalie phytosanitaire à signaler ou besoin d'accompagnement sur vos parcelles ? Écrivez-nous.
-          </p>
-        </div>
-      </section>
+      {/* Header oblique uniforme */}
+      <ObliqueHero
+        compact
+        eyebrow="CASA AGRISCHOOL · ZIGUINCHOR"
+        title="Contact & Accompagnement"
+        subtitle="Une question technique, un partenariat ou besoin d'accompagnement sur vos parcelles en Casamance ? Écrivez-nous."
+      />
 
       {/* Main Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

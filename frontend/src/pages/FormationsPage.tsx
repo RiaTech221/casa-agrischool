@@ -6,18 +6,24 @@ import {
   Layers,
   Clock,
   Award,
-  FileText,
   CheckCircle2,
   ArrowRight,
   Search,
   ShieldCheck,
-  Wifi,
 } from 'lucide-react';
 import api from '../services/api';
 import { Formation, Culture } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { Badge } from '../components/ui/Badge';
 import { EmptyState } from '../components/ui/EmptyState';
+import { ObliqueHero } from '../components/ui/ObliqueHero';
+
+const JOURNEY_STEPS = [
+  { num: '01', title: 'Choisir', desc: 'Sélectionnez votre filière maraîchère' },
+  { num: '02', title: 'Apprendre', desc: 'Lisez les modules & fiches PDF hors-ligne' },
+  { num: '03', title: 'Valider', desc: 'Réussissez les quiz chronométrés (≥ 70%)' },
+  { num: '04', title: 'Certifier', desc: 'Téléchargez votre attestation PDF' },
+];
 
 export const FormationsPage: React.FC = () => {
   const { isAuthenticated, isExpert } = useAuth();
@@ -101,250 +107,262 @@ export const FormationsPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      {/* BANDEAU ACADÉMIE E-LEARNING (100 % formation, style atingi / COLEAD) */}
-      <div className="bg-gradient-to-r from-[#06251c] via-[#0b3d2e] to-teal-800 rounded-3xl p-6 sm:p-8 text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-200">
-            <GraduationCap className="w-4 h-4" />
-            Académie Casa AgriSchool • E-Learning
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Formez-vous à votre rythme aux techniques maraîchères
-          </h1>
-          <p className="text-sm text-emerald-100/90">
-            Modules courts conçus avec les experts ISRA / DRDR, fiches PDF téléchargeables, quiz pratiques et attestation de réussite.
-          </p>
-          <div className="flex flex-wrap gap-2 pt-1 text-xs font-semibold text-emerald-100">
-            <span className="inline-flex items-center gap-1 bg-white/10 px-3 py-1 rounded-full">
-              <Wifi className="w-3.5 h-3.5" /> Hors-ligne PWA
-            </span>
-            <span className="inline-flex items-center gap-1 bg-white/10 px-3 py-1 rounded-full">
-              <FileText className="w-3.5 h-3.5" /> Fiches PDF
-            </span>
-            <span className="inline-flex items-center gap-1 bg-white/10 px-3 py-1 rounded-full">
-              <Award className="w-3.5 h-3.5 text-amber-300" /> Attestation PDF
-            </span>
+    <div className="bg-white">
+      {/* HERO OBLIQUE DYNAMIQUE (style #/catalog du FabLab) */}
+      <ObliqueHero
+        eyebrow="ACADÉMIE CASA AGRISCHOOL · E-LEARNING"
+        title="Apprenez. Pratiquez. Réussissez."
+        subtitle="Formations pratiques, fiches PDF téléchargeables et quiz certifiants conçus avec les experts agronomes de Casamance."
+        actions={
+          isExpert ? (
+            <Link
+              to="/expert/formations"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-[#08341d] font-bold text-sm shadow-sm"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>Gérer mes cours</span>
+            </Link>
+          ) : undefined
+        }
+        stats={[
+          { value: `${formations.length}+`, label: 'Formations actives' },
+          { value: 'PDF', label: 'Guides inclus' },
+          { value: 'Quiz', label: 'Validation ≥ 70%' },
+          { value: '24/7', label: 'Hors-ligne PWA' },
+        ]}
+      />
+
+      {/* BANDE 4 ÉTAPES (signature #/catalog du FabLab) */}
+      <section className="py-10 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {JOURNEY_STEPS.map((s) => (
+              <div
+                key={s.num}
+                className="bg-white border border-slate-200 rounded-2xl p-5 space-y-2 shadow-xs"
+              >
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-extrabold">
+                  {s.num}
+                </span>
+                <h3 className="font-extrabold text-slate-900 text-base">{s.title}</h3>
+                <p className="text-xs text-slate-500">{s.desc}</p>
+              </div>
+            ))}
           </div>
         </div>
+      </section>
 
-        {isExpert && (
-          <Link
-            to="/expert/formations"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#0b3d2e] text-xs sm:text-sm font-bold shrink-0 self-start md:self-center"
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>Gérer mes cours</span>
-          </Link>
-        )}
-      </div>
-
-      {/* ONGLETS PÉDAGOGIQUES + RECHERCHE + FILTRES */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-4">
-        <div className="flex flex-col md:flex-row gap-3 md:items-center justify-between">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab('catalogue')}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
-                activeTab === 'catalogue'
-                  ? 'bg-[#0b3d2e] text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              Catalogue ({formations.length})
-            </button>
-            {isAuthenticated && (
+      {/* CATALOGUE SUR BANDE MENTHE PÂLE (#f4faf6) */}
+      <section className="py-12 sm:py-16 bg-[#f4faf6] border-t border-emerald-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          {/* En-tête + Recherche */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <h2 className="text-2xl font-extrabold text-slate-900 mr-2">Formations</h2>
               <button
                 type="button"
-                onClick={() => setActiveTab('mes-cours')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
-                  activeTab === 'mes-cours'
-                    ? 'bg-[#0b3d2e] text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                onClick={() => setActiveTab('catalogue')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                  activeTab === 'catalogue'
+                    ? 'bg-[#08341d] text-white'
+                    : 'bg-white text-slate-700 border border-slate-200'
                 }`}
               >
-                Mes cours suivis ({mesCours.length})
+                Catalogue ({formations.length})
               </button>
-            )}
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-2 flex-1 md:max-w-xl">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Rechercher un cours (pépinière, tomate, neem...)"
-                className="w-full pl-10 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
-              />
+              {isAuthenticated && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('mes-cours')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                    activeTab === 'mes-cours'
+                      ? 'bg-[#08341d] text-white'
+                      : 'bg-white text-slate-700 border border-slate-200'
+                  }`}
+                >
+                  Mes cours ({mesCours.length})
+                </button>
+              )}
             </div>
 
-            <select
-              value={niveauFilter}
-              onChange={(e) => setNiveauFilter(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 bg-white"
-            >
-              <option value="">Tous niveaux</option>
-              <option value="DEBUTANT">Débutant</option>
-              <option value="INTERMEDIAIRE">Intermédiaire</option>
-              <option value="AVANCE">Avancé</option>
-            </select>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Rechercher un cours..."
+                  className="w-full sm:w-64 pl-9 pr-3 py-2 rounded-lg border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                />
+              </div>
+              <select
+                value={niveauFilter}
+                onChange={(e) => setNiveauFilter(e.target.value)}
+                className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700"
+              >
+                <option value="">Tous niveaux</option>
+                <option value="DEBUTANT">Débutant</option>
+                <option value="INTERMEDIAIRE">Intermédiaire</option>
+                <option value="AVANCE">Avancé</option>
+              </select>
+            </div>
           </div>
-        </div>
 
-        {/* Filtre thématique par culture */}
-        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
-          <span className="text-xs font-bold uppercase text-slate-400">Filière :</span>
-          <button
-            type="button"
-            onClick={() => setSearchParams({})}
-            className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
-              !cultureFilter ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-emerald-50'
-            }`}
-          >
-            Toutes les filières
-          </button>
-          {cultures.map((c) => (
+          {/* Pilules filières */}
+          <div className="flex flex-wrap gap-2">
             <button
-              key={c.id}
               type="button"
-              onClick={() => setSearchParams({ cultureId: String(c.id) })}
-              className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${
-                cultureFilter === String(c.id)
-                  ? 'bg-emerald-700 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-emerald-50'
+              onClick={() => setSearchParams({})}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                !cultureFilter
+                  ? 'bg-[#08341d] text-white'
+                  : 'bg-white text-slate-700 border border-slate-200 hover:border-emerald-300'
               }`}
             >
-              {c.nom}
+              Toutes
             </button>
-          ))}
-        </div>
-      </div>
-
-      {/* LISTE DES PARCOURS DE FORMATION (cartes horizontales pédagogiques, bien distinctes du Marché) */}
-      {loading ? (
-        <div className="space-y-4">
-          {[1, 2].map((i) => (
-            <div key={i} className="h-44 rounded-2xl bg-slate-200/70 animate-pulse" />
-          ))}
-        </div>
-      ) : displayedFormations.length === 0 ? (
-        <EmptyState
-          icon={<BookOpen className="w-6 h-6" />}
-          title="Aucune formation pour ce filtre"
-          description="Essayez un autre niveau ou parcourez l'ensemble du catalogue."
-          action={
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setNiveauFilter('');
-                setActiveTab('catalogue');
-                setSearchParams({});
-              }}
-              className="px-4 py-2 rounded-xl bg-[#0b3d2e] text-white text-sm font-bold cursor-pointer"
-            >
-              Voir tout le catalogue
-            </button>
-          }
-        />
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {displayedFormations.map((f) => {
-            const { modulesCount, leconsCount, totalMinutes } = getCourseStats(f);
-            const enrolled = isEnrolled(f.id);
-
-            return (
-              <article
-                key={f.id}
-                className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-xs hover:shadow-md hover:border-emerald-300 transition-all flex flex-col sm:flex-row"
+            {cultures.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setSearchParams({ cultureId: String(c.id) })}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                  cultureFilter === String(c.id)
+                    ? 'bg-[#08341d] text-white'
+                    : 'bg-white text-slate-700 border border-slate-200 hover:border-emerald-300'
+                }`}
               >
-                <div className="sm:w-48 h-44 sm:h-auto bg-emerald-950/10 shrink-0 relative">
-                  {f.imageUrl ? (
-                    <img
-                      src={f.imageUrl}
-                      alt={f.titre}
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-emerald-700 bg-emerald-50">
-                      <GraduationCap className="w-12 h-12" />
+                {c.nom}
+              </button>
+            ))}
+          </div>
+
+          {/* Grille de cours */}
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-64 rounded-2xl bg-slate-200/70 animate-pulse" />
+              ))}
+            </div>
+          ) : displayedFormations.length === 0 ? (
+            <EmptyState
+              icon={<BookOpen className="w-6 h-6" />}
+              title="Aucune formation pour ce filtre"
+              description="Essayez un autre niveau ou parcourez l'ensemble du catalogue."
+              action={
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setNiveauFilter('');
+                    setActiveTab('catalogue');
+                    setSearchParams({});
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#08341d] text-white text-sm font-bold cursor-pointer"
+                >
+                  Voir tout le catalogue
+                </button>
+              }
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {displayedFormations.map((f) => {
+                const { modulesCount, leconsCount, totalMinutes } = getCourseStats(f);
+                const enrolled = isEnrolled(f.id);
+
+                return (
+                  <article
+                    key={f.id}
+                    className="group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col"
+                  >
+                    <div className="relative h-44 bg-gradient-to-br from-[#08341d] to-[#127b43] overflow-hidden">
+                      {f.imageUrl ? (
+                        <img
+                          src={f.imageUrl}
+                          alt={f.titre}
+                          className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-300"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-white/80">
+                          <GraduationCap className="w-12 h-12" />
+                        </div>
+                      )}
+                      <div className="absolute top-3 left-3 flex gap-1.5">
+                        {f.culture && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#08341d]/80 backdrop-blur text-white text-[11px] font-bold">
+                            {f.culture.nom}
+                          </span>
+                        )}
+                        <Badge variant="slate">{f.niveau}</Badge>
+                      </div>
+                      {enrolled && (
+                        <div className="absolute top-3 right-3">
+                          <Badge variant="emerald">
+                            <CheckCircle2 className="w-3 h-3" /> Inscrit
+                          </Badge>
+                        </div>
+                      )}
                     </div>
-                  )}
-                  <div className="absolute top-3 left-3">
-                    <Badge variant="forest">{f.niveau}</Badge>
-                  </div>
-                </div>
 
-                <div className="p-5 flex-1 flex flex-col">
-                  <div className="flex flex-wrap items-center gap-2 mb-2">
-                    {f.culture && <Badge variant="emerald">{f.culture.nom}</Badge>}
-                    {enrolled && (
-                      <Badge variant="sky">
-                        <CheckCircle2 className="w-3 h-3" /> Inscrit
-                      </Badge>
-                    )}
-                  </div>
+                    <div className="p-5 flex-1 flex flex-col">
+                      <h3 className="font-bold text-slate-900 text-base leading-snug line-clamp-2">
+                        {f.titre}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1.5 line-clamp-2">
+                        {f.description}
+                      </p>
 
-                  <h2 className="font-extrabold text-slate-900 text-base sm:text-lg leading-snug">
-                    {f.titre}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-1.5 line-clamp-2">
-                    {f.description}
-                  </p>
-
-                  {/* Métadonnées pédagogiques */}
-                  <div className="flex flex-wrap items-center gap-4 mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-slate-600">
-                    <span className="inline-flex items-center gap-1">
-                      <Layers className="w-3.5 h-3.5 text-emerald-700" />
-                      {modulesCount} module{modulesCount > 1 ? 's' : ''} • {leconsCount} leçon{leconsCount > 1 ? 's' : ''}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-emerald-700" />
-                      ~{totalMinutes || 15} min
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-amber-700">
-                      <Award className="w-3.5 h-3.5" />
-                      Attestation
-                    </span>
-                  </div>
-
-                  <div className="mt-auto pt-4 flex items-center gap-2">
-                    {enrolled ? (
-                      <Link
-                        to={`/formations/${f.id}`}
-                        className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0b3d2e] hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold transition-colors"
-                      >
-                        <span>Continuer la formation</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={enrollingId === f.id}
-                        onClick={() => handleEnroll(f.id)}
-                        className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0b3d2e] hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
-                      >
-                        <span>
-                          {enrollingId === f.id
-                            ? 'Inscription...'
-                            : isAuthenticated
-                            ? 'Commencer la formation'
-                            : 'Consulter le programme'}
+                      <div className="flex flex-wrap items-center gap-3 mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-slate-600">
+                        <span className="inline-flex items-center gap-1">
+                          <Layers className="w-3.5 h-3.5 text-emerald-700" />
+                          {modulesCount} mod. • {leconsCount} leç.
                         </span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5 text-emerald-700" />
+                          ~{totalMinutes || 15} min
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-amber-700 ml-auto">
+                          <Award className="w-3.5 h-3.5" /> PDF
+                        </span>
+                      </div>
+
+                      <div className="mt-auto pt-4">
+                        {enrolled ? (
+                          <Link
+                            to={`/formations/${f.id}`}
+                            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
+                          >
+                            <span>Continuer le cours</span>
+                            <ArrowRight className="w-4 h-4" />
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={enrollingId === f.id}
+                            onClick={() => handleEnroll(f.id)}
+                            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+                          >
+                            <span>
+                              {enrollingId === f.id
+                                ? 'Inscription...'
+                                : isAuthenticated
+                                ? 'Commencer le cours'
+                                : 'Voir le cours'}
+                            </span>
+                            <ArrowRight className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
-      )}
+      </section>
     </div>
   );
 };

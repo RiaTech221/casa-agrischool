@@ -7,6 +7,7 @@ import {
 import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { Alerte } from '../types';
+import { ObliqueHero } from '../components/ui/ObliqueHero';
 
 export const AlertesPage: React.FC = () => {
   const { isAuthenticated } = useAuth();
@@ -68,43 +69,44 @@ export const AlertesPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2 mb-2">
-            <button onClick={() => window.history.back()} className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full transition-colors mr-2">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-            </button>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900">Alertes Saisonnières & Météo</h1>
+    <div className="bg-white">
+      <ObliqueHero
+        compact
+        eyebrow="VIGILANCE SAISONNIÈRE · CASAMANCE"
+        title="Alertes Agricoles & Météo"
+        subtitle="Recommandations préventives et alertes phytosanitaires ciblées sur les cultures maraîchères de Casamance."
+      />
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {/* Filter bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-extrabold text-slate-900">
+              Alertes actives ({filteredAlertes.length})
+            </h2>
             {unreadCount > 0 && (
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-amber-950">
                 {unreadCount} non lue(s)
               </span>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Recommandations préventives et alertes phytosanitaires ciblées sur vos cultures de Casamance.
-          </p>
-        </div>
 
-        {/* Filter buttons */}
-        <div className="flex items-center space-x-2">
-          {['TOUS', 'URGENCE', 'ATTENTION', 'INFO'].map(lvl => (
-            <button
-              key={lvl}
-              onClick={() => setFilterLevel(lvl)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                filterLevel === lvl
-                  ? 'bg-emerald-700 text-white shadow-sm'
-                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              {lvl === 'TOUS' ? 'Toutes' : lvl}
-            </button>
-          ))}
+          <div className="flex flex-wrap items-center gap-2">
+            {['TOUS', 'URGENCE', 'ATTENTION', 'INFO'].map(lvl => (
+              <button
+                key={lvl}
+                onClick={() => setFilterLevel(lvl)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  filterLevel === lvl
+                    ? 'bg-[#08341d] text-white shadow-xs'
+                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                {lvl === 'TOUS' ? 'Toutes' : lvl}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
       {/* Bannière personnalisation si visiteur non connecté */}
       {!isAuthenticated && (
@@ -222,6 +224,7 @@ export const AlertesPage: React.FC = () => {
             );
           })
         )}
+      </div>
       </div>
     </div>
   );

@@ -1,30 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Search,
-  ArrowRight,
-  Sprout,
-  MapPin,
-  Phone,
-  Award,
-  BookOpen,
-  Store,
-  ShieldCheck,
-} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Sprout, MapPin, Phone, Award } from 'lucide-react';
 import api from '../services/api';
 import { Alerte, Culture, Formation, ProduitMarche, PublicStats } from '../types';
 import { Badge } from '../components/ui/Badge';
+import { ObliqueHero } from '../components/ui/ObliqueHero';
 import { AssistantExpressWidget } from '../components/home/AssistantExpressWidget';
 import { CasamanceMap } from '../components/home/CasamanceMap';
 
 export const HomePage: React.FC = () => {
-  const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState('');
-
   const [stats, setStats] = useState<PublicStats>({
     cultures: 4,
     formations: 2,
-    produitsMarche: 5,
+    produitsMarche: 9,
     questionsForum: 1,
     expertsVerifies: 1,
   });
@@ -56,143 +44,62 @@ export const HomePage: React.FC = () => {
     loadHome();
   }, []);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchQuery.trim();
-    navigate(q ? `/marche?q=${encodeURIComponent(q)}` : '/marche');
-  };
-
   return (
-    <div className="space-y-12 sm:space-y-16 pb-16">
-      {/* HERO ÉPURÉ — zéro répétition, focalisé sur l'essentiel */}
-      <section className="bg-gradient-to-br from-[#06251c] via-[#0b3d2e] to-[#15803d] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            <div className="lg:col-span-7 space-y-6">
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12]">
-                Cultiver votre savoir et{' '}
-                <span className="text-emerald-300">récolter votre réussite</span>
-              </h1>
+    <div className="bg-white">
+      {/* HERO OBLIQUE UNIFORME (style FabLab UniPod UASZ) */}
+      <ObliqueHero
+        eyebrow="CASA AGRISCHOOL · CASAMANCE · SÉNÉGAL"
+        title={
+          <>
+            Cultiver votre savoir et{' '}
+            <span className="text-emerald-300">récolter votre réussite.</span>
+          </>
+        }
+        subtitle="Formations maraîchères pratiques, alertes saisonnières et vente directe entre producteurs et consommateurs locaux."
+        actions={
+          <>
+            <Link
+              to="/formations"
+              className="px-5 py-3 rounded-xl bg-white text-[#08341d] hover:bg-emerald-50 font-bold text-sm transition-colors shadow-sm"
+            >
+              Explorer les formations
+            </Link>
+            <Link
+              to="/marche"
+              className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 font-bold text-sm transition-colors"
+            >
+              Visiter le Marché Local
+            </Link>
+          </>
+        }
+        stats={[
+          { value: loading ? '—' : `${stats.formations}+`, label: 'Formations pratiques' },
+          { value: loading ? '—' : `${stats.produitsMarche}+`, label: 'Offres Marché Local' },
+          { value: '100%', label: 'Circuit court Casamance' },
+          { value: 'Ouvert', label: 'À tous · PWA' },
+        ]}
+      />
 
-              <p className="text-base sm:text-lg text-emerald-100/90 max-w-lg leading-relaxed">
-                Formations maraîchères pratiques, alertes de saison et mise en relation directe avec les consommateurs locaux de Casamance.
-              </p>
-
-              {/* Une seule recherche claire */}
-              <form
-                onSubmit={handleSearch}
-                className="bg-white rounded-2xl p-1.5 shadow-lg max-w-lg flex items-center gap-2"
-              >
-                <Search className="w-4 h-4 text-slate-400 ml-3 shrink-0" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Rechercher un produit ou une commune (Tomate, Nyassia...)"
-                  className="flex-1 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none min-w-0"
-                />
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold transition-colors cursor-pointer shrink-0"
-                >
-                  Chercher
-                </button>
-              </form>
-
-              {/* Chiffres clés intégrés sobrement */}
-              <div className="flex flex-wrap items-center gap-6 pt-2 text-emerald-100">
-                <div className="flex items-center gap-2">
-                  <Store className="w-4 h-4 text-emerald-300" />
-                  <span className="text-sm font-bold text-white tabular-nums">
-                    {loading ? '—' : stats.produitsMarche}
-                  </span>
-                  <span className="text-xs">offres au marché</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-emerald-300" />
-                  <span className="text-sm font-bold text-white tabular-nums">
-                    {loading ? '—' : stats.formations}
-                  </span>
-                  <span className="text-xs">formations</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-300" />
-                  <span className="text-sm font-bold text-white tabular-nums">
-                    {loading ? '—' : stats.expertsVerifies}
-                  </span>
-                  <span className="text-xs">experts ISRA / DRDR</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Visuel vivant : produit phare du marché ou illustration */}
-            <div className="lg:col-span-5">
-              <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-3xl p-4 sm:p-5 space-y-3">
-                <div className="flex items-center justify-between text-xs font-semibold text-emerald-200">
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5" />
-                    En direct des parcelles de Casamance
-                  </span>
-                  <Link to="/marche" className="text-white hover:underline">
-                    Voir tout →
-                  </Link>
-                </div>
-
-                <div className="space-y-2.5">
-                  {produits.slice(0, 3).map((p) => (
-                    <Link
-                      key={p.id}
-                      to={`/marche?q=${encodeURIComponent(p.titre)}`}
-                      className="flex items-center gap-3 bg-white/95 hover:bg-white text-slate-900 rounded-2xl p-2.5 transition-colors"
-                    >
-                      <div className="w-12 h-12 rounded-xl overflow-hidden bg-emerald-50 shrink-0">
-                        {p.imageUrl ? (
-                          <img src={p.imageUrl} alt={p.titre} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-emerald-600">
-                            <Sprout className="w-5 h-5" />
-                          </div>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-slate-900 truncate">{p.titre}</p>
-                        <p className="text-[11px] text-slate-500">{p.localisation}</p>
-                      </div>
-                      <span className="text-xs font-extrabold text-emerald-800 shrink-0 tabular-nums">
-                        {p.prixUnitaire.toLocaleString('fr-FR')} F
-                      </span>
-                    </Link>
-                  ))}
-                  {!loading && produits.length === 0 && (
-                    <p className="text-xs text-emerald-100 py-4 text-center">
-                      Chargement des récoltes locales...
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CONTENU PRINCIPAL AÉRÉ */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 sm:space-y-16">
-        {/* 1. Marché Local — Récoltes disponibles */}
-        <section>
-          <div className="flex items-end justify-between gap-4 mb-6">
+      {/* SECTION 1 — Marché Local (Fond blanc pur) */}
+      <section className="py-12 sm:py-16 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-end justify-between gap-4 mb-8">
             <div>
-              <h2 className="text-2xl font-extrabold text-slate-900">
-                Marché Local
-              </h2>
-              <p className="text-sm text-slate-600 mt-0.5">
-                Contact direct avec les producteurs, sans intermédiaire.
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">
+                Circuit court
               </p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                Produits frais du{' '}
+                <span className="inline-block bg-[#08341d] text-white px-3 py-0.5 rounded-lg">
+                  Marché Local
+                </span>
+              </h2>
             </div>
             <Link
               to="/marche"
-              className="inline-flex items-center gap-1 text-sm font-bold text-emerald-700 hover:text-emerald-900 shrink-0"
+              className="inline-flex items-center gap-1 text-sm font-bold text-emerald-800 hover:text-emerald-950 shrink-0"
             >
-              <span>Tout voir</span>
+              <span>Tout le marché</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -201,7 +108,7 @@ export const HomePage: React.FC = () => {
             {produits.slice(0, 4).map((p) => (
               <div
                 key={p.id}
-                className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col"
+                className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col"
               >
                 <div className="relative h-40 bg-emerald-50">
                   {p.imageUrl ? (
@@ -218,7 +125,7 @@ export const HomePage: React.FC = () => {
                   )}
                   <div className="absolute top-3 left-3">
                     <Badge variant={p.statut === 'DISPONIBLE' ? 'emerald' : 'amber'}>
-                      {p.statut === 'DISPONIBLE' ? 'Disponible' : 'Pré-récolte'}
+                      {p.statut === 'DISPONIBLE' ? 'En stock' : 'Pré-récolte'}
                     </Badge>
                   </div>
                 </div>
@@ -235,14 +142,14 @@ export const HomePage: React.FC = () => {
                     )}
                   </div>
                   <h3 className="font-bold text-slate-900 text-sm line-clamp-2">{p.titre}</h3>
-                  <p className="text-lg font-extrabold text-emerald-800 mt-2">
+                  <p className="text-lg font-extrabold text-[#08341d] mt-2 tabular-nums">
                     {p.prixUnitaire.toLocaleString('fr-FR')} FCFA{' '}
                     <span className="text-xs font-medium text-slate-500">/ {p.unite}</span>
                   </p>
                   <div className="mt-auto pt-3">
                     <Link
                       to={`/marche?q=${encodeURIComponent(p.titre)}`}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-colors"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold transition-colors"
                     >
                       <Phone className="w-3.5 h-3.5" />
                       <span>Contacter</span>
@@ -252,37 +159,46 @@ export const HomePage: React.FC = () => {
               </div>
             ))}
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* 2. Carte interactive de Casamance */}
-        <CasamanceMap produits={produits} />
+      {/* SECTION 2 — Carte interactive de Casamance (Bande menthe pâle #f4faf6) */}
+      <section className="py-12 sm:py-16 bg-[#f4faf6] border-y border-emerald-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <CasamanceMap produits={produits} />
+        </div>
+      </section>
 
-        {/* 3. Formations pratiques */}
-        <section>
-          <div className="flex items-end justify-between gap-4 mb-6">
+      {/* SECTION 3 — Formations pratiques (Fond blanc pur) */}
+      <section className="py-12 sm:py-16 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-end justify-between gap-4 mb-8">
             <div>
-              <h2 className="text-2xl font-extrabold text-slate-900">
-                Formations pratiques
-              </h2>
-              <p className="text-sm text-slate-600 mt-0.5">
-                Modules courts accessibles hors-ligne avec attestation PDF.
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">
+                Académie E-Learning
               </p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                Formations{' '}
+                <span className="inline-block bg-[#08341d] text-white px-3 py-0.5 rounded-lg">
+                  pratiques
+                </span>
+              </h2>
             </div>
             <Link
               to="/formations"
-              className="inline-flex items-center gap-1 text-sm font-bold text-emerald-700 hover:text-emerald-900 shrink-0"
+              className="inline-flex items-center gap-1 text-sm font-bold text-emerald-800 hover:text-emerald-950 shrink-0"
             >
-              <span>Catalogue</span>
+              <span>Tout le catalogue</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {formations.slice(0, 2).map((f) => (
               <Link
                 key={f.id}
                 to={`/formations/${f.id}`}
-                className="group bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-emerald-300 hover:shadow-md transition-all flex flex-col sm:flex-row"
+                className="group bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-emerald-400 hover:shadow-md transition-all flex flex-col sm:flex-row"
               >
                 <div className="sm:w-44 h-40 sm:h-auto bg-emerald-50 shrink-0 overflow-hidden">
                   {f.imageUrl && (
@@ -302,22 +218,26 @@ export const HomePage: React.FC = () => {
                   <h3 className="font-bold text-slate-900 text-base group-hover:text-emerald-800">
                     {f.titre}
                   </h3>
-                  <span className="mt-auto pt-3 inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                  <span className="mt-auto pt-3 inline-flex items-center gap-1 text-xs font-bold text-emerald-800">
                     Ouvrir le cours <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </div>
               </Link>
             ))}
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* 4. Assistant Express Maraîcher */}
-        <AssistantExpressWidget
-          cultures={cultures}
-          formations={formations}
-          alertes={alertes}
-        />
-      </div>
+      {/* SECTION 4 — Assistant Express Maraîcher (Bande menthe pâle #f4faf6) */}
+      <section className="py-12 sm:py-16 bg-[#f4faf6] border-t border-emerald-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <AssistantExpressWidget
+            cultures={cultures}
+            formations={formations}
+            alertes={alertes}
+          />
+        </div>
+      </section>
     </div>
   );
 };

@@ -13,8 +13,13 @@ const NAV_ITEMS = [
 export const MobileBottomNav: React.FC = () => {
   const { pathname } = useLocation();
 
-  // Masquer sur les back-offices Expert / Admin (Vague 2B)
-  if (pathname.startsWith('/expert') || pathname.startsWith('/admin')) {
+  // Masquer sur l'auth plein écran et les back-offices Expert / Admin
+  if (
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname.startsWith('/expert') ||
+    pathname.startsWith('/admin')
+  ) {
     return null;
   }
 
