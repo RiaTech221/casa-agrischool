@@ -6,6 +6,7 @@ import { Footer } from './components/Footer';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { PwaStatusBar } from './components/PwaStatusBar';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { VoiceAssistantWidget } from './components/VoiceAssistantWidget';
 
 // Pages
 import { HomePage } from './pages/HomePage';
@@ -119,6 +120,7 @@ const AppContent: React.FC = () => {
 
       <Footer />
       <MobileBottomNav />
+      <VoiceAssistantWidget />
     </div>
   );
 };
