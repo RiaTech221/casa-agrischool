@@ -46,6 +46,7 @@ public class DataInitializer implements CommandLineRunner {
     @Transactional
     public void run(String... args) throws Exception {
         if (userRepository.count() > 0) {
+            seedExtraFormationsIfNeeded();
             seedDemoMarcheIfEmpty();
             return; // Déjà initialisé
         }
@@ -397,9 +398,260 @@ public class DataInitializer implements CommandLineRunner {
                 .estMeilleureReponse(true)
                 .build());
 
+        seedExtraFormationsIfNeeded();
         seedDemoMarcheIfEmpty();
 
         System.out.println("=== DONNEES DE DEMONSTRATION INITIALISEES AVEC SUCCES ===");
+    }
+
+    private void seedExtraFormationsIfNeeded() {
+        // S'assurer que toutes les formations existantes disposent d'un codePublic non devinable
+        formationRepository.findAll().forEach(f -> {
+            if (f.getCodePublic() == null || f.getCodePublic().isBlank()) {
+                f.ensureCodePublic();
+                formationRepository.save(f);
+            }
+        });
+
+        if (formationRepository.count() >= 6) {
+            return;
+        }
+        User expert = userRepository.findByEmail("expert@agrischool.sn").orElse(null);
+        if (expert == null) return;
+
+        Culture tomate = cultureRepository.findAll().stream().filter(c -> c.getNom().toLowerCase().contains("tomate")).findFirst().orElse(null);
+        Culture piment = cultureRepository.findAll().stream().filter(c -> c.getNom().toLowerCase().contains("piment")).findFirst().orElse(null);
+        Culture oignon = cultureRepository.findAll().stream().filter(c -> c.getNom().toLowerCase().contains("oignon")).findFirst().orElse(null);
+        Culture gombo = cultureRepository.findAll().stream().filter(c -> c.getNom().toLowerCase().contains("gombo")).findFirst().orElse(null);
+
+        // Compléter la formation Piment existante avec un Chapitre 2 si elle n'en a qu'un
+        formationRepository.findAll().stream()
+                .filter(f -> f.getTitre().toLowerCase().contains("piment"))
+                .findFirst()
+                .ifPresent(fPim -> {
+                    if (fPim.getModules() != null && !fPim.getModules().isEmpty()) {
+                        Module m = fPim.getModules().get(0);
+                        if (m.getLecons() != null && m.getLecons().size() < 2) {
+                            Lecon lec2 = leconRepository.save(Lecon.builder()
+                                    .titre("Récolte échelonnée, séchage et valorisation du piment")
+                                    .contenu("### 1. Récolte au stade optimal\nCueillir les piments bien colorés avec leur pédoncule pour prolonger la fraîcheur sur les marchés de Ziguinchor.\n\n### 2. Séchage solaire hygiénique\nUtiliser des claies surélevées à l'abri de la poussière pour obtenir un piment sec à forte valeur ajoutée.")
+                                    .typeContenu(TypeContenu.TEXTE)
+                                    .ordre(2)
+                                    .dureeEstimee(10)
+                                    .fichierJointUrl("https://www.fao.org/3/i3246f/i3246f.pdf")
+                                    .fichierJointNom("Guide_Recolte_et_Sechage_Piment.pdf")
+                                    .module(m)
+                                    .build());
+                            createSimpleQuiz(lec2, "Quiz : Récolte et séchage du piment",
+                                    "Pourquoi cueillir le piment avec son pédoncule ?",
+                                    "Pour prolonger sa conservation et éviter les pourritures",
+                                    "Pour réduire le poids du sac");
+                        }
+                    }
+                });
+
+        // Formation 3 : Oignon Violet de Galmi
+        if (formationRepository.findAll().stream().noneMatch(f -> f.getTitre().toLowerCase().contains("oignon"))) {
+            Formation fOignon = formationRepository.save(Formation.builder()
+                    .titre("Maîtrise de l'Oignon Violet de Galmi & Conservation")
+                    .description("De la pépinière jusqu'au stockage post-récolte sans pourriture pour vendre au meilleur prix.")
+                    .niveau(NiveauFormation.DEBUTANT)
+                    .prixFcfa(1500)
+                    .dureeGratuiteJours(7)
+                    .statut(StatutContenu.PUBLIE)
+                    .culture(oignon)
+                    .createur(expert)
+                    .build());
+            Module m = moduleRepository.save(Module.builder()
+                    .titre("Module 1 : Culture et conservation de l'oignon")
+                    .description("Techniques clés de bulbaison et stockage.")
+                    .ordre(1)
+                    .formation(fOignon)
+                    .build());
+            Lecon l1 = leconRepository.save(Lecon.builder()
+                    .titre("Semis en pépinière et repiquage de l'oignon")
+                    .contenu("### 1. Densité optimale\nRepiquer les plants à 45 jours avec un écartement de 15 x 15 cm sur planches bien drainées.\n\n### 2. Fertilisation organique\nApporter du compost bien décomposé avant le repiquage pour favoriser la taille des bulbes.")
+                    .typeContenu(TypeContenu.TEXTE)
+                    .ordre(1)
+                    .dureeEstimee(10)
+                    .fichierJointUrl("https://www.fao.org/3/i3246f/i3246f.pdf")
+                    .fichierJointNom("Fiche_Oignon_Galmi_Casamance.pdf")
+                    .module(m)
+                    .build());
+            createSimpleQuiz(l1, "Quiz : Pépinière et repiquage de l'oignon",
+                    "À quel âge repique-t-on les plants d'oignon ?",
+                    "Vers 45 jours après semis",
+                    "Dès le 5ème jour après semis");
+            Lecon l2 = leconRepository.save(Lecon.builder()
+                    .titre("Arrêt d'arrosage, séchage et stockage longue durée")
+                    .contenu("### 1. Préparer la récolte\nStopper l'arrosage 10 à 15 jours avant l'arrachage lorsque 70 % des feuilles se couchent.\n\n### 2. Stockage ventilé\nStocker sur claies aérées à l'ombre pour limiter les pertes post-récolte.")
+                    .typeContenu(TypeContenu.TEXTE)
+                    .ordre(2)
+                    .dureeEstimee(12)
+                    .fichierJointUrl("https://www.fao.org/3/i3246f/i3246f.pdf")
+                    .fichierJointNom("Guide_Stockage_Oignon.pdf")
+                    .module(m)
+                    .build());
+            createSimpleQuiz(l2, "Quiz : Conservation de l'oignon",
+                    "Quand faut-il stopper l'arrosage avant la récolte de l'oignon ?",
+                    "10 à 15 jours avant l'arrachage",
+                    "Le matin même de la récolte");
+        }
+
+        // Formation 4 : Gombo
+        if (formationRepository.findAll().stream().noneMatch(f -> f.getTitre().toLowerCase().contains("gombo"))) {
+            Formation fGombo = formationRepository.save(Formation.builder()
+                    .titre("Culture productive du Gombo en saison sèche")
+                    .description("Techniques simples pour des récoltes régulières et rentables de gombo toute l'année.")
+                    .niveau(NiveauFormation.DEBUTANT)
+                    .prixFcfa(1000)
+                    .dureeGratuiteJours(7)
+                    .statut(StatutContenu.PUBLIE)
+                    .culture(gombo)
+                    .createur(expert)
+                    .build());
+            Module m = moduleRepository.save(Module.builder()
+                    .titre("Module 1 : Semis direct et récolte du gombo")
+                    .description("Cycle court et gestion de la récolte.")
+                    .ordre(1)
+                    .formation(fGombo)
+                    .build());
+            Lecon l1 = leconRepository.save(Lecon.builder()
+                    .titre("Préparation des poquets et semis direct")
+                    .contenu("### 1. Trempage des graines\nTremper les graines 12 heures dans l'eau tiède avant le semis pour accélérer la levée.\n\n### 2. Écartement\nSemer en poquets espacés de 50 x 50 cm et démarier à 2 plants vigoureux.")
+                    .typeContenu(TypeContenu.TEXTE)
+                    .ordre(1)
+                    .dureeEstimee(8)
+                    .fichierJointUrl("https://www.fao.org/3/i3246f/i3246f.pdf")
+                    .fichierJointNom("Fiche_Culture_Gombo.pdf")
+                    .module(m)
+                    .build());
+            createSimpleQuiz(l1, "Quiz : Semis du gombo",
+                    "Pourquoi tremper les graines de gombo 12h avant semis ?",
+                    "Pour accélérer et homogénéiser la germination",
+                    "Pour les empêcher de pousser");
+            Lecon l2 = leconRepository.save(Lecon.builder()
+                    .titre("Fréquence de cueillette et lutte contre les altises")
+                    .contenu("### 1. Récolte tous les 2 jours\nCueillir les fruits jeunes et tendres (6 à 8 cm) tous les deux jours pour stimuler la production.\n\n### 2. Protection naturelle\nSaupoudrer de cendre de bois tamisée le matin contre les altises.")
+                    .typeContenu(TypeContenu.TEXTE)
+                    .ordre(2)
+                    .dureeEstimee(9)
+                    .module(m)
+                    .build());
+            createSimpleQuiz(l2, "Quiz : Récolte du gombo",
+                    "À quelle fréquence faut-il récolter le gombo ?",
+                    "Tous les 2 jours tant que les fruits sont tendres",
+                    "Une seule fois par mois");
+        }
+
+        // Formation 5 : Irrigation goutte-à-goutte
+        if (formationRepository.findAll().stream().noneMatch(f -> f.getTitre().toLowerCase().contains("irrigation"))) {
+            Formation fIrr = formationRepository.save(Formation.builder()
+                    .titre("Irrigation goutte-à-goutte & Gestion de l'eau")
+                    .description("Installez et entretenez un kit goutte-à-goutte économique pour doubler vos rendements.")
+                    .niveau(NiveauFormation.INTERMEDIAIRE)
+                    .prixFcfa(2000)
+                    .dureeGratuiteJours(7)
+                    .statut(StatutContenu.PUBLIE)
+                    .culture(tomate)
+                    .createur(expert)
+                    .build());
+            Module m = moduleRepository.save(Module.builder()
+                    .titre("Module 1 : Conception et maintenance du réseau")
+                    .description("Dimensionnement, filtration et pilotage de l'arrosage.")
+                    .ordre(1)
+                    .formation(fIrr)
+                    .build());
+            Lecon l1 = leconRepository.save(Lecon.builder()
+                    .titre("Dimensionner son réservoir et ses gaines perforées")
+                    .contenu("### 1. Économie d'eau\nLe goutte-à-goutte réduit de 40 à 50 % la consommation d'eau et limite les maladies foliaires.\n\n### 2. Filtration\nToujours installer un filtre à tamis en sortie de cuve pour éviter le bouchage des goutteurs.")
+                    .typeContenu(TypeContenu.TEXTE)
+                    .ordre(1)
+                    .dureeEstimee(12)
+                    .fichierJointUrl("https://www.fao.org/3/i3246f/i3246f.pdf")
+                    .fichierJointNom("Guide_Irrigation_Goutte_a_Goutte.pdf")
+                    .module(m)
+                    .build());
+            createSimpleQuiz(l1, "Quiz : Bases du goutte-à-goutte",
+                    "Quel est le rôle indispensable du filtre en sortie de réservoir ?",
+                    "Éviter le bouchage des goutteurs par les impuretés",
+                    "Augmenter la chaleur de l'eau");
+            Lecon l2 = leconRepository.save(Lecon.builder()
+                    .titre("Entretien, purge et calendrier d'arrosage")
+                    .contenu("### 1. Purge hebdomadaire\nOuvrir les extrémités des rampes une fois par semaine pour évacuer le sable et les algues.\n\n### 2. Pilotage\nArroser tôt le matin ou en fin d'après-midi pour éviter l'évaporation.")
+                    .typeContenu(TypeContenu.TEXTE)
+                    .ordre(2)
+                    .dureeEstimee(10)
+                    .module(m)
+                    .build());
+            createSimpleQuiz(l2, "Quiz : Maintenance goutte-à-goutte",
+                    "À quel moment de la journée privilégier l'irrigation ?",
+                    "Tôt le matin ou en fin d'après-midi",
+                    "À midi en plein soleil");
+        }
+
+        // Formation 6 : Compostage & Bio-pesticides
+        if (formationRepository.findAll().stream().noneMatch(f -> f.getTitre().toLowerCase().contains("compostage"))) {
+            Formation fComp = formationRepository.save(Formation.builder()
+                    .titre("Compostage local, Bio-pesticides & Fertilité des sols")
+                    .description("Produisez votre propre compost mûr et vos traitements naturels à partir des ressources locales.")
+                    .niveau(NiveauFormation.AVANCE)
+                    .prixFcfa(2000)
+                    .dureeGratuiteJours(7)
+                    .statut(StatutContenu.PUBLIE)
+                    .culture(piment)
+                    .createur(expert)
+                    .build());
+            Module m = moduleRepository.save(Module.builder()
+                    .titre("Module 1 : Fertilité organique et protection bio")
+                    .description("Compost en tas et extraits végétaux.")
+                    .ordre(1)
+                    .formation(fComp)
+                    .build());
+            Lecon l1 = leconRepository.save(Lecon.builder()
+                    .titre("Réussir un compost mûr en 90 jours")
+                    .contenu("### 1. Équilibre Carbone / Azote\nAlterner couches de résidus secs (paille, feuilles) et matières vertes/fumier avec un arrosage modéré.\n\n### 2. Retournement\nRetourner le tas toutes les 3 semaines pour aérer et accélérer la décomposition.")
+                    .typeContenu(TypeContenu.TEXTE)
+                    .ordre(1)
+                    .dureeEstimee(15)
+                    .fichierJointUrl("https://www.fao.org/3/i3246f/i3246f.pdf")
+                    .fichierJointNom("Guide_Compostage_Agroecologique.pdf")
+                    .module(m)
+                    .build());
+            createSimpleQuiz(l1, "Quiz : Compostage local",
+                    "Pourquoi retourner le tas de compost toutes les 3 semaines ?",
+                    "Pour aérer la matière et accélérer la décomposition",
+                    "Pour refroidir complètement le tas");
+            Lecon l2 = leconRepository.save(Lecon.builder()
+                    .titre("Extraits de neem, ail et savon noir")
+                    .contenu("### 1. Recette préventive\nMacérer 500 g de graines de neem pilées dans 10 litres d'eau pendant 24h, filtrer et ajouter une cuillère de savon noir.\n\n### 2. Application\nPulvériser au coucher du soleil pour préserver les insectes pollinisateurs.")
+                    .typeContenu(TypeContenu.TEXTE)
+                    .ordre(2)
+                    .dureeEstimee(12)
+                    .module(m)
+                    .build());
+            createSimpleQuiz(l2, "Quiz : Bio-pesticides locaux",
+                    "Quand pulvériser les extraits de neem sur les cultures ?",
+                    "En fin de journée / au coucher du soleil",
+                    "En plein soleil à 13h");
+        }
+    }
+
+    private void createSimpleQuiz(Lecon lecon, String titre, String enonce, String bonneReponse, String mauvaiseReponse) {
+        Quiz q = quizRepository.save(Quiz.builder()
+                .titre(titre)
+                .dureeMinutes(5)
+                .scoreMinimum(90)
+                .lecon(lecon)
+                .build());
+        QuestionQuiz qq = questionQuizRepository.save(QuestionQuiz.builder()
+                .enonce(enonce)
+                .ordre(1)
+                .points(10)
+                .quiz(q)
+                .build());
+        reponseQuizRepository.save(ReponseQuiz.builder().texte(bonneReponse).estCorrecte(true).ordre(1).questionQuiz(qq).build());
+        reponseQuizRepository.save(ReponseQuiz.builder().texte(mauvaiseReponse).estCorrecte(false).ordre(2).questionQuiz(qq).build());
     }
 
     private void seedDemoMarcheIfEmpty() {

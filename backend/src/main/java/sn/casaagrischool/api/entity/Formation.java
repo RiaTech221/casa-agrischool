@@ -25,6 +25,16 @@ public class Formation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "code_public", unique = true, length = 80)
+    private String codePublic;
+
+    @PrePersist
+    public void ensureCodePublic() {
+        if (this.codePublic == null || this.codePublic.isBlank()) {
+            this.codePublic = "cas-" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        }
+    }
+
     @NotBlank
     @Column(nullable = false)
     private String titre;

@@ -197,7 +197,7 @@ export const HomePage: React.FC = () => {
             {formations.slice(0, 2).map((f) => (
               <Link
                 key={f.id}
-                to={`/formations/${f.id}`}
+                to={`/formations/${f.codePublic || f.id}`}
                 className="group bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-emerald-400 hover:shadow-md transition-all flex flex-col sm:flex-row"
               >
                 <div className="sm:w-44 h-40 sm:h-auto bg-emerald-50 shrink-0 overflow-hidden">

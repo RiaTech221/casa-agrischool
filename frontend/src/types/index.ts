@@ -58,6 +58,7 @@ export interface Exploitation {
 
 export interface Formation {
   id: number;
+  codePublic?: string;
   titre: string;
   description: string;
   niveau: 'DEBUTANT' | 'INTERMEDIAIRE' | 'AVANCE';

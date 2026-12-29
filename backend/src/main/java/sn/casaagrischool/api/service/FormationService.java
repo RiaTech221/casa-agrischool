@@ -40,6 +40,18 @@ public class FormationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Formation introuvable avec l'ID: " + id));
     }
 
+    public Formation getFormationByRef(String ref) {
+        return formationRepository.findByCodePublic(ref)
+                .orElseGet(() -> {
+                    try {
+                        Long id = Long.parseLong(ref);
+                        return getFormationById(id);
+                    } catch (NumberFormatException ex) {
+                        throw new ResourceNotFoundException("Formation introuvable : " + ref);
+                    }
+                });
+    }
+
     public Module getModuleById(Long id) {
         return moduleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Module introuvable avec l'ID: " + id));

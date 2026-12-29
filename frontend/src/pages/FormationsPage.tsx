@@ -70,18 +70,19 @@ export const FormationsPage: React.FC = () => {
     fetchData();
   }, [cultureFilter, isAuthenticated]);
 
-  const handleEnroll = async (formationId: number) => {
+  const handleEnroll = async (formation: Formation) => {
+    const ref = formation.codePublic || String(formation.id);
     if (!isAuthenticated) {
-      navigate(`/formations/${formationId}`);
+      navigate(`/formations/${ref}`);
       return;
     }
-    setEnrollingId(formationId);
+    setEnrollingId(formation.id);
     try {
-      await api.post(`/formations/${formationId}/inscrire`);
+      await api.post(`/formations/${ref}/inscrire`);
       await fetchData();
-      navigate(`/formations/${formationId}`);
+      navigate(`/formations/${ref}`);
     } catch {
-      navigate(`/formations/${formationId}`);
+      navigate(`/formations/${ref}`);
     } finally {
       setEnrollingId(null);
     }
@@ -298,11 +299,11 @@ export const FormationsPage: React.FC = () => {
 
                       <CultureIcon className="w-12 h-12 text-white/90 stroke-[1.5] group-hover:scale-110 transition-transform duration-300" />
 
-                      {/* Overlay au survol (exactement comme FabLab #/catalog) */}
+                      {/* Overlay au survol uniquement — toute l'info détaillée reste masquée au repos */}
                       <div className="absolute inset-0 bg-[#08341d]/95 backdrop-blur-xs p-5 flex flex-col justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                         <div>
                           <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
-                            {f.niveau} · {totalMinutes || 20} MIN · {leconsCount || 2} LEÇONS
+                            {f.niveau} · {f.dureeGratuiteJours || 7}J GRATUIT · {leconsCount || 2} CHAPITRES
                           </p>
                           <p className="text-xs text-emerald-50 mt-2 line-clamp-3 leading-relaxed">
                             {f.description}
@@ -313,32 +314,29 @@ export const FormationsPage: React.FC = () => {
                           <button
                             type="button"
                             disabled={enrollingId === f.id}
-                            onClick={() => handleEnroll(f.id)}
+                            onClick={() => handleEnroll(f)}
                             className="w-full py-2.5 rounded-lg bg-white hover:bg-emerald-50 text-[#08341d] text-xs font-extrabold transition-colors cursor-pointer"
                           >
                             {enrolled
                               ? 'Continuer le cours'
                               : enrollingId === f.id
-                              ? 'Inscription...'
+                              ? 'Ouverture...'
                               : 'Voir le cours'}
                           </button>
                         </div>
                       </div>
                     </div>
 
-                    {/* Pied de carte ultra-épuré (titre à gauche, badge Gratuit / Niveau à droite) */}
+                    {/* Pied de carte ultra-minimaliste : uniquement Titre + Prix (zéro petit texte superflu) */}
                     <Link
-                      to={`/formations/${f.id}`}
+                      to={`/formations/${f.codePublic || f.id}`}
                       className="px-5 py-4 bg-white flex items-center justify-between gap-3 flex-1"
                     >
                       <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2 group-hover:text-emerald-800 transition-colors">
                         {f.titre}
                       </h3>
-                      <span className="text-xs font-extrabold text-[#08341d] shrink-0 text-right">
-                        {f.dureeGratuiteJours || 7}j gratuit
-                        <span className="block text-[10px] font-semibold text-slate-500">
-                          Pass {(f.prixFcfa || 1500).toLocaleString('fr-FR')} F
-                        </span>
+                      <span className="text-sm font-extrabold text-[#08341d] shrink-0 tabular-nums">
+                        {(f.prixFcfa || 1500).toLocaleString('fr-FR')} FCFA
                       </span>
                     </Link>
                   </article>

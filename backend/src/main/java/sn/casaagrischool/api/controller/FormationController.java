@@ -35,22 +35,24 @@ public class FormationController {
         return ResponseEntity.ok(formationService.getMesCoursInscrits(userDetails));
     }
 
-    @PostMapping("/{id}/inscrire")
+    @PostMapping("/{ref}/inscrire")
     @Operation(summary = "S'inscrire à une formation (démarre le délai d'accès gratuit)")
     public ResponseEntity<sn.casaagrischool.api.dto.ProgressionFormationDto> inscrireFormation(
-            @PathVariable Long id,
+            @PathVariable String ref,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        return ResponseEntity.ok(formationService.inscrireFormation(id, userDetails));
+        Formation f = formationService.getFormationByRef(ref);
+        return ResponseEntity.ok(formationService.inscrireFormation(f.getId(), userDetails));
     }
 
-    @PostMapping("/{id}/debloquer")
+    @PostMapping("/{ref}/debloquer")
     @Operation(summary = "Activer le Pass Accès Libre payant (Wave / Orange Money) pour débloquer toutes les leçons sans contrainte")
     public ResponseEntity<sn.casaagrischool.api.dto.ProgressionFormationDto> debloquerFormation(
-            @PathVariable Long id,
+            @PathVariable String ref,
             @RequestBody(required = false) java.util.Map<String, String> payload,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        Formation f = formationService.getFormationByRef(ref);
         String moyen = payload != null ? payload.get("moyenPaiement") : "Wave Sénégal";
-        return ResponseEntity.ok(formationService.debloquerAccesPayant(id, moyen, userDetails));
+        return ResponseEntity.ok(formationService.debloquerAccesPayant(f.getId(), moyen, userDetails));
     }
 
     @PostMapping("/lecons/{leconId}/terminer-lecture")
@@ -61,18 +63,19 @@ public class FormationController {
         return ResponseEntity.ok(formationService.terminerLectureLecon(leconId, userDetails));
     }
 
-    @GetMapping("/{id}")
-    @Operation(summary = "Obtenir les détails complets d'une formation avec ses modules et leçons")
-    public ResponseEntity<Formation> getFormationById(@PathVariable Long id) {
-        return ResponseEntity.ok(formationService.getFormationById(id));
+    @GetMapping("/{ref}")
+    @Operation(summary = "Obtenir les détails complets d'une formation par son code public")
+    public ResponseEntity<Formation> getFormationById(@PathVariable String ref) {
+        return ResponseEntity.ok(formationService.getFormationByRef(ref));
     }
 
-    @GetMapping("/{id}/progression")
+    @GetMapping("/{ref}/progression")
     @Operation(summary = "Obtenir la progression de l'utilisateur connecté sur la formation")
     public ResponseEntity<sn.casaagrischool.api.dto.ProgressionFormationDto> getProgression(
-            @PathVariable Long id,
+            @PathVariable String ref,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        return ResponseEntity.ok(formationService.getProgression(id, userDetails));
+        Formation f = formationService.getFormationByRef(ref);
+        return ResponseEntity.ok(formationService.getProgression(f.getId(), userDetails));
     }
 
     @PostMapping("/lecons/{leconId}/complete")
