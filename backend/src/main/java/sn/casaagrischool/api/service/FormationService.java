@@ -27,6 +27,7 @@ public class FormationService {
     private final CultureRepository cultureRepository;
 
     private final LeconValidationRepository leconValidationRepository;
+    private final PaiementService paiementService;
 
     @Transactional
     public List<Formation> getAllPublishedFormations(Long cultureId) {
@@ -160,8 +161,16 @@ public class FormationService {
                             .build();
                 });
 
+        int prix = formation.getPrixFcfa() != null ? formation.getPrixFcfa() : 1500;
+        PaiementService.PaymentResult payment = paiementService.processPayment(
+                moyenPaiement,
+                prix,
+                user.getTelephone(),
+                "Pass Accès Libre Formation #" + formation.getId()
+        );
+
         prog.setAccesPayantDebloque(true);
-        prog.setMoyenPaiement(moyenPaiement != null && !moyenPaiement.isBlank() ? moyenPaiement.trim() : "Wave Sénégal");
+        prog.setMoyenPaiement(payment.getProvider() + " (" + payment.getReference() + ")");
         progressionRepository.save(prog);
 
         return getProgression(formationId, userDetails);

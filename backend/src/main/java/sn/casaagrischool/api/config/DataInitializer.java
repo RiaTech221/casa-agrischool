@@ -48,6 +48,7 @@ public class DataInitializer implements CommandLineRunner {
         if (userRepository.count() > 0) {
             seedExtraFormationsIfNeeded();
             seedDemoMarcheIfEmpty();
+            backfillCulturesAndMarcheCategories();
             return; // Déjà initialisé
         }
 
@@ -812,5 +813,46 @@ public class DataInitializer implements CommandLineRunner {
                 .dateDisponibilite(LocalDate.now())
                 .producteur(maraicher)
                 .build());
+
+        backfillCulturesAndMarcheCategories();
+    }
+
+    private void backfillCulturesAndMarcheCategories() {
+        for (Culture c : cultureRepository.findAll()) {
+            if (c.getRendementHaKg() != null && c.getCycleJours() != null && c.getPeriodeIdeale() != null) {
+                continue;
+            }
+            String lower = c.getNom().toLowerCase();
+            if (lower.contains("tomate")) {
+                c.setCycleJours("85 – 100 j");
+                c.setRendementHaKg(25000);
+                c.setPeriodeIdeale("Nov – Avr");
+            } else if (lower.contains("piment")) {
+                c.setCycleJours("90 – 120 j");
+                c.setRendementHaKg(12000);
+                c.setPeriodeIdeale("Oct – Mai");
+            } else if (lower.contains("oignon")) {
+                c.setCycleJours("110 – 130 j");
+                c.setRendementHaKg(28000);
+                c.setPeriodeIdeale("Nov – Mar");
+            } else if (lower.contains("gombo")) {
+                c.setCycleJours("55 – 70 j");
+                c.setRendementHaKg(10000);
+                c.setPeriodeIdeale("Toute l’année");
+            } else {
+                c.setCycleJours("75 – 95 j");
+                c.setRendementHaKg(15000);
+                c.setPeriodeIdeale("Contre-saison");
+            }
+            cultureRepository.save(c);
+        }
+
+        for (ProduitMarche p : produitMarcheRepository.findAll()) {
+            CategorieMarche expected = sn.casaagrischool.api.service.MarcheService.inferCategorie(p.getTitre(), p.getDescription());
+            if (p.getCategorie() == null || (p.getCategorie() == CategorieMarche.LEGUMES && expected != CategorieMarche.LEGUMES)) {
+                p.setCategorie(expected);
+                produitMarcheRepository.save(p);
+            }
+        }
     }
 }

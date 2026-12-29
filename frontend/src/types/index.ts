@@ -34,6 +34,9 @@ export interface Culture {
   nom: string;
   description: string;
   imageUrl?: string;
+  cycleJours?: string;
+  rendementHaKg?: number;
+  periodeIdeale?: string;
   actif: boolean;
 }
 
@@ -244,6 +247,20 @@ export interface AdminStats {
 
 export type StatutProduitMarche = 'DISPONIBLE' | 'PRECOMMANDE' | 'EPUISE';
 
+export type CategorieMarche =
+  | 'LEGUMES'
+  | 'PIMENTS'
+  | 'FRUITS'
+  | 'SEMENCES'
+  | 'INTRANTS'
+  | 'MATERIEL';
+
+export interface CategorieMarcheCount {
+  id: string;
+  label: string;
+  count: number;
+}
+
 export interface ProduitMarche {
   id: number;
   titre: string;
@@ -253,7 +270,11 @@ export interface ProduitMarche {
   quantiteDisponible: number;
   localisation: string;
   telephoneContact: string;
-  whatsappContact?: string;
+  whatsappContact?: string | null;
+  contactDebloque?: boolean;
+  prixDeblocageContactFcfa?: number;
+  categorie?: CategorieMarche;
+  categorieLabel?: string;
   imageUrl?: string;
   statut: StatutProduitMarche;
   dateDisponibilite?: string;

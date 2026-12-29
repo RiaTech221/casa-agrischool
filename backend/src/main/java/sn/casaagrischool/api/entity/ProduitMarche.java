@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import sn.casaagrischool.api.entity.enums.CategorieMarche;
 import sn.casaagrischool.api.entity.enums.StatutProduitMarche;
 
 import java.time.LocalDate;
@@ -58,6 +59,11 @@ public class ProduitMarche {
 
     @Column(name = "image_url", length = 500)
     private String imageUrl;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 40)
+    @Builder.Default
+    private CategorieMarche categorie = CategorieMarche.LEGUMES;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)

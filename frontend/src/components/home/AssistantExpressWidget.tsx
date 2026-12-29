@@ -9,28 +9,6 @@ interface AssistantExpressWidgetProps {
   alertes: Alerte[];
 }
 
-interface AgronomicGuide {
-  cycleJours: string;
-  rendementHaKg: number;
-  periode: string;
-}
-
-const AGRONOMIC_GUIDES: Record<string, AgronomicGuide> = {
-  tomate: { cycleJours: '85 – 100 j', rendementHaKg: 25000, periode: 'Nov – Avr' },
-  piment: { cycleJours: '90 – 120 j', rendementHaKg: 12000, periode: 'Oct – Mai' },
-  oignon: { cycleJours: '110 – 130 j', rendementHaKg: 28000, periode: 'Nov – Mar' },
-  gombo: { cycleJours: '55 – 70 j', rendementHaKg: 10000, periode: 'Toute l’année' },
-};
-
-function getGuide(cultureName: string): AgronomicGuide {
-  const lower = cultureName.toLowerCase();
-  if (lower.includes('tomate')) return AGRONOMIC_GUIDES.tomate;
-  if (lower.includes('piment')) return AGRONOMIC_GUIDES.piment;
-  if (lower.includes('oignon')) return AGRONOMIC_GUIDES.oignon;
-  if (lower.includes('gombo')) return AGRONOMIC_GUIDES.gombo;
-  return { cycleJours: '75 – 95 j', rendementHaKg: 15000, periode: 'Contre-saison' };
-}
-
 export const AssistantExpressWidget: React.FC<AssistantExpressWidgetProps> = ({
   cultures,
   formations,
@@ -46,11 +24,6 @@ export const AssistantExpressWidget: React.FC<AssistantExpressWidgetProps> = ({
     return cultures[0];
   }, [cultures, selectedCultureId]);
 
-  const guide = useMemo(
-    () => (activeCulture ? getGuide(activeCulture.nom) : AGRONOMIC_GUIDES.tomate),
-    [activeCulture]
-  );
-
   const recommendedFormation = useMemo(() => {
     if (!activeCulture) return formations[0];
     return formations.find((f) => f.culture?.id === activeCulture.id) || formations[0];
@@ -63,13 +36,16 @@ export const AssistantExpressWidget: React.FC<AssistantExpressWidgetProps> = ({
       .slice(0, 2);
   }, [activeCulture, alertes]);
 
-  const rendementEstime = Math.round(guide.rendementHaKg * superficie);
+  const rendementHa = activeCulture?.rendementHaKg ?? 15000;
+  const cycleJours = activeCulture?.cycleJours ?? '75 – 95 j';
+  const periode = activeCulture?.periodeIdeale ?? 'Contre-saison';
+  const rendementEstime = Math.round(rendementHa * superficie);
 
   if (cultures.length === 0) return null;
 
   return (
     <div className="bg-white border border-slate-200/80 rounded-3xl p-7 sm:p-10 shadow-xs space-y-8">
-      {/* En-tête sobre : titre + sélecteur de culture */}
+      {/* En-tête sobre : titre + sélecteur de culture 100 % BDD */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
         <h2 className="text-2xl sm:text-3xl font-extrabold text-[#08341d]">
           Estimer une récolte
@@ -98,7 +74,6 @@ export const AssistantExpressWidget: React.FC<AssistantExpressWidgetProps> = ({
 
       {/* Corps 2 colonnes aéré */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Gauche : curseur + 2 chiffres clés */}
         <div className="lg:col-span-6 space-y-5">
           <div className="bg-[#f4faf6] rounded-2xl p-6 space-y-3">
             <div className="flex items-baseline justify-between">
@@ -125,9 +100,9 @@ export const AssistantExpressWidget: React.FC<AssistantExpressWidgetProps> = ({
             <div className="rounded-2xl border border-slate-200/80 p-5 space-y-1.5">
               <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold">
                 <Calendar className="w-4 h-4 text-emerald-700" />
-                <span>Cycle · {guide.periode}</span>
+                <span>Cycle · {periode}</span>
               </div>
-              <p className="text-xl font-extrabold text-slate-900">{guide.cycleJours}</p>
+              <p className="text-xl font-extrabold text-slate-900">{cycleJours}</p>
             </div>
 
             <div className="rounded-2xl border border-slate-200/80 p-5 space-y-1.5">
@@ -142,7 +117,6 @@ export const AssistantExpressWidget: React.FC<AssistantExpressWidgetProps> = ({
           </div>
         </div>
 
-        {/* Droite : formation associée + alertes en 1 ligne */}
         <div className="lg:col-span-6 space-y-5">
           {recommendedFormation && (
             <Link

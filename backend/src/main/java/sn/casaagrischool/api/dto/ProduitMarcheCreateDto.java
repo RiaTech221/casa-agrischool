@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import sn.casaagrischool.api.entity.enums.CategorieMarche;
 import sn.casaagrischool.api.entity.enums.StatutProduitMarche;
 
 import java.time.LocalDate;
@@ -33,6 +34,8 @@ public class ProduitMarcheCreateDto {
     private String whatsappContact;
 
     private String imageUrl;
+
+    private CategorieMarche categorie;
 
     private StatutProduitMarche statut;
 

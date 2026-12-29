@@ -4,23 +4,22 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sn.casaagrischool.api.dto.CategorieMarcheCountDto;
 import sn.casaagrischool.api.dto.ProduitMarcheCreateDto;
 import sn.casaagrischool.api.dto.ProduitMarcheDto;
 import sn.casaagrischool.api.entity.Culture;
+import sn.casaagrischool.api.entity.DeblocageContactMarche;
 import sn.casaagrischool.api.entity.ProduitMarche;
 import sn.casaagrischool.api.entity.User;
+import sn.casaagrischool.api.entity.enums.CategorieMarche;
 import sn.casaagrischool.api.entity.enums.StatutProduitMarche;
 import sn.casaagrischool.api.entity.enums.StatutProgression;
 import sn.casaagrischool.api.exception.ResourceNotFoundException;
-import sn.casaagrischool.api.repository.CultureRepository;
-import sn.casaagrischool.api.repository.ProduitMarcheRepository;
-import sn.casaagrischool.api.repository.ProgressionFormationRepository;
-import sn.casaagrischool.api.repository.UserRepository;
+import sn.casaagrischool.api.repository.*;
 import sn.casaagrischool.api.security.services.UserDetailsImpl;
 
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Locale;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -31,14 +30,28 @@ public class MarcheService {
     private final CultureRepository cultureRepository;
     private final UserRepository userRepository;
     private final ProgressionFormationRepository progressionFormationRepository;
+    private final DeblocageContactMarcheRepository deblocageRepository;
+    private final PaiementService paiementService;
 
     @Transactional(readOnly = true)
-    public List<ProduitMarcheDto> listProduits(Long cultureId, String localisation, StatutProduitMarche statut, String q) {
+    public List<ProduitMarcheDto> listProduits(
+            Long cultureId,
+            CategorieMarche categorie,
+            String localisation,
+            StatutProduitMarche statut,
+            String q,
+            UserDetailsImpl currentUser) {
+
         String locFilter = localisation != null ? localisation.trim().toLowerCase(Locale.ROOT) : "";
         String qFilter = q != null ? q.trim().toLowerCase(Locale.ROOT) : "";
 
+        Set<Long> unlockedIds = getUnlockedProductIds(currentUser);
+        boolean isAdmin = isAdmin(currentUser);
+        Long currentUserId = currentUser != null ? currentUser.getId() : null;
+
         return produitMarcheRepository.findAllByOrderByCreatedAtDesc().stream()
                 .filter(p -> cultureId == null || (p.getCulture() != null && p.getCulture().getId().equals(cultureId)))
+                .filter(p -> categorie == null || p.getCategorie() == categorie)
                 .filter(p -> statut == null || p.getStatut() == statut)
                 .filter(p -> locFilter.isEmpty() || (p.getLocalisation() != null && p.getLocalisation().toLowerCase(Locale.ROOT).contains(locFilter)))
                 .filter(p -> qFilter.isEmpty()
@@ -46,23 +59,103 @@ public class MarcheService {
                         || (p.getDescription() != null && p.getDescription().toLowerCase(Locale.ROOT).contains(qFilter))
                         || (p.getLocalisation() != null && p.getLocalisation().toLowerCase(Locale.ROOT).contains(qFilter))
                         || (p.getCulture() != null && p.getCulture().getNom().toLowerCase(Locale.ROOT).contains(qFilter)))
-                .map(this::toDto)
+                .map(p -> toDto(p, canSeeContact(p, currentUserId, isAdmin, unlockedIds)))
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public ProduitMarcheDto getProduitById(Long id) {
+    public List<CategorieMarcheCountDto> listCategories() {
+        List<ProduitMarche> all = produitMarcheRepository.findAll();
+        Map<CategorieMarche, Long> counts = all.stream()
+                .collect(Collectors.groupingBy(
+                        p -> p.getCategorie() != null ? p.getCategorie() : CategorieMarche.LEGUMES,
+                        Collectors.counting()
+                ));
+
+        List<CategorieMarcheCountDto> result = new ArrayList<>();
+        result.add(CategorieMarcheCountDto.builder()
+                .id("TOUT")
+                .label("Tout le marché")
+                .count(all.size())
+                .build());
+
+        for (CategorieMarche cat : CategorieMarche.values()) {
+            result.add(CategorieMarcheCountDto.builder()
+                    .id(cat.name())
+                    .label(cat.getLabel())
+                    .count(counts.getOrDefault(cat, 0L))
+                    .build());
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public ProduitMarcheDto getProduitById(Long id, UserDetailsImpl currentUser) {
         ProduitMarche produit = produitMarcheRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produit introuvable avec l'ID: " + id));
-        return toDto(produit);
+        Set<Long> unlockedIds = getUnlockedProductIds(currentUser);
+        boolean unlocked = canSeeContact(produit, currentUser != null ? currentUser.getId() : null, isAdmin(currentUser), unlockedIds);
+        return toDto(produit, unlocked);
     }
 
     @Transactional(readOnly = true)
     public List<ProduitMarcheDto> getMesProduits(UserDetailsImpl userDetails) {
         return produitMarcheRepository.findByProducteurIdOrderByCreatedAtDesc(userDetails.getId())
                 .stream()
-                .map(this::toDto)
+                .map(p -> toDto(p, true))
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProduitMarcheDto> getMesContactsDebloques(UserDetailsImpl userDetails) {
+        return deblocageRepository.findByAcheteurId(userDetails.getId()).stream()
+                .map(d -> toDto(d.getProduit(), true))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public ProduitMarcheDto debloquerContact(
+            Long produitId,
+            String moyenPaiement,
+            String telephonePaiement,
+            UserDetailsImpl userDetails) {
+
+        ProduitMarche produit = produitMarcheRepository.findById(produitId)
+                .orElseThrow(() -> new ResourceNotFoundException("Produit introuvable avec l'ID: " + produitId));
+
+        User acheteur = userRepository.findById(userDetails.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable"));
+
+        // Si déjà débloqué ou propriétaire/admin : retour immédiat sans facturer deux fois
+        if (isAdmin(userDetails)
+                || produit.getProducteur().getId().equals(acheteur.getId())
+                || deblocageRepository.existsByAcheteurIdAndProduitId(acheteur.getId(), produit.getId())) {
+            return toDto(produit, true);
+        }
+
+        int prix = paiementService.getContactUnlockPriceFcfa();
+        PaiementService.PaymentResult payment = paiementService.processPayment(
+                moyenPaiement,
+                prix,
+                telephonePaiement != null && !telephonePaiement.isBlank() ? telephonePaiement : acheteur.getTelephone(),
+                "Déblocage contact Marché #" + produit.getId()
+        );
+
+        DeblocageContactMarche deblocage = DeblocageContactMarche.builder()
+                .acheteur(acheteur)
+                .produit(produit)
+                .montantFcfa(payment.getMontantFcfa())
+                .moyenPaiement(payment.getProvider())
+                .telephonePaiement(telephonePaiement != null && !telephonePaiement.isBlank() ? telephonePaiement.trim() : acheteur.getTelephone())
+                .referencePaiement(payment.getReference())
+                .statutPaiement(payment.getStatut())
+                .build();
+        deblocageRepository.save(deblocage);
+
+        produit.setNbContacts((produit.getNbContacts() != null ? produit.getNbContacts() : 0) + 1);
+        produitMarcheRepository.save(produit);
+
+        return toDto(produit, true);
     }
 
     @Transactional
@@ -96,6 +189,7 @@ public class MarcheService {
                 .telephoneContact(tel)
                 .whatsappContact(wa)
                 .imageUrl(img)
+                .categorie(dto.getCategorie() != null ? dto.getCategorie() : inferCategorie(dto.getTitre(), dto.getDescription()))
                 .statut(dto.getStatut() != null ? dto.getStatut() : StatutProduitMarche.DISPONIBLE)
                 .dateDisponibilite(dto.getDateDisponibilite() != null ? dto.getDateDisponibilite() : LocalDate.now())
                 .nbContacts(0)
@@ -103,7 +197,7 @@ public class MarcheService {
                 .producteur(producteur)
                 .build();
 
-        return toDto(produitMarcheRepository.save(produit));
+        return toDto(produitMarcheRepository.save(produit), true);
     }
 
     @Transactional
@@ -111,9 +205,7 @@ public class MarcheService {
         ProduitMarche produit = produitMarcheRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produit introuvable avec l'ID: " + id));
 
-        boolean isAdmin = userDetails.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        if (!isAdmin && !produit.getProducteur().getId().equals(userDetails.getId())) {
+        if (!isAdmin(userDetails) && !produit.getProducteur().getId().equals(userDetails.getId())) {
             throw new AccessDeniedException("Vous ne pouvez modifier que vos propres offres");
         }
 
@@ -129,6 +221,9 @@ public class MarcheService {
         produit.setUnite(dto.getUnite().trim());
         produit.setQuantiteDisponible(dto.getQuantiteDisponible());
         produit.setLocalisation(dto.getLocalisation().trim());
+        if (dto.getCategorie() != null) {
+            produit.setCategorie(dto.getCategorie());
+        }
         if (dto.getTelephoneContact() != null && !dto.getTelephoneContact().isBlank()) {
             produit.setTelephoneContact(dto.getTelephoneContact().trim());
         }
@@ -145,7 +240,7 @@ public class MarcheService {
             produit.setDateDisponibilite(dto.getDateDisponibilite());
         }
 
-        return toDto(produitMarcheRepository.save(produit));
+        return toDto(produitMarcheRepository.save(produit), true);
     }
 
     @Transactional
@@ -153,9 +248,7 @@ public class MarcheService {
         ProduitMarche produit = produitMarcheRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produit introuvable avec l'ID: " + id));
 
-        boolean isAdmin = userDetails.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        if (!isAdmin && !produit.getProducteur().getId().equals(userDetails.getId())) {
+        if (!isAdmin(userDetails) && !produit.getProducteur().getId().equals(userDetails.getId())) {
             throw new AccessDeniedException("Vous ne pouvez supprimer que vos propres offres");
         }
 
@@ -163,19 +256,66 @@ public class MarcheService {
     }
 
     @Transactional
-    public ProduitMarcheDto registerContact(Long id) {
+    public ProduitMarcheDto registerContact(Long id, UserDetailsImpl currentUser) {
         ProduitMarche produit = produitMarcheRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produit introuvable avec l'ID: " + id));
         produit.setNbContacts((produit.getNbContacts() != null ? produit.getNbContacts() : 0) + 1);
-        return toDto(produitMarcheRepository.save(produit));
+        Set<Long> unlockedIds = getUnlockedProductIds(currentUser);
+        boolean unlocked = canSeeContact(produit, currentUser != null ? currentUser.getId() : null, isAdmin(currentUser), unlockedIds);
+        return toDto(produitMarcheRepository.save(produit), unlocked);
     }
 
-    private ProduitMarcheDto toDto(ProduitMarche p) {
+    public static CategorieMarche inferCategorie(String titre, String description) {
+        String text = ((titre != null ? titre : "") + " " + (description != null ? description : "")).toLowerCase(Locale.ROOT);
+        if (text.contains("kit") || text.contains("irrigation") || text.contains("matériel") || text.contains("goutte")) {
+            return CategorieMarche.MATERIEL;
+        }
+        if (text.contains("compost") || text.contains("neem") || text.contains("purin") || text.contains("intrant")) {
+            return CategorieMarche.INTRANTS;
+        }
+        if (text.contains("semence") || text.contains("plant") || text.contains("pépinière")) {
+            return CategorieMarche.SEMENCES;
+        }
+        if (text.contains("mangue") || text.contains("fruit") || text.contains("verger") || text.contains("cajou")) {
+            return CategorieMarche.FRUITS;
+        }
+        if (text.contains("piment") || text.contains("épice")) {
+            return CategorieMarche.PIMENTS;
+        }
+        return CategorieMarche.LEGUMES;
+    }
+
+    private Set<Long> getUnlockedProductIds(UserDetailsImpl currentUser) {
+        if (currentUser == null) return Collections.emptySet();
+        return deblocageRepository.findByAcheteurId(currentUser.getId()).stream()
+                .map(d -> d.getProduit().getId())
+                .collect(Collectors.toSet());
+    }
+
+    private boolean isAdmin(UserDetailsImpl userDetails) {
+        return userDetails != null && userDetails.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+    }
+
+    private boolean canSeeContact(ProduitMarche p, Long currentUserId, boolean isAdmin, Set<Long> unlockedIds) {
+        if (isAdmin) return true;
+        if (currentUserId != null && p.getProducteur().getId().equals(currentUserId)) return true;
+        return unlockedIds.contains(p.getId());
+    }
+
+    private String maskPhone(String phone) {
+        if (phone == null || phone.length() < 6) return "+221 77 *** ** **";
+        return phone.substring(0, Math.min(6, phone.length())) + " *** ** **";
+    }
+
+    private ProduitMarcheDto toDto(ProduitMarche p, boolean contactDebloque) {
         User prod = p.getProducteur();
         boolean isVerifiedExpert = prod.getProfilExpert() != null && prod.getProfilExpert().isEstVerifie();
         boolean hasCompletedFormation = progressionFormationRepository.findByUserId(prod.getId())
                 .stream()
                 .anyMatch(pr -> pr.getStatut() == StatutProgression.TERMINEE);
+
+        CategorieMarche cat = p.getCategorie() != null ? p.getCategorie() : CategorieMarche.LEGUMES;
 
         return ProduitMarcheDto.builder()
                 .id(p.getId())
@@ -185,8 +325,12 @@ public class MarcheService {
                 .unite(p.getUnite())
                 .quantiteDisponible(p.getQuantiteDisponible())
                 .localisation(p.getLocalisation())
-                .telephoneContact(p.getTelephoneContact())
-                .whatsappContact(p.getWhatsappContact())
+                .telephoneContact(contactDebloque ? p.getTelephoneContact() : maskPhone(p.getTelephoneContact()))
+                .whatsappContact(contactDebloque ? p.getWhatsappContact() : null)
+                .contactDebloque(contactDebloque)
+                .prixDeblocageContactFcfa(paiementService.getContactUnlockPriceFcfa())
+                .categorie(cat)
+                .categorieLabel(cat.getLabel())
                 .imageUrl(p.getImageUrl())
                 .statut(p.getStatut())
                 .dateDisponibilite(p.getDateDisponibilite())

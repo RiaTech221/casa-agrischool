@@ -26,6 +26,15 @@ public class Culture {
 
     private String imageUrl;
 
+    @Column(name = "cycle_jours", length = 40)
+    private String cycleJours;
+
+    @Column(name = "rendement_ha_kg")
+    private Integer rendementHaKg;
+
+    @Column(name = "periode_ideale", length = 80)
+    private String periodeIdeale;
+
     @Builder.Default
     @Column(nullable = false)
     private boolean actif = true;

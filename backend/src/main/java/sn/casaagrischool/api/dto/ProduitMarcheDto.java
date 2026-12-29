@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import sn.casaagrischool.api.entity.Culture;
+import sn.casaagrischool.api.entity.enums.CategorieMarche;
 import sn.casaagrischool.api.entity.enums.StatutProduitMarche;
 
 import java.time.LocalDate;
@@ -24,6 +25,10 @@ public class ProduitMarcheDto {
     private String localisation;
     private String telephoneContact;
     private String whatsappContact;
+    private boolean contactDebloque;
+    private Integer prixDeblocageContactFcfa;
+    private CategorieMarche categorie;
+    private String categorieLabel;
     private String imageUrl;
     private StatutProduitMarche statut;
     private LocalDate dateDisponibilite;

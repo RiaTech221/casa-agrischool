@@ -7,43 +7,76 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import sn.casaagrischool.api.dto.CategorieMarcheCountDto;
 import sn.casaagrischool.api.dto.MessageResponse;
 import sn.casaagrischool.api.dto.ProduitMarcheCreateDto;
 import sn.casaagrischool.api.dto.ProduitMarcheDto;
+import sn.casaagrischool.api.entity.enums.CategorieMarche;
 import sn.casaagrischool.api.entity.enums.StatutProduitMarche;
 import sn.casaagrischool.api.security.services.UserDetailsImpl;
 import sn.casaagrischool.api.service.MarcheService;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/marche")
 @RequiredArgsConstructor
-@Tag(name = "Marché Local", description = "Vitrine commerciale et mise en relation directe producteurs ↔ consommateurs")
+@Tag(name = "Marché Local", description = "Vitrine commerciale et mise en relation sécurisée producteurs ↔ consommateurs")
 public class MarcheController {
 
     private final MarcheService marcheService;
 
     @GetMapping
-    @Operation(summary = "Lister les produits maraîchers disponibles sur le marché local")
+    @Operation(summary = "Lister les produits disponibles sur le marché local (filtres dynamiques BDD)")
     public ResponseEntity<List<ProduitMarcheDto>> listProduits(
             @RequestParam(required = false) Long cultureId,
+            @RequestParam(required = false) CategorieMarche categorie,
             @RequestParam(required = false) String localisation,
             @RequestParam(required = false) StatutProduitMarche statut,
-            @RequestParam(required = false) String q) {
-        return ResponseEntity.ok(marcheService.listProduits(cultureId, localisation, statut, q));
+            @RequestParam(required = false) String q,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        return ResponseEntity.ok(marcheService.listProduits(cultureId, categorie, localisation, statut, q, userDetails));
+    }
+
+    @GetMapping("/categories")
+    @Operation(summary = "Lister dynamiquement les rayons du marché avec le nombre de produits")
+    public ResponseEntity<List<CategorieMarcheCountDto>> listCategories() {
+        return ResponseEntity.ok(marcheService.listCategories());
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Détail d'un produit du marché local")
-    public ResponseEntity<ProduitMarcheDto> getProduitById(@PathVariable Long id) {
-        return ResponseEntity.ok(marcheService.getProduitById(id));
+    public ResponseEntity<ProduitMarcheDto> getProduitById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        return ResponseEntity.ok(marcheService.getProduitById(id, userDetails));
+    }
+
+    @PostMapping("/{id}/debloquer-contact")
+    @Operation(summary = "Débloquer à vie le numéro & WhatsApp du commerçant (500 FCFA via Wave / Orange Money)")
+    public ResponseEntity<ProduitMarcheDto> debloquerContact(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        String moyenPaiement = body != null ? body.get("moyenPaiement") : "Wave Sénégal";
+        String telephonePaiement = body != null ? body.get("telephonePaiement") : null;
+        return ResponseEntity.ok(marcheService.debloquerContact(id, moyenPaiement, telephonePaiement, userDetails));
+    }
+
+    @GetMapping("/mes-contacts")
+    @Operation(summary = "Lister les contacts de commerçants déjà débloqués par l'utilisateur")
+    public ResponseEntity<List<ProduitMarcheDto>> getMesContactsDebloques(
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        return ResponseEntity.ok(marcheService.getMesContactsDebloques(userDetails));
     }
 
     @PostMapping("/{id}/contact")
-    @Operation(summary = "Enregistrer une mise en relation directe avec le producteur")
-    public ResponseEntity<ProduitMarcheDto> registerContact(@PathVariable Long id) {
-        return ResponseEntity.ok(marcheService.registerContact(id));
+    @Operation(summary = "Enregistrer un clic de contact direct avec le producteur")
+    public ResponseEntity<ProduitMarcheDto> registerContact(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        return ResponseEntity.ok(marcheService.registerContact(id, userDetails));
     }
 
     @GetMapping("/mes-produits")
