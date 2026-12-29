@@ -930,5 +930,33 @@ public class DataInitializer implements CommandLineRunner {
                 produitMarcheRepository.save(p);
             }
         }
+
+        // Garantir que chaque leçon existante possède un lien tutoriel vidéo YouTube en BDD
+        for (Lecon l : leconRepository.findAll()) {
+            if (l.getTutorielVideoUrl() != null && !l.getTutorielVideoUrl().isBlank()) {
+                continue;
+            }
+            String formTitle = (l.getModule() != null && l.getModule().getFormation() != null)
+                    ? l.getModule().getFormation().getTitre().toLowerCase()
+                    : "";
+            String videoUrl;
+            if (formTitle.contains("piment")) {
+                videoUrl = "https://www.youtube.com/watch?v=fGMA7ysURQI";
+            } else if (formTitle.contains("oignon")) {
+                videoUrl = "https://www.youtube.com/watch?v=p1Kj9zPIM3k";
+            } else if (formTitle.contains("irrigation")) {
+                videoUrl = "https://www.youtube.com/watch?v=JdfawADJGes";
+            } else if (formTitle.contains("gombo")) {
+                videoUrl = "https://www.youtube.com/watch?v=JnnhIvj_Wso";
+            } else if (formTitle.contains("compost")) {
+                videoUrl = "https://www.youtube.com/watch?v=fGMA7ysURQI";
+            } else {
+                videoUrl = (l.getOrdre() != null && l.getOrdre() > 1)
+                        ? "https://www.youtube.com/watch?v=JnnhIvj_Wso"
+                        : "https://www.youtube.com/watch?v=ipmAQ6jK0Tc";
+            }
+            l.setTutorielVideoUrl(videoUrl);
+            leconRepository.save(l);
+        }
     }
 }

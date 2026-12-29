@@ -92,8 +92,10 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
   const [saving, setSaving] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
 
-  // Ajout de leçon inline (100 % synchronisé vitrine : YouTube + PDF + durée)
+  // Ajout / Édition de leçon inline (CRUD complet 100 % synchro vitrine)
   const [showAddLecon, setShowAddLecon] = useState(false);
+  const [editingLeconId, setEditingLeconId] = useState<number | null>(null);
+  const [editingLeconModuleId, setEditingLeconModuleId] = useState<number | null>(null);
   const [leconForm, setLeconForm] = useState({
     titre: '',
     tutorielVideoUrl: '',
@@ -275,12 +277,49 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
     }
   };
 
-  const handleAddLecon = async (e: React.FormEvent) => {
+  const openNewLeconForm = () => {
+    setEditingLeconId(null);
+    setEditingLeconModuleId(null);
+    setLeconForm({
+      titre: '',
+      tutorielVideoUrl: '',
+      contenu: '',
+      dureeEstimee: 10,
+      fichierJointUrl: '',
+      fichierJointNom: '',
+    });
+    setShowAddLecon(true);
+  };
+
+  const openEditLeconForm = (lec: {
+    id: number;
+    moduleId: number;
+    titre: string;
+    tutorielVideoUrl?: string;
+    contenu?: string;
+    dureeEstimee?: number;
+    fichierJointUrl?: string;
+    fichierJointNom?: string;
+  }) => {
+    setEditingLeconId(lec.id);
+    setEditingLeconModuleId(lec.moduleId);
+    setLeconForm({
+      titre: lec.titre || '',
+      tutorielVideoUrl: lec.tutorielVideoUrl || '',
+      contenu: lec.contenu || '',
+      dureeEstimee: lec.dureeEstimee || 10,
+      fichierJointUrl: lec.fichierJointUrl || '',
+      fichierJointNom: lec.fichierJointNom || '',
+    });
+    setShowAddLecon(true);
+  };
+
+  const handleSaveLecon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingFormation) return;
     setSavingLecon(true);
     try {
-      let moduleId = editingFormation.modules?.[0]?.id;
+      let moduleId = editingLeconModuleId || editingFormation.modules?.[0]?.id;
       if (!moduleId) {
         const modRes = await api.post<{ id: number }>('/expert/modules', {
           titre: 'Programme du cours',
@@ -296,18 +335,28 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
         0
       );
 
-      await api.post('/expert/lecons', {
+      const payload = {
         titre: leconForm.titre.trim(),
         contenu: leconForm.contenu.trim(),
-        tutorielVideoUrl: leconForm.tutorielVideoUrl.trim() || null,
+        tutorielVideoUrl: leconForm.tutorielVideoUrl.trim() || '',
         typeContenu: leconForm.tutorielVideoUrl.trim() ? 'VIDEO' : 'TEXTE',
-        ordre: existingCount + 1,
+        ordre: editingLeconId ? undefined : existingCount + 1,
         dureeEstimee: Number(leconForm.dureeEstimee) || 10,
-        fichierJointUrl: leconForm.fichierJointUrl || null,
-        fichierJointNom: leconForm.fichierJointNom || null,
+        fichierJointUrl: leconForm.fichierJointUrl || '',
+        fichierJointNom: leconForm.fichierJointNom || '',
         moduleId,
-      });
+      };
 
+      if (editingLeconId) {
+        await api.put(`/expert/lecons/${editingLeconId}`, payload);
+        showToast('Chapitre mis à jour sur la vitrine.');
+      } else {
+        await api.post('/expert/lecons', payload);
+        showToast('Chapitre ajouté et visible sur la vitrine.');
+      }
+
+      setEditingLeconId(null);
+      setEditingLeconModuleId(null);
       setLeconForm({
         titre: '',
         tutorielVideoUrl: '',
@@ -318,11 +367,10 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
       });
       setShowAddLecon(false);
       await loadData();
-      showToast('Chapitre ajouté et visible sur la vitrine.');
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        "Erreur lors de l'ajout du chapitre.";
+        "Erreur lors de l'enregistrement du chapitre.";
       alert(msg);
     } finally {
       setSavingLecon(false);
@@ -377,7 +425,9 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
   }
 
   const allEditorLecons = editingFormation
-    ? (editingFormation.modules || []).flatMap((m) => m.lecons || [])
+    ? (editingFormation.modules || []).flatMap((m) =>
+        (m.lecons || []).map((l) => ({ ...l, moduleId: m.id }))
+      )
     : [];
 
   // Données graphiques dynamiques pour Vue d'ensemble Formateur
@@ -918,7 +968,7 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
                 </h3>
                 <button
                   type="button"
-                  onClick={() => setShowAddLecon((v) => !v)}
+                  onClick={() => (showAddLecon && !editingLeconId ? setShowAddLecon(false) : openNewLeconForm())}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-800 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -928,9 +978,12 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
 
               {showAddLecon && (
                 <form
-                  onSubmit={handleAddLecon}
+                  onSubmit={handleSaveLecon}
                   className="p-5 rounded-2xl bg-[#f4faf6] border border-emerald-200/70 space-y-4"
                 >
+                  <p className="text-xs font-extrabold text-[#08341d]">
+                    {editingLeconId ? 'Modifier le chapitre' : 'Nouveau chapitre'}
+                  </p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <input
                       type="text"
@@ -958,7 +1011,7 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
                     onChange={(e) =>
                       setLeconForm({ ...leconForm, tutorielVideoUrl: e.target.value })
                     }
-                    placeholder="Lien vidéo YouTube (ex: https://youtu.be/...)"
+                    placeholder="Lien vidéo YouTube (ex: https://www.youtube.com/watch?v=...)"
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm"
                   />
 
@@ -990,7 +1043,10 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
-                      onClick={() => setShowAddLecon(false)}
+                      onClick={() => {
+                        setShowAddLecon(false);
+                        setEditingLeconId(null);
+                      }}
                       className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 cursor-pointer"
                     >
                       Annuler
@@ -1000,7 +1056,11 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
                       disabled={savingLecon}
                       className="px-5 py-2 rounded-xl bg-[#08341d] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
                     >
-                      {savingLecon ? 'Ajout...' : 'Enregistrer le chapitre'}
+                      {savingLecon
+                        ? 'Enregistrement...'
+                        : editingLeconId
+                        ? 'Mettre à jour le chapitre'
+                        : 'Enregistrer le chapitre'}
                     </button>
                   </div>
                 </form>
@@ -1018,12 +1078,19 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
                       </span>
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-slate-900 truncate">{lec.titre}</p>
-                        <div className="flex items-center gap-3 mt-0.5 text-xs text-slate-400">
+                        <div className="flex flex-wrap items-center gap-3 mt-0.5 text-xs text-slate-400">
                           <span>{lec.dureeEstimee || 10} min</span>
-                          {lec.tutorielVideoUrl && (
-                            <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
-                              <Video className="w-3 h-3" /> Vidéo
-                            </span>
+                          {lec.tutorielVideoUrl ? (
+                            <a
+                              href={lec.tutorielVideoUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-emerald-700 font-semibold hover:underline"
+                            >
+                              <Video className="w-3 h-3" /> Vidéo YouTube
+                            </a>
+                          ) : (
+                            <span className="text-amber-600 font-medium">Sans lien vidéo</span>
                           )}
                           {lec.fichierJointUrl && (
                             <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
@@ -1035,6 +1102,13 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
                     </div>
 
                     <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditLeconForm(lec)}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-700 cursor-pointer"
+                      >
+                        Modifier
+                      </button>
                       <Link
                         to={`/expert/formations/quiz?formationId=${editingFormation.id}&leconId=${lec.id}`}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d] text-xs font-bold"
