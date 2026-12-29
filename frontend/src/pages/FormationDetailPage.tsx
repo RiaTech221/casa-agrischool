@@ -31,6 +31,42 @@ function getCultureIcon(name?: string) {
   return Sprout;
 }
 
+function getTutorialVideo(cultureName?: string, chapterIndex = 0) {
+  const lower = (cultureName || '').toLowerCase();
+  if (lower.includes('piment')) {
+    return {
+      embedUrl: 'https://www.youtube.com/embed/6qL4G7T6G9E',
+      watchUrl: 'https://www.youtube.com/results?search_query=culture+piment+maraichage+senegal+agroecologie',
+      label: 'Tutoriel pratique — Conduite agroécologique du piment',
+    };
+  }
+  if (lower.includes('oignon')) {
+    return {
+      embedUrl: 'https://www.youtube.com/embed/4v9kP2zS3hQ',
+      watchUrl: 'https://www.youtube.com/results?search_query=culture+oignon+senegal+maraichage',
+      label: "Tutoriel pratique — Itinéraire technique de l'oignon",
+    };
+  }
+  if (lower.includes('gombo')) {
+    return {
+      embedUrl: 'https://www.youtube.com/embed/9tP7kL2mN8A',
+      watchUrl: 'https://www.youtube.com/results?search_query=culture+gombo+maraichage+afrique',
+      label: 'Tutoriel pratique — Culture du gombo en Casamance',
+    };
+  }
+  return chapterIndex === 0
+    ? {
+        embedUrl: 'https://www.youtube.com/embed/p3l4f1R3G2k',
+        watchUrl: 'https://www.youtube.com/results?search_query=pepiniere+tomate+maraichage+senegal',
+        label: 'Tutoriel pratique — Réussir la pépinière de tomate',
+      }
+    : {
+        embedUrl: 'https://www.youtube.com/embed/m7Q2xK8vN4c',
+        watchUrl: 'https://www.youtube.com/results?search_query=repiquage+tuteurage+tomate+maraichage',
+        label: 'Tutoriel pratique — Repiquage et tuteurage de la tomate',
+      };
+}
+
 export const FormationDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -41,6 +77,7 @@ export const FormationDetailPage: React.FC = () => {
   const [progression, setProgression] = useState<ProgressionFormation | null>(null);
   const [activeLecon, setActiveLecon] = useState<Lecon | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [enrolling, setEnrolling] = useState(false);
   const [markingRead, setMarkingRead] = useState(false);
   const [feedback, setFeedback] = useState('');
@@ -54,8 +91,9 @@ export const FormationDetailPage: React.FC = () => {
   }, [formation]);
 
   const loadFormation = async () => {
+    setLoadError('');
     try {
-      const fRes = await api.get<Formation>(`/formations/${id}`);
+      const fRes = await api.get<Formation>(`/formations/${id}`, { timeout: 25000 });
       const loaded = fRes.data;
       setFormation(loaded);
 
@@ -74,6 +112,7 @@ export const FormationDetailPage: React.FC = () => {
       }
     } catch (err) {
       console.error('Erreur chargement formation:', err);
+      setLoadError('Le serveur met quelques secondes à se réveiller. Cliquez sur Réessayer.');
     } finally {
       setLoading(false);
     }
@@ -119,14 +158,14 @@ export const FormationDetailPage: React.FC = () => {
     }
     setMarkingRead(true);
     try {
-      await api.post(`/formations/lecons/${leconId}/lire`);
+      await api.post(`/formations/lecons/${leconId}/terminer-lecture`);
       await loadFormation();
       await refreshUser();
       setFeedback('Chapitre marqué comme lu ! Le quiz est maintenant débloqué.');
       setTimeout(() => setFeedback(''), 3500);
     } catch {
       try {
-        await api.post(`/formations/lecons/${leconId}/valider`);
+        await api.post(`/formations/lecons/${leconId}/complete`);
         await loadFormation();
         await refreshUser();
       } catch {
@@ -175,10 +214,24 @@ export const FormationDetailPage: React.FC = () => {
   if (!formation) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
-        <h2 className="text-xl font-extrabold text-slate-900">Formation introuvable</h2>
-        <Link to="/formations" className="text-sm font-bold text-emerald-700 hover:underline">
-          ← Retour au catalogue
-        </Link>
+        <h2 className="text-xl font-extrabold text-slate-900">
+          {loadError || 'Formation introuvable'}
+        </h2>
+        <div className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              loadFormation();
+            }}
+            className="px-4 py-2 rounded-lg bg-[#08341d] text-white text-xs font-bold cursor-pointer"
+          >
+            Réessayer
+          </button>
+          <Link to="/formations" className="text-sm font-bold text-emerald-700 hover:underline">
+            ← Retour au catalogue
+          </Link>
+        </div>
       </div>
     );
   }
@@ -264,6 +317,37 @@ export const FormationDetailPage: React.FC = () => {
                 <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
                   {activeLecon.titre}
                 </h2>
+
+                {/* Encart Tutoriel vidéo pratique (style FabLab) */}
+                {(() => {
+                  const tuto = getTutorialVideo(formation.culture?.nom, activeIndex);
+                  return (
+                    <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-900">
+                      <div className="relative bg-gradient-to-br from-[#08341d] via-[#0d542e] to-[#127b43] p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-white">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                            <Play className="w-6 h-6 text-white fill-white" />
+                          </div>
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-200">
+                              Tutoriel vidéo terrain
+                            </p>
+                            <p className="text-sm sm:text-base font-extrabold">{tuto.label}</p>
+                          </div>
+                        </div>
+                        <a
+                          href={tuto.watchUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-[#08341d] hover:bg-emerald-50 text-xs font-extrabold shrink-0 transition-colors"
+                        >
+                          <span>Regarder sur YouTube</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Contenu pédagogique lisible */}
                 <div className="bg-[#f8fbf9] border border-emerald-100 rounded-2xl p-5 sm:p-6 space-y-2">
