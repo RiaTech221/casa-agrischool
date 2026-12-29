@@ -97,10 +97,13 @@ public class ExpertService {
                 .description(dto.getDescription())
                 .niveau(dto.getNiveau() != null ? dto.getNiveau() : sn.casaagrischool.api.entity.enums.NiveauFormation.DEBUTANT)
                 .imageUrl(dto.getImageUrl())
+                .prixFcfa(dto.getPrixFcfa() != null ? dto.getPrixFcfa() : 1500)
+                .dureeGratuiteJours(dto.getDureeGratuiteJours() != null ? dto.getDureeGratuiteJours() : 7)
                 .statut(StatutContenu.PUBLIE)
                 .culture(culture)
                 .createur(user)
                 .build();
+        formation.ensureCodePublic();
 
         return formationRepository.save(formation);
     }
@@ -118,6 +121,9 @@ public class ExpertService {
         existing.setDescription(dto.getDescription());
         if (dto.getNiveau() != null) existing.setNiveau(dto.getNiveau());
         if (dto.getImageUrl() != null) existing.setImageUrl(dto.getImageUrl());
+        if (dto.getPrixFcfa() != null) existing.setPrixFcfa(dto.getPrixFcfa());
+        if (dto.getDureeGratuiteJours() != null) existing.setDureeGratuiteJours(dto.getDureeGratuiteJours());
+        existing.ensureCodePublic();
         if (dto.getCultureId() != null) {
             Culture c = cultureRepository.findById(dto.getCultureId())
                     .orElseThrow(() -> new ResourceNotFoundException("Culture introuvable"));
@@ -199,6 +205,7 @@ public class ExpertService {
                 .dureeEstimee(dto.getDureeEstimee() != null ? dto.getDureeEstimee() : 10)
                 .fichierJointUrl(dto.getFichierJointUrl())
                 .fichierJointNom(dto.getFichierJointNom())
+                .tutorielVideoUrl(dto.getTutorielVideoUrl())
                 .module(mod)
                 .build();
 
@@ -221,6 +228,7 @@ public class ExpertService {
         if (dto.getDureeEstimee() != null) lecon.setDureeEstimee(dto.getDureeEstimee());
         if (dto.getFichierJointUrl() != null) lecon.setFichierJointUrl(dto.getFichierJointUrl());
         if (dto.getFichierJointNom() != null) lecon.setFichierJointNom(dto.getFichierJointNom());
+        if (dto.getTutorielVideoUrl() != null) lecon.setTutorielVideoUrl(dto.getTutorielVideoUrl());
 
         return leconRepository.save(lecon);
     }

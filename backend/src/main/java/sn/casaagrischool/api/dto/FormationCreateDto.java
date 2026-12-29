@@ -13,4 +13,6 @@ public class FormationCreateDto {
     private NiveauFormation niveau;
     private String imageUrl;
     private Long cultureId;
+    private Integer prixFcfa;
+    private Integer dureeGratuiteJours;
 }

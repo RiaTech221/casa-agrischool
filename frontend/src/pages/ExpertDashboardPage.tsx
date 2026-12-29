@@ -1,21 +1,54 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { 
-  ShieldCheck, BookOpen, Users, Award, Plus, Edit2, Trash2, 
-  ChevronRight, Layers, Clock, CheckCircle2, AlertCircle, ArrowRight, X, Sparkles, FileText,
-  Upload, Bell, MessageSquare, Eye, Send
+import { Link, useLocation } from 'react-router-dom';
+import {
+  Plus,
+  Upload,
+  X,
+  ArrowLeft,
+  ExternalLink,
+  Award,
+  Video,
+  FileText,
+  Trash2,
+  CheckCircle2,
 } from 'lucide-react';
 import api from '../services/api';
-import { useAuth } from '../contexts/AuthContext';
-import { Formation, Culture, ExpertStats, ExpertApprenant, Alerte, QuestionForum } from '../types';
+import {
+  Formation,
+  Culture,
+  ExpertStats,
+  ExpertApprenant,
+  Alerte,
+  QuestionForum,
+} from '../types';
 
 interface ExpertDashboardPageProps {
   defaultTab?: 'dashboard' | 'formations' | 'apprenants' | 'alertes' | 'forum';
 }
 
-export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({ defaultTab = 'dashboard' }) => {
-  const { user } = useAuth();
-  const navigate = useNavigate();
+function getCourseVisual(f: Formation): string {
+  if (f.imageUrl) return f.imageUrl;
+  const text = `${f.titre} ${f.culture?.nom || ''}`.toLowerCase();
+  if (text.includes('irrigation') || text.includes('goutte')) {
+    return 'https://images.unsplash.com/photo-1622383563227-04401ab4e5ea?w=700&auto=format&fit=crop&q=80';
+  }
+  if (text.includes('compost') || text.includes('bio')) {
+    return 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=700&auto=format&fit=crop&q=80';
+  }
+  if (f.culture?.imageUrl) return f.culture.imageUrl;
+  return 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=700&auto=format&fit=crop&q=80';
+}
+
+function getCourseTag(f: Formation): string {
+  const lower = f.titre.toLowerCase();
+  if (lower.includes('irrigation')) return 'Irrigation';
+  if (lower.includes('compost')) return 'Agroécologie';
+  return f.culture?.nom || 'Maraîchage';
+}
+
+export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({
+  defaultTab = 'dashboard',
+}) => {
   const location = useLocation();
 
   const getInitialTab = (): 'dashboard' | 'formations' | 'apprenants' | 'alertes' | 'forum' => {
@@ -27,6 +60,12 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({ defaul
     return defaultTab;
   };
 
+  const [activeTab, setActiveTab] = useState(getInitialTab());
+  useEffect(() => {
+    setActiveTab(getInitialTab());
+    setEditorOpen(false);
+  }, [location.pathname, defaultTab]);
+
   const [stats, setStats] = useState<ExpertStats | null>(null);
   const [formations, setFormations] = useState<Formation[]>([]);
   const [apprenants, setApprenants] = useState<ExpertApprenant[]>([]);
@@ -34,62 +73,51 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({ defaul
   const [expertAlertes, setExpertAlertes] = useState<Alerte[]>([]);
   const [expertQuestions, setExpertQuestions] = useState<QuestionForum[]>([]);
   const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState('');
 
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'formations' | 'apprenants' | 'alertes' | 'forum'>(getInitialTab());
-
-  useEffect(() => {
-    setActiveTab(getInitialTab());
-  }, [location.pathname, defaultTab]);
-
-  const handleTabChange = (tab: 'dashboard' | 'formations' | 'apprenants' | 'alertes' | 'forum') => {
-    setActiveTab(tab);
-    if (tab === 'dashboard') {
-      navigate('/expert');
-    } else {
-      navigate(`/expert/${tab}`);
-    }
-  };
-
-  // Modals state
-  const [showFormationModal, setShowFormationModal] = useState(false);
-  const [editFormationId, setEditFormationId] = useState<number | null>(null);
+  // Éditeur inline style FabLab Formateur (Image 6)
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingFormation, setEditingFormation] = useState<Formation | null>(null);
   const [formationForm, setFormationForm] = useState({
     titre: '',
     description: '',
     niveau: 'DEBUTANT' as 'DEBUTANT' | 'INTERMEDIAIRE' | 'AVANCE',
-    cultureId: undefined as number | undefined,
-    imageUrl: ''
+    cultureId: '' as string,
+    prixFcfa: 1500,
+    dureeGratuiteJours: 7,
+    imageUrl: '',
   });
+  const [saving, setSaving] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
 
-  const [showModuleModal, setShowModuleModal] = useState(false);
-  const [targetFormationId, setTargetFormationId] = useState<number | null>(null);
-  const [moduleForm, setModuleForm] = useState({ titre: '', description: '', ordre: 1 });
-
-  const [showLeconModal, setShowLeconModal] = useState(false);
-  const [targetModuleId, setTargetModuleId] = useState<number | null>(null);
+  // Ajout de leçon inline (100 % synchronisé vitrine : YouTube + PDF + durée)
+  const [showAddLecon, setShowAddLecon] = useState(false);
   const [leconForm, setLeconForm] = useState({
     titre: '',
+    tutorielVideoUrl: '',
     contenu: '',
-    typeContenu: 'TEXTE' as 'TEXTE' | 'VIDEO',
-    ordre: 1,
     dureeEstimee: 10,
     fichierJointUrl: '',
-    fichierJointNom: ''
+    fichierJointNom: '',
   });
-  const [uploadingFile, setUploadingFile] = useState(false);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+  const [savingLecon, setSavingLecon] = useState(false);
 
-  // Modal Alerte Expert
+  // Modale Alerte
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [alertForm, setAlertForm] = useState({
     titre: '',
     message: '',
     type: 'PARASITE' as 'METEO' | 'PARASITE' | 'SEMIS' | 'RECOLTE' | 'MARCHE',
     niveau: 'ATTENTION' as 'INFO' | 'ATTENTION' | 'URGENCE',
-    cultureId: undefined as number | undefined
+    cultureId: '' as string,
   });
   const [savingAlert, setSavingAlert] = useState(false);
 
-  const [saving, setSaving] = useState(false);
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3500);
+  };
 
   const loadData = async () => {
     try {
@@ -99,14 +127,21 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({ defaul
         api.get<ExpertApprenant[]>('/expert/apprenants'),
         api.get<Culture[]>('/expert/cultures').catch(() => api.get<Culture[]>('/cultures')),
         api.get<Alerte[]>('/alertes'),
-        api.get<QuestionForum[]>('/forum/questions')
+        api.get<QuestionForum[]>('/forum/questions'),
       ]);
+      const loadedForms = formRes.data || [];
       setStats(statsRes.data);
-      setFormations(formRes.data);
-      setApprenants(appRes.data);
-      setCultures(cultRes.data);
-      setExpertAlertes(alertRes.data);
-      setExpertQuestions(forumRes.data);
+      setFormations(loadedForms);
+      setApprenants(appRes.data || []);
+      setCultures(cultRes.data || []);
+      setExpertAlertes(alertRes.data || []);
+      setExpertQuestions(forumRes.data || []);
+
+      // Rafraîchir la formation en cours d'édition si ouverte
+      if (editingFormation) {
+        const fresh = loadedForms.find((f) => f.id === editingFormation.id);
+        if (fresh) setEditingFormation(fresh);
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -118,152 +153,188 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({ defaul
     loadData();
   }, []);
 
-  // --- Formations ---
-  const openNewFormationModal = () => {
-    setEditFormationId(null);
+  const openNewFormation = () => {
+    setEditingFormation(null);
     setFormationForm({
       titre: '',
       description: '',
       niveau: 'DEBUTANT',
-      cultureId: cultures.length > 0 ? cultures[0].id : undefined,
-      imageUrl: ''
+      cultureId: cultures[0] ? String(cultures[0].id) : '',
+      prixFcfa: 1500,
+      dureeGratuiteJours: 7,
+      imageUrl: '',
     });
-    setShowFormationModal(true);
+    setShowAddLecon(false);
+    setEditorOpen(true);
   };
 
-  const openEditFormationModal = (f: Formation) => {
-    setEditFormationId(f.id);
+  const openEditFormation = (f: Formation) => {
+    setEditingFormation(f);
     setFormationForm({
       titre: f.titre,
-      description: f.description,
+      description: f.description || '',
       niveau: f.niveau,
-      cultureId: f.culture?.id,
-      imageUrl: f.imageUrl || ''
+      cultureId: f.culture ? String(f.culture.id) : '',
+      prixFcfa: f.prixFcfa ?? 1500,
+      dureeGratuiteJours: f.dureeGratuiteJours ?? 7,
+      imageUrl: f.imageUrl || '',
     });
-    setShowFormationModal(true);
+    setShowAddLecon(false);
+    setEditorOpen(true);
+  };
+
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const data = new FormData();
+    data.append('file', file);
+    setUploadingCover(true);
+    try {
+      const res = await api.post<{ fileUrl: string }>('/files/upload', data, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (res.data?.fileUrl) {
+        setFormationForm((prev) => ({ ...prev, imageUrl: res.data.fileUrl }));
+      }
+    } catch {
+      alert('Erreur lors du téléversement de l’image.');
+    } finally {
+      setUploadingCover(false);
+    }
   };
 
   const handleSaveFormation = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      if (editFormationId) {
-        await api.put(`/expert/formations/${editFormationId}`, formationForm);
+      const payload = {
+        titre: formationForm.titre.trim(),
+        description: formationForm.description.trim(),
+        niveau: formationForm.niveau,
+        cultureId: formationForm.cultureId ? Number(formationForm.cultureId) : null,
+        prixFcfa: Number(formationForm.prixFcfa) || 1500,
+        dureeGratuiteJours: Number(formationForm.dureeGratuiteJours) || 7,
+        imageUrl: formationForm.imageUrl.trim() || null,
+      };
+      if (editingFormation) {
+        const res = await api.put<Formation>(`/expert/formations/${editingFormation.id}`, payload);
+        setEditingFormation(res.data);
+        showToast('Formation mise à jour sur la vitrine.');
       } else {
-        await api.post('/expert/formations', formationForm);
+        const res = await api.post<Formation>('/expert/formations', payload);
+        setEditingFormation(res.data);
+        showToast('Formation créée et publiée sur la vitrine !');
       }
-      setShowFormationModal(false);
-      loadData();
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Erreur lors de l'enregistrement de la formation");
+      await loadData();
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        "Erreur lors de l'enregistrement.";
+      alert(msg);
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDeleteFormation = async (id: number, titre: string) => {
-    if (!window.confirm(`Supprimer la formation "${titre}" et tout son contenu ?`)) return;
+  const handleDeleteFormation = async (id: number) => {
+    if (!window.confirm('Supprimer définitivement cette formation ?')) return;
     try {
       await api.delete(`/expert/formations/${id}`);
-      loadData();
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Erreur lors de la suppression');
+      setEditorOpen(false);
+      setEditingFormation(null);
+      await loadData();
+      showToast('Formation supprimée.');
+    } catch {
+      alert('Erreur lors de la suppression.');
     }
   };
 
-  // --- Modules ---
-  const openNewModuleModal = (formationId: number) => {
-    setTargetFormationId(formationId);
-    setModuleForm({ titre: '', description: '', ordre: 1 });
-    setShowModuleModal(true);
-  };
-
-  const handleSaveModule = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!targetFormationId) return;
-    setSaving(true);
-    try {
-      await api.post('/expert/modules', {
-        ...moduleForm,
-        formationId: targetFormationId
-      });
-      setShowModuleModal(false);
-      loadData();
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Erreur lors de l'ajout du module");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDeleteModule = async (moduleId: number) => {
-    if (!window.confirm('Supprimer ce module et ses leçons ?')) return;
-    try {
-      await api.delete(`/expert/modules/${moduleId}`);
-      loadData();
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Erreur lors de la suppression');
-    }
-  };
-
-  // --- Leçons ---
-  const openNewLeconModal = (moduleId: number) => {
-    setTargetModuleId(moduleId);
-    setLeconForm({
-      titre: '',
-      contenu: '',
-      typeContenu: 'TEXTE',
-      ordre: 1,
-      dureeEstimee: 10,
-      fichierJointUrl: '',
-      fichierJointNom: ''
-    });
-    setShowLeconModal(true);
-  };
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const formData = new FormData();
-    formData.append('file', file);
-
-    setUploadingFile(true);
+    const data = new FormData();
+    data.append('file', file);
+    setUploadingPdf(true);
     try {
-      const res = await api.post('/files/upload', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
+      const res = await api.post<{ fileUrl: string; fileName?: string }>('/files/upload', data, {
+        headers: { 'Content-Type': 'multipart/form-data' },
       });
-      const fileUrl = res.data.fileUrl || res.data.url;
-      const fileName = res.data.fileName || res.data.originalFilename || file.name;
-      setLeconForm(prev => ({
-        ...prev,
-        fichierJointUrl: fileUrl,
-        fichierJointNom: fileName
-      }));
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Erreur lors du téléchargement du fichier');
+      if (res.data?.fileUrl) {
+        setLeconForm((prev) => ({
+          ...prev,
+          fichierJointUrl: res.data.fileUrl,
+          fichierJointNom: res.data.fileName || file.name,
+        }));
+      }
+    } catch {
+      alert('Échec du téléversement PDF.');
     } finally {
-      setUploadingFile(false);
+      setUploadingPdf(false);
     }
   };
 
-  const handleSaveLecon = async (e: React.FormEvent) => {
+  const handleAddLecon = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!targetModuleId) return;
-    setSaving(true);
+    if (!editingFormation) return;
+    setSavingLecon(true);
     try {
+      let moduleId = editingFormation.modules?.[0]?.id;
+      if (!moduleId) {
+        const modRes = await api.post<{ id: number }>('/expert/modules', {
+          titre: 'Programme du cours',
+          description: editingFormation.titre,
+          ordre: 1,
+          formationId: editingFormation.id,
+        });
+        moduleId = modRes.data.id;
+      }
+
+      const existingCount = (editingFormation.modules || []).reduce(
+        (acc, m) => acc + (m.lecons?.length || 0),
+        0
+      );
+
       await api.post('/expert/lecons', {
-        ...leconForm,
-        moduleId: targetModuleId
+        titre: leconForm.titre.trim(),
+        contenu: leconForm.contenu.trim(),
+        tutorielVideoUrl: leconForm.tutorielVideoUrl.trim() || null,
+        typeContenu: leconForm.tutorielVideoUrl.trim() ? 'VIDEO' : 'TEXTE',
+        ordre: existingCount + 1,
+        dureeEstimee: Number(leconForm.dureeEstimee) || 10,
+        fichierJointUrl: leconForm.fichierJointUrl || null,
+        fichierJointNom: leconForm.fichierJointNom || null,
+        moduleId,
       });
-      setShowLeconModal(false);
-      loadData();
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Erreur lors de l'ajout de la leçon");
+
+      setLeconForm({
+        titre: '',
+        tutorielVideoUrl: '',
+        contenu: '',
+        dureeEstimee: 10,
+        fichierJointUrl: '',
+        fichierJointNom: '',
+      });
+      setShowAddLecon(false);
+      await loadData();
+      showToast('Chapitre ajouté et visible sur la vitrine.');
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        "Erreur lors de l'ajout du chapitre.";
+      alert(msg);
     } finally {
-      setSaving(false);
+      setSavingLecon(false);
+    }
+  };
+
+  const handleDeleteLecon = async (leconId: number) => {
+    if (!window.confirm('Supprimer ce chapitre ?')) return;
+    try {
+      await api.delete(`/expert/lecons/${leconId}`);
+      await loadData();
+      showToast('Chapitre supprimé.');
+    } catch {
+      alert('Erreur lors de la suppression.');
     }
   };
 
@@ -271,596 +342,611 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({ defaul
     e.preventDefault();
     setSavingAlert(true);
     try {
-      await api.post('/alertes', alertForm);
+      await api.post('/alertes', {
+        titre: alertForm.titre.trim(),
+        message: alertForm.message.trim(),
+        type: alertForm.type,
+        niveau: alertForm.niveau,
+        cultureId: alertForm.cultureId ? Number(alertForm.cultureId) : null,
+      });
       setShowAlertModal(false);
       setAlertForm({
         titre: '',
         message: '',
         type: 'PARASITE',
         niveau: 'ATTENTION',
-        cultureId: undefined
+        cultureId: '',
       });
-      loadData();
-      alert('Alerte agricole diffusée aux maraîchers avec succès !');
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Erreur lors de la publication de l'alerte");
+      await loadData();
+      showToast('Alerte diffusée sur la vitrine.');
+    } catch {
+      alert("Erreur lors de la publication de l'alerte.");
     } finally {
       setSavingAlert(false);
     }
   };
 
-  const handleDeleteLecon = async (leconId: number) => {
-    if (!window.confirm('Supprimer cette leçon ?')) return;
-    try {
-      await api.delete(`/expert/lecons/${leconId}`);
-      loadData();
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Erreur lors de la suppression');
-    }
-  };
-
-  if (loading) {
+  if (loading || !stats) {
     return (
-      <div className="py-20 flex justify-center items-center">
-        <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+      <div className="py-24 flex justify-center items-center">
+        <div className="w-10 h-10 border-4 border-[#08341d] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
+  const allEditorLecons = editingFormation
+    ? (editingFormation.modules || []).flatMap((m) => m.lecons || [])
+    : [];
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Tab 0: Tableau de Bord (Accès rapide & minimaliste) */}
+    <div className="max-w-7xl mx-auto px-5 sm:px-8 py-7 space-y-6">
+      {toast && (
+        <div className="fixed top-20 right-6 z-50 bg-[#08341d] text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 text-xs font-bold">
+          <CheckCircle2 className="w-4 h-4 text-emerald-300" />
+          <span>{toast}</span>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* TAB 1 : VUE D'ENSEMBLE                                       */}
+      {/* ============================================================ */}
       {activeTab === 'dashboard' && (
-        <div className="space-y-8">
-          {/* Header Banner */}
-          <div className="bg-gradient-to-r from-emerald-800 to-teal-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-emerald-700/80 text-xs font-bold text-emerald-200">
-                <ShieldCheck className="w-4 h-4 text-emerald-300" />
-                <span>Espace Réservé • Expert Agronome & Formateur</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-black">
-                Bonjour, {user?.prenom} {user?.nom}
-              </h1>
-              <p className="text-xs sm:text-sm text-emerald-100 max-w-2xl">
-                {user?.profilExpert?.specialite || 'Formateur agréé de Casa AgriSchool'}
-                {user?.profilExpert?.organisme ? ` — ${user.profilExpert.organisme}` : ''}
-              </p>
-            </div>
-
-            <button
-              onClick={openNewFormationModal}
-              className="inline-flex items-center space-x-2 px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs shadow-lg transition-all self-start md:self-auto cursor-pointer"
+        <div className="space-y-6 animate-fade-up">
+          {/* 4 KPI Cards style FabLab (1ère verte, 3 blanches) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <Link
+              to="/expert/formations"
+              className="rounded-2xl bg-gradient-to-br from-[#08341d] to-[#146c3e] text-white p-6 shadow-sm hover:shadow-md transition-all"
             >
-              <Plus className="w-4 h-4" />
-              <span>Créer une nouvelle formation</span>
-            </button>
+              <p className="text-xs font-semibold text-emerald-100/90">Mes formations</p>
+              <p className="text-3xl font-extrabold mt-2 tabular-nums">{stats.totalFormations}</p>
+            </Link>
+
+            <Link
+              to="/expert/formations"
+              className="rounded-2xl bg-white border border-slate-200/70 p-6 hover:border-emerald-300 transition-all"
+            >
+              <p className="text-xs font-semibold text-slate-500">Chapitres / Leçons</p>
+              <p className="text-3xl font-extrabold text-slate-900 mt-2 tabular-nums">
+                {stats.totalLecons}
+              </p>
+            </Link>
+
+            <Link
+              to="/expert/apprenants"
+              className="rounded-2xl bg-white border border-slate-200/70 p-6 hover:border-emerald-300 transition-all"
+            >
+              <p className="text-xs font-semibold text-slate-500">Apprenants</p>
+              <p className="text-3xl font-extrabold text-slate-900 mt-2 tabular-nums">
+                {stats.totalApprenants}
+              </p>
+            </Link>
+
+            <Link
+              to="/expert/apprenants"
+              className="rounded-2xl bg-white border border-slate-200/70 p-6 hover:border-emerald-300 transition-all"
+            >
+              <p className="text-xs font-semibold text-slate-500">Certifiés</p>
+              <p className="text-3xl font-extrabold text-slate-900 mt-2 tabular-nums">
+                {stats.totalTermines}
+              </p>
+            </Link>
           </div>
 
-          {/* KPI Cards (Inspirées Accusoft Image 1, 2 & 3 avec 4ème carte en dégradé plein) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            {/* Card 1 */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs flex items-center justify-between hover:shadow-md transition-shadow">
-              <div>
-                <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider block">Mes Formations</span>
-                <div className="text-3xl font-black text-slate-900 mt-1">{stats?.totalFormations || 0}</div>
-                <span className="text-xs text-emerald-600 font-bold mt-0.5 inline-block">Formations actives</span>
-              </div>
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs">
-                <BookOpen className="w-6 h-6" />
-              </div>
-            </div>
-
-            {/* Card 2 */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs flex items-center justify-between hover:shadow-md transition-shadow">
-              <div>
-                <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider block">Leçons Pédagogiques</span>
-                <div className="text-3xl font-black text-slate-900 mt-1">{stats?.totalLecons || 0}</div>
-                <span className="text-xs text-blue-600 font-bold mt-0.5 inline-block">Avec quiz obligatoires</span>
-              </div>
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 shadow-2xs">
-                <FileText className="w-6 h-6" />
-              </div>
-            </div>
-
-            {/* Card 3 */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs flex items-center justify-between hover:shadow-md transition-shadow">
-              <div>
-                <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider block">Maraîchers Inscrits</span>
-                <div className="text-3xl font-black text-slate-900 mt-1">{stats?.totalApprenants || 0}</div>
-                <span className="text-xs text-amber-600 font-bold mt-0.5 inline-block">En cours d'apprentissage</span>
-              </div>
-              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 shadow-2xs">
-                <Users className="w-6 h-6" />
-              </div>
-            </div>
-
-            {/* Card 4 (Carte Pleine en Dégradé style Accusoft Image 3) */}
-            <div className="bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 p-5 rounded-2xl text-white shadow-lg shadow-emerald-800/20 flex items-center justify-between hover:scale-[1.02] transition-transform">
-              <div>
-                <span className="text-[11px] font-extrabold text-emerald-200 uppercase tracking-wider block">Certifications</span>
-                <div className="text-3xl font-black text-white mt-1">{stats?.totalTermines || 0}</div>
-                <span className="text-xs text-emerald-100 font-medium mt-0.5 inline-block">100% complétées</span>
-              </div>
-              <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-xs text-white flex items-center justify-center shrink-0 shadow-inner">
-                <Award className="w-6 h-6 text-amber-300" />
-              </div>
-            </div>
-          </div>
-
-          {/* Grille Principale 2 Colonnes (Inspirée Accusoft : Recent Projects + New Customers) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Colonne Gauche : Formations Récentes (Style Recent Projects Accusoft Image 3) */}
-            <div className="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200/90 shadow-xs flex flex-col justify-between space-y-4">
-              <div>
-                <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                  <div>
-                    <h2 className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-emerald-600" />
-                      <span>Formations & Cours Récents</span>
-                    </h2>
-                    <p className="text-xs text-slate-400 mt-0.5">Derniers modules et cours conçus pour les maraîchers</p>
-                  </div>
-                  <Link
-                    to="/expert/formations"
-                    className="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs transition-colors flex items-center space-x-1"
-                  >
-                    <span>Voir tout</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-
-                {formations.length === 0 ? (
-                  <div className="py-12 text-center text-slate-400 text-xs italic">
-                    Aucune formation créée pour l'instant.
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto mt-3">
-                    <table className="w-full text-left text-xs">
-                      <thead className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 border-b border-slate-100">
-                        <tr>
-                          <th className="pb-2.5 font-bold">Formation</th>
-                          <th className="pb-2.5 font-bold">Filière</th>
-                          <th className="pb-2.5 font-bold">Statut</th>
-                          <th className="pb-2.5 font-bold text-right">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {formations.slice(0, 4).map(f => (
-                          <tr key={f.id} className="hover:bg-slate-50/60 transition-colors">
-                            <td className="py-3 pr-2">
-                              <div className="font-bold text-slate-900 truncate max-w-[200px]">{f.titre}</div>
-                              <div className="text-[10px] text-slate-400">{f.modules?.length || 0} module(s) • {f.niveau}</div>
-                            </td>
-                            <td className="py-3 px-2">
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                                {f.culture?.nom || 'Maraîchage'}
-                              </span>
-                            </td>
-                            <td className="py-3 px-2">
-                              <span className="inline-flex items-center space-x-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                <span>Publiée</span>
-                              </span>
-                            </td>
-                            <td className="py-3 pl-2 text-right">
-                              <Link
-                                to={`/expert/formations/quiz?formationId=${f.id}`}
-                                className="px-2.5 py-1 bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold rounded-lg text-[11px] shadow-2xs transition-colors inline-flex items-center space-x-1"
-                              >
-                                <Award className="w-3 h-3" />
-                                <span>Quiz</span>
-                              </Link>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                <span>{formations.length} formation(s) publiée(s) au catalogue</span>
-                <Link to="/expert/formations" className="text-emerald-700 font-bold hover:underline">
-                  Gérer l'arborescence complète →
-                </Link>
-              </div>
-            </div>
-
-            {/* Colonne Droite : Derniers Apprenants Inscrits (Style New Customers Accusoft Image 3) */}
-            <div className="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200/90 shadow-xs flex flex-col justify-between space-y-4">
-              <div>
-                <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                  <div>
-                    <h2 className="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
-                      <Users className="w-4 h-4 text-blue-600" />
-                      <span>Derniers Apprenants</span>
-                    </h2>
-                    <p className="text-xs text-slate-400 mt-0.5">Producteurs inscrits à vos parcours</p>
-                  </div>
-                  <Link
-                    to="/expert/apprenants"
-                    className="px-3.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-xs transition-colors flex items-center space-x-1"
-                  >
-                    <span>Voir tout</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-
-                {apprenants.length === 0 ? (
-                  <div className="py-12 text-center text-slate-400 text-xs italic">
-                    Aucun apprenant inscrit pour le moment.
-                  </div>
-                ) : (
-                  <div className="space-y-3 mt-3">
-                    {apprenants.slice(0, 4).map((a, idx) => {
-                      const colors = [
-                        'from-emerald-500 to-teal-500',
-                        'from-blue-500 to-indigo-500',
-                        'from-amber-500 to-orange-500',
-                        'from-purple-500 to-pink-500'
-                      ];
-                      const avatarColor = colors[idx % colors.length];
-
-                      return (
-                        <div key={a.id} className="p-3 bg-slate-50/70 hover:bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between space-x-3 transition-colors">
-                          <div className="flex items-center space-x-3 min-w-0">
-                            <div className={`w-9 h-9 rounded-full bg-gradient-to-tr ${avatarColor} text-white flex items-center justify-center font-black text-xs shrink-0 shadow-2xs`}>
-                              {a.prenom?.[0] || 'M'}{a.nom?.[0] || 'P'}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="font-black text-slate-900 text-xs truncate">
-                                {a.prenom} {a.nom}
-                              </div>
-                              <div className="text-[10px] text-slate-400 truncate max-w-[150px]">
-                                {a.formationTitre}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="text-right shrink-0">
-                            <span className="text-[11px] font-black text-slate-800 block">
-                              {a.pourcentage}%
-                            </span>
-                            <div className="w-16 h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
-                              <div
-                                className="h-full bg-emerald-500 rounded-full transition-all"
-                                style={{ width: `${a.pourcentage}%` }}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                <span>{apprenants.length} apprenant(s) en formation</span>
-                <Link to="/expert/apprenants" className="text-blue-700 font-bold hover:underline">
-                  Suivi détaillé →
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          {/* Section Raccourcis Complémentaires (Quiz 70% & Alertes) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
-            {/* Bannière Quiz Pédagogique */}
-            <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
-              <div className="space-y-1.5">
-                <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-200/80 text-amber-950">
-                  <Award className="w-3.5 h-3.5 text-amber-800" />
-                  <span>Validation séquentielle • Seuil 70%</span>
-                </div>
-                <h3 className="text-base font-black text-amber-950">
-                  Générateur de Quiz Pédagogiques
-                </h3>
-                <p className="text-xs text-amber-900/80 max-w-md leading-relaxed">
-                  Configurez des QCM chronométrés pour chaque leçon. L'obtention de 70% débloque automatiquement les leçons et modules suivants pour le maraîcher.
-                </p>
-              </div>
-
-              <Link
-                to="/expert/formations/quiz"
-                className="px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs shadow-sm transition-all whitespace-nowrap self-start sm:self-auto"
-              >
-                Accéder aux Quiz →
-              </Link>
-            </div>
-
-            {/* Bannière Alertes & Forum */}
-            <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200/80 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
-              <div className="space-y-1.5">
-                <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-200/80 text-emerald-950">
-                  <Bell className="w-3.5 h-3.5 text-emerald-800" />
-                  <span>Assistance & Urgences Maraîchères</span>
-                </div>
-                <h3 className="text-base font-black text-emerald-950">
-                  Alertes Phytosanitaires & Forum
-                </h3>
-                <p className="text-xs text-emerald-900/80 max-w-md leading-relaxed">
-                  Diffusez des recommandations urgentes (attaques de parasites, risques climatiques) ou répondez aux questions techniques posées par les producteurs.
-                </p>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-2 self-start sm:self-auto">
+            {/* Formations récentes */}
+            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/70 p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-extrabold text-slate-900">Mes formations</h2>
                 <Link
-                  to="/expert/alertes"
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-xs transition-all whitespace-nowrap text-center"
+                  to="/expert/formations"
+                  className="px-3 py-1 rounded-lg border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-700"
                 >
-                  Publier Alerte
-                </Link>
-                <Link
-                  to="/expert/forum"
-                  className="px-4 py-2 rounded-xl bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-xs transition-all whitespace-nowrap text-center"
-                >
-                  Forum ({expertQuestions.length})
+                  Catalogue →
                 </Link>
               </div>
+
+              <div className="divide-y divide-slate-100">
+                {formations.slice(0, 5).map((f) => (
+                  <div
+                    key={f.id}
+                    className="py-3.5 flex items-center justify-between gap-4 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900 truncate">{f.titre}</p>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        {getCourseTag(f)} · {(f.prixFcfa || 1500).toLocaleString('fr-FR')} FCFA
+                      </p>
+                    </div>
+                    <Link
+                      to={`/expert/formations/quiz?formationId=${f.id}`}
+                      className="px-3 py-1.5 rounded-lg bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d] text-xs font-bold shrink-0"
+                    >
+                      Quiz
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Derniers apprenants */}
+            <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/70 p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-extrabold text-slate-900">Apprenants récents</h2>
+                <Link
+                  to="/expert/apprenants"
+                  className="px-3 py-1 rounded-lg border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-700"
+                >
+                  Tout voir →
+                </Link>
+              </div>
+
+              {apprenants.length === 0 ? (
+                <p className="py-10 text-center text-xs text-slate-400">
+                  Aucun apprenant inscrit pour le moment.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {apprenants.slice(0, 5).map((a) => (
+                    <div
+                      key={a.id}
+                      className="py-3 flex items-center justify-between gap-3 text-sm"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900 truncate">
+                          {a.prenom} {a.nom}
+                        </p>
+                        <p className="text-xs text-slate-400 truncate">{a.formationTitre}</p>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-md bg-[#f4faf6] text-[#08341d] text-xs font-extrabold tabular-nums">
+                        {a.pourcentage}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* Tab 1: Mes Formations & Cours (Page dédiée avec structure complète) */}
-      {activeTab === 'formations' && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-            <div>
-              <h2 className="text-xl font-black text-slate-900">Mes Formations & Cours</h2>
-              <p className="text-xs text-slate-500 mt-1">
-                Structurez vos modules et leçons, joignez des supports de cours (PDF téléchargeables) et configurez les quiz d'évaluation.
-              </p>
-            </div>
+      {/* ============================================================ */}
+      {/* TAB 2 : MES FORMATIONS (Grille photo + Éditeur style FabLab) */}
+      {/* ============================================================ */}
+      {activeTab === 'formations' && !editorOpen && (
+        <div className="space-y-6 animate-fade-up">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+              Catalogue de mes formations ({formations.length})
+            </h2>
             <button
-              onClick={openNewFormationModal}
-              className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-all self-start sm:self-auto cursor-pointer shrink-0"
+              type="button"
+              onClick={openNewFormation}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Nouvelle Formation</span>
+              <span>Nouvelle formation</span>
             </button>
           </div>
-          {formations.length === 0 ? (
-            <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-sm space-y-4">
-              <BookOpen className="w-12 h-12 text-slate-300 mx-auto" />
-              <h3 className="text-base font-bold text-slate-800">Vous n'avez pas encore créé de formation</h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Partagez votre expertise avec les maraîchers de Casamance en concevant des formations techniques accompagnées de quiz de validation.
-              </p>
-              <button
-                onClick={openNewFormationModal}
-                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-colors"
-              >
-                Créer ma première formation
-              </button>
-            </div>
-          ) : (
-            formations.map(f => (
-              <div key={f.id} className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden space-y-4 p-6">
-                {/* Formation Header Bar */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-                  <div className="flex items-start space-x-4">
-                    <img
-                      src={f.imageUrl || 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=200'}
-                      alt={f.titre}
-                      className="w-16 h-16 rounded-2xl object-cover shrink-0 border border-slate-200"
-                    />
-                    <div className="space-y-1">
-                      <div className="flex items-center space-x-2">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                          {f.culture?.nom || 'Maraîchage'}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
-                          {f.niveau}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-50 text-green-700">
-                          {f.statut}
-                        </span>
-                      </div>
-                      <h3 className="text-lg font-black text-slate-900">{f.titre}</h3>
-                      <p className="text-xs text-slate-500 line-clamp-1">{f.description}</p>
-                    </div>
-                  </div>
 
-                  <div className="flex items-center space-x-2 shrink-0">
-                    <Link
-                      to={`/expert/formations/quiz?formationId=${f.id}`}
-                      className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs transition-colors flex items-center space-x-1"
-                    >
-                      <Award className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Gérer Quiz</span>
-                    </Link>
-                    <Link
-                      to={`/formations/${f.id}`}
-                      className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors flex items-center space-x-1"
-                    >
-                      <span>Aperçu apprenant</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                    <button
-                      onClick={() => openNewModuleModal(f.id)}
-                      className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs transition-colors flex items-center space-x-1"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Ajouter Module</span>
-                    </button>
-                    <button
-                      onClick={() => openEditFormationModal(f)}
-                      className="p-2 text-slate-400 hover:text-emerald-700 rounded-xl hover:bg-slate-50 transition-colors"
-                      title="Modifier"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteFormation(f.id, f.titre)}
-                      className="p-2 text-slate-400 hover:text-red-700 rounded-xl hover:bg-red-50 transition-colors"
-                      title="Supprimer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {formations.map((f) => (
+              <article
+                key={f.id}
+                onClick={() => openEditFormation(f)}
+                className="group bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col"
+              >
+                <div className="relative h-44 bg-[#08341d] overflow-hidden">
+                  <img
+                    src={getCourseVisual(f)}
+                    alt={f.titre}
+                    loading="lazy"
+                    className="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#08341d]/85 via-[#08341d]/25 to-transparent" />
+                  <span className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-bold">
+                    {getCourseTag(f)}
+                  </span>
                 </div>
 
-                {/* Modules & Lessons tree */}
-                <div className="space-y-4 pt-2">
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    Structure du cours ({f.modules?.length || 0} modules)
-                  </h4>
+                <div className="p-5 flex items-center justify-between gap-4 flex-1">
+                  <h3 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2 group-hover:text-emerald-800 transition-colors">
+                    {f.titre}
+                  </h3>
+                  <span className="text-sm font-extrabold text-[#08341d] shrink-0 tabular-nums">
+                    {(f.prixFcfa || 1500).toLocaleString('fr-FR')} FCFA
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
 
-                  {f.modules && f.modules.length > 0 ? (
-                    f.modules.map(m => (
-                      <div key={m.id} className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-2">
-                            <Layers className="w-4 h-4 text-emerald-600" />
-                            <span className="text-xs font-bold text-slate-800">{m.titre}</span>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            <button
-                              onClick={() => openNewLeconModal(m.id)}
-                              className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 flex items-center space-x-1"
-                            >
-                              <Plus className="w-3 h-3" />
-                              <span>Ajouter Leçon</span>
-                            </button>
-                            <button
-                              onClick={() => handleDeleteModule(m.id)}
-                              className="text-slate-400 hover:text-red-600 p-1"
-                              title="Supprimer ce module"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </button>
-                          </div>
-                        </div>
+      {/* ÉDITEUR INLINE DE FORMATION (Exact style FabLab Image 6 — 100 % synchro vitrine) */}
+      {activeTab === 'formations' && editorOpen && (
+        <div className="space-y-6 animate-fade-up">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setEditorOpen(false)}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Retour au catalogue</span>
+            </button>
 
-                        {/* Lessons in module */}
-                        <div className="space-y-1.5 pl-4 border-l-2 border-slate-200">
-                          {m.lecons && m.lecons.length > 0 ? (
-                            m.lecons.map(l => (
-                              <div key={l.id} className="flex items-center justify-between p-2.5 bg-white rounded-xl border border-slate-200 text-xs">
-                                <div className="flex items-center space-x-2">
-                                  <FileText className="w-3.5 h-3.5 text-slate-400" />
-                                  <span className="font-semibold text-slate-800">{l.titre}</span>
-                                  <span className="text-[10px] text-slate-400">({l.dureeEstimee} min)</span>
-                                </div>
+            <div className="flex items-center gap-2">
+              {editingFormation && (
+                <>
+                  <Link
+                    to={`/formations/${editingFormation.codePublic || editingFormation.id}`}
+                    target="_blank"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-700"
+                  >
+                    <span>Voir sur la vitrine</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteFormation(editingFormation.id)}
+                    className="px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 cursor-pointer"
+                  >
+                    Supprimer
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
 
-                                <div className="flex items-center space-x-2">
-                                  {l.quiz ? (
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 flex items-center space-x-1">
-                                      <Award className="w-3 h-3 text-amber-600" />
-                                      <span>Quiz ({l.quiz.questions?.length || 0} Q • {l.quiz.scoreMinimum}%)</span>
-                                    </span>
-                                  ) : (
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">
-                                      Sans quiz (à ajouter)
-                                    </span>
-                                  )}
+          {/* Carte formulaire principal */}
+          <form
+            onSubmit={handleSaveFormation}
+            className="bg-white rounded-2xl border border-slate-200/70 p-6 sm:p-8 space-y-5"
+          >
+            <h2 className="text-lg font-extrabold text-slate-900">
+              {editingFormation ? 'Modifier la formation' : 'Nouvelle formation'}
+            </h2>
 
-                                  <Link
-                                    to={`/expert/formations/quiz?formationId=${f.id}&leconId=${l.id}`}
-                                    className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-amber-950 transition-colors flex items-center space-x-1 shadow-xs"
-                                  >
-                                    <Award className="w-3 h-3" />
-                                    <span>{l.quiz ? 'Gérer Quiz' : 'Créer Quiz'}</span>
-                                  </Link>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Titre *</label>
+                <input
+                  type="text"
+                  required
+                  value={formationForm.titre}
+                  onChange={(e) => setFormationForm({ ...formationForm, titre: e.target.value })}
+                  placeholder="Ex: Itinéraire technique de la Tomate"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-700 outline-none"
+                />
+              </div>
 
-                                  <button
-                                    onClick={() => handleDeleteLecon(l.id)}
-                                    className="text-slate-400 hover:text-red-600 p-1"
-                                    title="Supprimer cette leçon"
-                                  >
-                                    <Trash2 className="w-3 h-3" />
-                                  </button>
-                                </div>
-                              </div>
-                            ))
-                          ) : (
-                            <div className="text-[11px] text-slate-400 italic py-1">
-                              Aucune leçon dans ce module. Cliquez sur "Ajouter Leçon" pour en créer une.
-                            </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Culture / Catégorie
+                </label>
+                <select
+                  value={formationForm.cultureId}
+                  onChange={(e) =>
+                    setFormationForm({ ...formationForm, cultureId: e.target.value })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-emerald-700 outline-none"
+                >
+                  <option value="">Maraîchage général</option>
+                  {cultures.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nom}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Niveau</label>
+                <select
+                  value={formationForm.niveau}
+                  onChange={(e) =>
+                    setFormationForm({
+                      ...formationForm,
+                      niveau: e.target.value as 'DEBUTANT' | 'INTERMEDIAIRE' | 'AVANCE',
+                    })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+                >
+                  <option value="DEBUTANT">Débutant</option>
+                  <option value="INTERMEDIAIRE">Intermédiaire</option>
+                  <option value="AVANCE">Avancé</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Essai gratuit (jours)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={60}
+                  value={formationForm.dureeGratuiteJours}
+                  onChange={(e) =>
+                    setFormationForm({
+                      ...formationForm,
+                      dureeGratuiteJours: Number(e.target.value),
+                    })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Tarif (FCFA)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step={100}
+                  value={formationForm.prixFcfa}
+                  onChange={(e) =>
+                    setFormationForm({ ...formationForm, prixFcfa: Number(e.target.value) })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                Photo de couverture (vitrine)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={formationForm.imageUrl}
+                  onChange={(e) => setFormationForm({ ...formationForm, imageUrl: e.target.value })}
+                  placeholder="Lien image ou téléverser une photo"
+                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-700 outline-none"
+                />
+                <label className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d] border border-emerald-200 text-xs font-bold cursor-pointer shrink-0">
+                  <Upload className="w-4 h-4" />
+                  <span>{uploadingCover ? '...' : 'Photo'}</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleCoverUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Résumé *</label>
+              <textarea
+                rows={3}
+                required
+                value={formationForm.description}
+                onChange={(e) =>
+                  setFormationForm({ ...formationForm, description: e.target.value })
+                }
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-700 outline-none"
+              />
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-6 py-2.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {saving
+                  ? 'Enregistrement...'
+                  : editingFormation
+                  ? 'Enregistrer les modifications'
+                  : 'Créer et publier'}
+              </button>
+            </div>
+          </form>
+
+          {/* Chapitres / Leçons (synchronisés directement avec FormationDetailPage) */}
+          {editingFormation && (
+            <div className="bg-white rounded-2xl border border-slate-200/70 p-6 sm:p-8 space-y-5">
+              <div className="flex items-center justify-between gap-4">
+                <h3 className="text-base font-extrabold text-slate-900">
+                  Chapitres / Leçons ({allEditorLecons.length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowAddLecon((v) => !v)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-800 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Ajouter une leçon</span>
+                </button>
+              </div>
+
+              {showAddLecon && (
+                <form
+                  onSubmit={handleAddLecon}
+                  className="p-5 rounded-2xl bg-[#f4faf6] border border-emerald-200/70 space-y-4"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input
+                      type="text"
+                      required
+                      value={leconForm.titre}
+                      onChange={(e) => setLeconForm({ ...leconForm, titre: e.target.value })}
+                      placeholder="Titre du chapitre *"
+                      className="sm:col-span-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm"
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      value={leconForm.dureeEstimee}
+                      onChange={(e) =>
+                        setLeconForm({ ...leconForm, dureeEstimee: Number(e.target.value) })
+                      }
+                      placeholder="Durée (min)"
+                      className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm"
+                    />
+                  </div>
+
+                  <input
+                    type="url"
+                    value={leconForm.tutorielVideoUrl}
+                    onChange={(e) =>
+                      setLeconForm({ ...leconForm, tutorielVideoUrl: e.target.value })
+                    }
+                    placeholder="Lien vidéo YouTube (ex: https://youtu.be/...)"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm"
+                  />
+
+                  <div className="flex items-center gap-3">
+                    <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-700 cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>
+                        {uploadingPdf
+                          ? 'Téléversement...'
+                          : leconForm.fichierJointNom || 'Joindre un support PDF'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="application/pdf"
+                        onChange={handlePdfUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  <textarea
+                    rows={3}
+                    value={leconForm.contenu}
+                    onChange={(e) => setLeconForm({ ...leconForm, contenu: e.target.value })}
+                    placeholder="Résumé / notes pédagogiques du chapitre..."
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm"
+                  />
+
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddLecon(false)}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 cursor-pointer"
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingLecon}
+                      className="px-5 py-2 rounded-xl bg-[#08341d] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                    >
+                      {savingLecon ? 'Ajout...' : 'Enregistrer le chapitre'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="space-y-2.5">
+                {allEditorLecons.map((lec, idx) => (
+                  <div
+                    key={lec.id}
+                    className="p-4 rounded-xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-4"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <span className="w-8 h-8 rounded-lg bg-[#f4faf6] text-[#08341d] text-xs font-extrabold flex items-center justify-center shrink-0">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-900 truncate">{lec.titre}</p>
+                        <div className="flex items-center gap-3 mt-0.5 text-xs text-slate-400">
+                          <span>{lec.dureeEstimee || 10} min</span>
+                          {lec.tutorielVideoUrl && (
+                            <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+                              <Video className="w-3 h-3" /> Vidéo
+                            </span>
+                          )}
+                          {lec.fichierJointUrl && (
+                            <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+                              <FileText className="w-3 h-3" /> PDF
+                            </span>
                           )}
                         </div>
                       </div>
-                    ))
-                  ) : (
-                    <div className="text-xs text-slate-400 italic py-2">
-                      Aucun module. Cliquez sur "Ajouter Module" ci-dessus pour structurer cette formation.
                     </div>
-                  )}
-                </div>
+
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to={`/expert/formations/quiz?formationId=${editingFormation.id}&leconId=${lec.id}`}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#f4faf6] hover:bg-emerald-100 text-[#08341d] text-xs font-bold"
+                      >
+                        <Award className="w-3.5 h-3.5" />
+                        <span>Quiz</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteLecon(lec.id)}
+                        className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        title="Supprimer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))
+            </div>
           )}
         </div>
       )}
 
-      {/* Tab 2: Suivi des Apprenants */}
+      {/* ============================================================ */}
+      {/* TAB 3 : APPRENANTS                                           */}
+      {/* ============================================================ */}
       {activeTab === 'apprenants' && (
-        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Apprenants Inscrits à vos Formations</h2>
-              <p className="text-xs text-slate-500">Suivez la progression en temps réel et le taux de réussite aux quiz.</p>
-            </div>
-          </div>
+        <div className="bg-white rounded-2xl border border-slate-200/70 p-6 sm:p-7 space-y-6 animate-fade-up">
+          <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+            Suivi des apprenants ({apprenants.length})
+          </h2>
 
           {apprenants.length === 0 ? (
-            <div className="py-12 text-center text-slate-400 text-xs">
-              Aucun apprenant n'a encore débuté vos formations.
-            </div>
+            <p className="py-12 text-center text-sm text-slate-400">
+              Aucun apprenant inscrit pour le moment.
+            </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 uppercase font-bold text-[10px] border-b border-slate-200">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   <tr>
-                    <th className="px-4 py-3">Apprenant</th>
-                    <th className="px-4 py-3">Contact</th>
-                    <th className="px-4 py-3">Localisation</th>
-                    <th className="px-4 py-3">Formation suivie</th>
-                    <th className="px-4 py-3">Progression</th>
-                    <th className="px-4 py-3">Statut</th>
-                    <th className="px-4 py-3">Débutée le</th>
+                    <th className="py-3 pr-4">Apprenant</th>
+                    <th className="py-3 px-4">Formation</th>
+                    <th className="py-3 px-4">Progression</th>
+                    <th className="py-3 pl-4 text-right">Statut</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {apprenants.map(a => (
-                    <tr key={a.id} className="hover:bg-slate-50/80">
-                      <td className="px-4 py-3 font-bold text-slate-900">
-                        {a.prenom} {a.nom}
+                  {apprenants.map((a) => (
+                    <tr key={a.id} className="hover:bg-[#f9fcfa]">
+                      <td className="py-4 pr-4">
+                        <p className="font-bold text-slate-900">
+                          {a.prenom} {a.nom}
+                        </p>
+                        <p className="text-xs text-slate-400">{a.email}</p>
                       </td>
-                      <td className="px-4 py-3 text-slate-600">
-                        <div>{a.email}</div>
-                        <div className="text-[11px] text-slate-400">{a.telephone}</div>
+                      <td className="py-4 px-4 text-slate-700 font-medium">{a.formationTitre}</td>
+                      <td className="py-4 px-4 font-extrabold text-[#08341d] tabular-nums">
+                        {a.pourcentage}%
                       </td>
-                      <td className="px-4 py-3 text-slate-600">{a.localisation || '-'}</td>
-                      <td className="px-4 py-3 font-semibold text-emerald-800">
-                        {a.formationTitre}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center space-x-2">
-                          <div className="w-24 h-2 bg-slate-200 rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-emerald-500 rounded-full"
-                              style={{ width: `${a.pourcentage}%` }}
-                            ></div>
-                          </div>
-                          <span className="font-bold text-slate-700">{a.pourcentage}%</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          a.statut === 'TERMINEE'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}>
-                          {a.statut === 'TERMINEE' ? 'Complétée' : 'En cours'}
+                      <td className="py-4 pl-4 text-right">
+                        <span
+                          className={`px-2.5 py-1 rounded-md text-xs font-bold ${
+                            a.statut === 'TERMINEE'
+                              ? 'bg-emerald-50 text-emerald-800'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {a.statut === 'TERMINEE' ? 'Certifié' : 'En cours'}
                         </span>
-                      </td>
-                      <td className="px-4 py-3 text-slate-500">
-                        {a.dateDebut ? new Date(a.dateDebut).toLocaleDateString() : '-'}
                       </td>
                     </tr>
                   ))}
@@ -871,459 +957,195 @@ export const ExpertDashboardPage: React.FC<ExpertDashboardPageProps> = ({ defaul
         </div>
       )}
 
-      {/* Tab 3: Alertes Agricoles Expert */}
+      {/* ============================================================ */}
+      {/* TAB 4 : ALERTES AGRICOLES                                    */}
+      {/* ============================================================ */}
       {activeTab === 'alertes' && (
-        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Diffusion d'Alertes Maraîchères</h2>
-              <p className="text-xs text-slate-500">
-                En tant qu'expert, publiez des alertes phytosanitaires, climatiques ou conseils urgents envoyés directement aux maraîchers.
-              </p>
-            </div>
+        <div className="bg-white rounded-2xl border border-slate-200/70 p-6 sm:p-7 space-y-6 animate-fade-up">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+              Alertes diffusées ({expertAlertes.length})
+            </h2>
             <button
-              onClick={() => {
-                setAlertForm({
-                  titre: '',
-                  message: '',
-                  type: 'PARASITE',
-                  niveau: 'ATTENTION',
-                  cultureId: cultures.length > 0 ? cultures[0].id : undefined
-                });
-                setShowAlertModal(true);
-              }}
-              className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-bold text-xs shadow-sm flex items-center space-x-1.5 transition-colors self-start sm:self-auto cursor-pointer"
+              type="button"
+              onClick={() => setShowAlertModal(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#08341d] hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Publier une alerte agricole</span>
+              <span>Nouvelle alerte</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {expertAlertes.map(a => (
-              <div key={a.id} className="p-5 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                    a.niveau === 'URGENCE' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
-                  }`}>
-                    {a.niveau}
-                  </span>
-                  <span className="text-[11px] text-slate-400">
-                    {new Date(a.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-                <h3 className="font-bold text-sm text-slate-900">{a.titre}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">{a.message}</p>
-                {a.culture && (
-                  <span className="inline-block mt-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded">
-                    Filière : {a.culture.nom}
-                  </span>
-                )}
-              </div>
-            ))}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <tr>
+                  <th className="py-3 pr-4">Alerte</th>
+                  <th className="py-3 px-4">Culture</th>
+                  <th className="py-3 pl-4 text-right">Niveau</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {expertAlertes.map((a) => (
+                  <tr key={a.id} className="hover:bg-[#f9fcfa]">
+                    <td className="py-4 pr-4">
+                      <p className="font-bold text-slate-900">{a.titre}</p>
+                      <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">{a.message}</p>
+                    </td>
+                    <td className="py-4 px-4">
+                      <span className="px-2.5 py-1 rounded-md bg-[#f4faf6] text-[#08341d] text-xs font-semibold">
+                        {a.culture?.nom || 'Général'}
+                      </span>
+                    </td>
+                    <td className="py-4 pl-4 text-right">
+                      <span
+                        className={`px-2.5 py-1 rounded-md text-xs font-bold ${
+                          a.niveau === 'URGENCE'
+                            ? 'bg-rose-50 text-rose-700'
+                            : a.niveau === 'ATTENTION'
+                            ? 'bg-amber-50 text-amber-800'
+                            : 'bg-emerald-50 text-emerald-800'
+                        }`}
+                      >
+                        {a.niveau}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
 
-      {/* Tab 4: Forum & Questions des Maraîchers */}
+      {/* ============================================================ */}
+      {/* TAB 5 : FORUM                                                */}
+      {/* ============================================================ */}
       {activeTab === 'forum' && (
-        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-6">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Questions des Producteurs en Casamance</h2>
-            <p className="text-xs text-slate-500">
-              Apportez votre expertise technique, validez des solutions et guidez les agriculteurs.
-            </p>
-          </div>
+        <div className="bg-white rounded-2xl border border-slate-200/70 p-6 sm:p-7 space-y-6 animate-fade-up">
+          <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+            Questions de la communauté ({expertQuestions.length})
+          </h2>
 
-          <div className="space-y-4">
-            {expertQuestions.map(q => (
-              <div key={q.id} className="p-5 rounded-2xl border border-slate-200 hover:border-emerald-300 transition-colors bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1.5 flex-1">
-                  <div className="flex items-center space-x-2">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                      {q.categorie?.nom || 'Général'}
-                    </span>
-                    {q.culture && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
-                        {q.culture.nom}
-                      </span>
-                    )}
-                    {q.statut === 'RESOLUE' && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800">
-                        Résolue
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="font-black text-sm text-slate-900 hover:text-emerald-700">
-                    <Link to={`/expert/forum/questions/${q.id}`}>{q.titre}</Link>
-                  </h3>
-                  <p className="text-xs text-slate-500 line-clamp-1">{q.contenu}</p>
-                </div>
-
-                <div className="flex items-center space-x-3 shrink-0">
-                  <div className="text-right text-xs text-slate-500">
-                    <div className="font-bold text-slate-800">{q.reponses?.length || 0} réponse(s)</div>
-                    <div className="text-[10px] text-slate-400">{q.vues || 0} vue(s)</div>
-                  </div>
-                  <Link
-                    to={`/expert/forum/questions/${q.id}`}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-colors shadow-xs"
-                  >
-                    Répondre en Expert
-                  </Link>
-                </div>
-              </div>
-            ))}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <tr>
+                  <th className="py-3 pr-4">Sujet</th>
+                  <th className="py-3 px-4">Réponses</th>
+                  <th className="py-3 pl-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {expertQuestions.map((q) => (
+                  <tr key={q.id} className="hover:bg-[#f9fcfa]">
+                    <td className="py-4 pr-4 font-bold text-slate-900">{q.titre}</td>
+                    <td className="py-4 px-4 text-slate-600 tabular-nums">
+                      {q.reponses?.length || 0}
+                    </td>
+                    <td className="py-4 pl-4 text-right">
+                      <Link
+                        to={`/forum/questions/${q.id}`}
+                        className="px-3.5 py-1.5 rounded-lg border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-700"
+                      >
+                        Répondre →
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
 
-      {/* Modal Formation */}
-      {showFormationModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-5">
-            <h3 className="text-xl font-bold text-slate-900">
-              {editFormationId ? 'Modifier la formation' : 'Nouvelle Formation Expert'}
-            </h3>
-
-            <form onSubmit={handleSaveFormation} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Titre de la formation *</label>
-                <input
-                  type="text"
-                  required
-                  value={formationForm.titre}
-                  onChange={e => setFormationForm({ ...formationForm, titre: e.target.value })}
-                  placeholder="ex: Maîtrise de l'irrigation goutte-à-goutte"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Description *</label>
-                <textarea
-                  rows={3}
-                  required
-                  value={formationForm.description}
-                  onChange={e => setFormationForm({ ...formationForm, description: e.target.value })}
-                  placeholder="Objectifs et compétences cibles..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Filière / Culture</label>
-                  <select
-                    value={formationForm.cultureId || ''}
-                    onChange={e => setFormationForm({ ...formationForm, cultureId: e.target.value ? Number(e.target.value) : undefined })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
-                  >
-                    <option value="">Général / Polyvalence</option>
-                    {cultures.map(c => (
-                      <option key={c.id} value={c.id}>{c.nom}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Niveau</label>
-                  <select
-                    value={formationForm.niveau}
-                    onChange={e => setFormationForm({ ...formationForm, niveau: e.target.value as any })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
-                  >
-                    <option value="DEBUTANT">🌱 Débutant</option>
-                    <option value="INTERMEDIAIRE">🌿 Intermédiaire</option>
-                    <option value="AVANCE">🌳 Avancé</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">URL Image d'illustration</label>
-                <input
-                  type="text"
-                  value={formationForm.imageUrl}
-                  onChange={e => setFormationForm({ ...formationForm, imageUrl: e.target.value })}
-                  placeholder="https://images.unsplash.com/..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
-              <div className="flex items-center justify-end space-x-3 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setShowFormationModal(false)}
-                  className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-xs font-bold"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-colors"
-                >
-                  {saving ? 'Enregistrement...' : editFormationId ? 'Mettre à jour' : 'Publier la formation'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Module */}
-      {showModuleModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4">
-            <h3 className="text-lg font-bold text-slate-900">Ajouter un module</h3>
-            <form onSubmit={handleSaveModule} className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Titre du module *</label>
-                <input
-                  type="text"
-                  required
-                  value={moduleForm.titre}
-                  onChange={e => setModuleForm({ ...moduleForm, titre: e.target.value })}
-                  placeholder="ex: Module 1 : Préparation du sol"
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Description</label>
-                <textarea
-                  rows={2}
-                  value={moduleForm.description}
-                  onChange={e => setModuleForm({ ...moduleForm, description: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Ordre</label>
-                <input
-                  type="number"
-                  min="1"
-                  value={moduleForm.ordre}
-                  onChange={e => setModuleForm({ ...moduleForm, ordre: parseInt(e.target.value) || 1 })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
-                />
-              </div>
-              <div className="flex justify-end space-x-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowModuleModal(false)}
-                  className="px-3 py-1.5 rounded-lg text-slate-600 text-xs font-bold"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
-                >
-                  Ajouter le module
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Leçon */}
-      {showLeconModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-bold text-slate-900">Ajouter une leçon</h3>
-            <form onSubmit={handleSaveLecon} className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Titre de la leçon *</label>
-                <input
-                  type="text"
-                  required
-                  value={leconForm.titre}
-                  onChange={e => setLeconForm({ ...leconForm, titre: e.target.value })}
-                  placeholder="ex: Confection des planches et apport organique"
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Contenu pédagogique (Markdown supporté) *</label>
-                <textarea
-                  rows={6}
-                  required
-                  value={leconForm.contenu}
-                  onChange={e => setLeconForm({ ...leconForm, contenu: e.target.value })}
-                  placeholder="Rédigez le cours..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono text-xs"
-                />
-              </div>
-              {/* Upload Pièce jointe / Document PDF */}
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                <label className="block text-xs font-bold text-slate-700 uppercase">
-                  Support de cours à joindre (PDF / Document téléchargeable)
-                </label>
-                <div className="flex items-center space-x-3">
-                  <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center space-x-1.5 shadow-2xs">
-                    <Upload className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{uploadingFile ? 'Importation en cours...' : 'Sélectionner un fichier (PDF)'}</span>
-                    <input
-                      type="file"
-                      accept=".pdf,.doc,.docx,.ppt,.pptx"
-                      onChange={handleFileUpload}
-                      className="hidden"
-                      disabled={uploadingFile}
-                    />
-                  </label>
-                  {leconForm.fichierJointNom && (
-                    <span className="text-xs text-emerald-700 font-bold flex items-center space-x-1 truncate max-w-xs">
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{leconForm.fichierJointNom}</span>
-                    </span>
-                  )}
-                </div>
-                {leconForm.fichierJointUrl && (
-                  <div className="flex items-center justify-between text-[11px] text-slate-500 bg-white p-2 rounded-lg border border-slate-200">
-                    <span>Fichier importé avec succès. Mis à disposition des apprenants.</span>
-                    <a
-                      href={leconForm.fichierJointUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-emerald-700 font-bold hover:underline flex items-center gap-1"
-                    >
-                      <span>Tester le téléchargement (PDF) ↗</span>
-                    </a>
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Durée estimée (min)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={leconForm.dureeEstimee}
-                    onChange={e => setLeconForm({ ...leconForm, dureeEstimee: parseInt(e.target.value) || 10 })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Ordre</label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={leconForm.ordre}
-                    onChange={e => setLeconForm({ ...leconForm, ordre: parseInt(e.target.value) || 1 })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end space-x-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowLeconModal(false)}
-                  className="px-3 py-1.5 rounded-lg text-slate-600 text-xs font-bold"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving || uploadingFile}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
-                >
-                  {saving ? 'Enregistrement...' : 'Enregistrer la leçon'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Alerte Expert */}
+      {/* MODALE NOUVELLE ALERTE */}
       {showAlertModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-4">
-            <h3 className="text-lg font-bold text-slate-900">Diffuser une alerte agricole</h3>
-            <form onSubmit={handleSaveAlert} className="space-y-3">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-7 max-w-lg w-full shadow-2xl space-y-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-extrabold text-slate-900">Diffuser une alerte</h3>
+              <button
+                type="button"
+                onClick={() => setShowAlertModal(false)}
+                className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveAlert} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Titre de l'alerte *</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Titre *</label>
                 <input
                   type="text"
                   required
                   value={alertForm.titre}
-                  onChange={e => setAlertForm({ ...alertForm, titre: e.target.value })}
-                  placeholder="ex: Risque d'attaque de chenilles légionnaires sur Tomate"
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
+                  onChange={(e) => setAlertForm({ ...alertForm, titre: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Message d'alerte et recommandations *</label>
-                <textarea
-                  rows={4}
-                  required
-                  value={alertForm.message}
-                  onChange={e => setAlertForm({ ...alertForm, message: e.target.value })}
-                  placeholder="Détails du risque, symptômes à surveiller et préconisations de traitement bio..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Type d'alerte</label>
-                  <select
-                    value={alertForm.type}
-                    onChange={e => setAlertForm({ ...alertForm, type: e.target.value as any })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
-                  >
-                    <option value="METEO">Météo 🌦️</option>
-                    <option value="PARASITE">Parasite 🐛</option>
-                    <option value="SEMIS">Semis 🌱</option>
-                    <option value="RECOLTE">Récolte 🌾</option>
-                    <option value="MARCHE">Marché 📈</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Niveau d'urgence</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Niveau</label>
                   <select
                     value={alertForm.niveau}
-                    onChange={e => setAlertForm({ ...alertForm, niveau: e.target.value as any })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    onChange={(e) =>
+                      setAlertForm({
+                        ...alertForm,
+                        niveau: e.target.value as 'INFO' | 'ATTENTION' | 'URGENCE',
+                      })
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
                   >
-                    <option value="INFO">Information ℹ️</option>
-                    <option value="ATTENTION">Attention ⚠️</option>
-                    <option value="URGENCE">Urgence 🚨</option>
+                    <option value="INFO">Conseil</option>
+                    <option value="ATTENTION">Attention</option>
+                    <option value="URGENCE">Urgence</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Filière / Culture ciblée</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Culture</label>
                   <select
-                    value={alertForm.cultureId || ''}
-                    onChange={e => setAlertForm({ ...alertForm, cultureId: e.target.value ? Number(e.target.value) : undefined })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    value={alertForm.cultureId}
+                    onChange={(e) => setAlertForm({ ...alertForm, cultureId: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
                   >
-                    <option value="">Toutes les cultures</option>
-                    {cultures.map(c => (
-                      <option key={c.id} value={c.id}>{c.nom}</option>
+                    <option value="">Générale</option>
+                    {cultures.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nom}
+                      </option>
                     ))}
                   </select>
                 </div>
               </div>
 
-              <div className="flex justify-end space-x-2 pt-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Message *</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={alertForm.message}
+                  onChange={(e) => setAlertForm({ ...alertForm, message: e.target.value })}
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowAlertModal(false)}
-                  className="px-4 py-2 rounded-xl text-slate-600 text-xs font-bold hover:bg-slate-100"
+                  className="px-4 py-2.5 rounded-xl text-slate-600 text-sm font-semibold cursor-pointer"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
                   disabled={savingAlert}
-                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-bold text-xs shadow-md transition-colors"
+                  className="px-5 py-2.5 rounded-xl bg-[#08341d] hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
                 >
-                  {savingAlert ? 'Publication...' : "Diffuser l'alerte"}
+                  {savingAlert ? 'Diffusion...' : 'Diffuser'}
                 </button>
               </div>
             </form>

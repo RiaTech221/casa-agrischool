@@ -21,6 +21,7 @@ public class LeconCreateDto {
     private Integer dureeEstimee;
     private String fichierJointUrl;
     private String fichierJointNom;
+    private String tutorielVideoUrl;
     @NotNull
     private Long moduleId;
 }

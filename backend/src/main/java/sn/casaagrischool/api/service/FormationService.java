@@ -279,10 +279,13 @@ public class FormationService {
                 .description(dto.getDescription())
                 .niveau(dto.getNiveau() != null ? dto.getNiveau() : sn.casaagrischool.api.entity.enums.NiveauFormation.DEBUTANT)
                 .imageUrl(dto.getImageUrl())
+                .prixFcfa(dto.getPrixFcfa() != null ? dto.getPrixFcfa() : 1500)
+                .dureeGratuiteJours(dto.getDureeGratuiteJours() != null ? dto.getDureeGratuiteJours() : 7)
                 .statut(StatutContenu.PUBLIE)
                 .culture(culture)
                 .createur(user)
                 .build();
+        formation.ensureCodePublic();
 
         return formationRepository.save(formation);
     }
