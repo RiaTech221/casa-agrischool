@@ -48,7 +48,7 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
-            urlPattern: /\/api\/(cultures|formations|forum\/categories)/i,
+            urlPattern: /\/api\/(cultures|formations|forum\/categories)(\/\d+)?(\?.*)?$/i,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'casa-public-api-cache',
@@ -58,7 +58,7 @@ export default defineConfig({
                 maxAgeSeconds: 60 * 60 * 24,
               },
               cacheableResponse: {
-                statuses: [0, 200],
+                statuses: [200],
               },
             },
           },

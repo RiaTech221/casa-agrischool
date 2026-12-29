@@ -14,6 +14,7 @@ services:
     dockerfilePath: ./Dockerfile
     plan: free
     region: frankfurt
+    # Laisser autoDeploy à true pour déployer sur push `deploy` (ne pas définir RENDER_DEPLOY_HOOK_URL en double)
     autoDeploy: true
     healthCheckPath: /actuator/health
     envVars:

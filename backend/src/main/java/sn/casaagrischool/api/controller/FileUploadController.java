@@ -43,7 +43,10 @@ public class FileUploadController {
         String originalFilename = StringUtils.cleanPath(file.getOriginalFilename() != null ? file.getOriginalFilename() : "document.pdf");
 
         String contentType = file.getContentType();
-        if (contentType == null || !(contentType.equals("application/pdf") || contentType.startsWith("image/"))) {
+        if (contentType == null || !(contentType.equals("application/pdf")
+                || contentType.equals("image/png")
+                || contentType.equals("image/jpeg")
+                || contentType.equals("image/webp"))) {
             return ResponseEntity.badRequest().body(Map.of("message", "Seuls les fichiers PDF et les images (PNG, JPG, WEBP) sont autorisés."));
         }
 
@@ -90,8 +93,11 @@ public class FileUploadController {
     public ResponseEntity<Resource> downloadFile(@PathVariable String filename) {
         try {
             Path filePath = this.uploadDir.resolve(filename).normalize();
-            if (!filePath.startsWith(this.uploadDir)) {
+            if (!filePath.startsWith(this.uploadDir) || filePath.equals(this.uploadDir) || !this.uploadDir.equals(filePath.getParent())) {
                 return ResponseEntity.badRequest().build();
+            }
+            if (!Files.isRegularFile(filePath)) {
+                return ResponseEntity.notFound().build();
             }
             Resource resource = new UrlResource(filePath.toUri());
 
@@ -99,9 +105,11 @@ public class FileUploadController {
                 return ResponseEntity.notFound().build();
             }
 
+            String lower = filename.toLowerCase();
             String contentType = "application/pdf";
-            if (filename.toLowerCase().endsWith(".png")) contentType = "image/png";
-            else if (filename.toLowerCase().endsWith(".jpg") || filename.toLowerCase().endsWith(".jpeg")) contentType = "image/jpeg";
+            if (lower.endsWith(".png")) contentType = "image/png";
+            else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) contentType = "image/jpeg";
+            else if (lower.endsWith(".webp")) contentType = "image/webp";
 
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType(contentType))
